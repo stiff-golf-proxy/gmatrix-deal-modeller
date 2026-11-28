@@ -9,6 +9,7 @@ import type { CatalogueProduct, ScenarioDraft } from '@/lib/deals/scenario';
 import type { ApprovalRules } from '@/lib/engine';
 import { DealBuilder } from './DealBuilder';
 import { CloneButton, StageControl, VersionHistory, type VersionRow } from './DealActions';
+import { ApprovalPanel, type ApprovalInfo } from './ApprovalPanel';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -39,6 +40,7 @@ export function DealWorkspace({
   lockedReason,
   versions,
   customers,
+  approval,
 }: {
   deal: DealMeta;
   scenarios: ScenarioDraft[];
@@ -49,6 +51,7 @@ export function DealWorkspace({
   lockedReason?: string;
   versions: VersionRow[];
   customers: { id: string; name: string }[];
+  approval: { latest: ApprovalInfo | null; canDecide: boolean; canWithdraw: boolean };
 }) {
   const [save, setSave] = useState<{ state: SaveState; message?: string }>({ state: 'idle' });
   const [version, setVersion] = useState(deal.currentVersion);
@@ -111,6 +114,17 @@ export function DealWorkspace({
           <p className="mb-6 rounded-[var(--radius-card)] bg-caution-soft px-4 py-3 text-subhead">
             Version {version} was issued to the customer on {new Date(lockedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' })}. Your next change starts version {version + 1}; version {version} stays as it was.
           </p>
+        ) : null}
+        {deal.isCurrent ? (
+          <ApprovalPanel
+            dealId={deal.id}
+            stage={deal.stage}
+            version={version}
+            latest={approval.latest}
+            canSubmit={editable && !['AWAITING_APPROVAL', 'APPROVED'].includes(deal.stage)}
+            canDecide={approval.canDecide}
+            canWithdraw={approval.canWithdraw}
+          />
         ) : null}
         <DealBuilder dealId={deal.id} initial={scenarios} initialSelectedId={selectedId} catalogue={catalogue} rules={rules} editable={editable} onSaveStateChange={onSave} onVersioned={onVersioned} />
       </div>

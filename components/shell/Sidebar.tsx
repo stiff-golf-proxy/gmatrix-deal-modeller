@@ -9,7 +9,7 @@ import { ThemeToggle } from './ThemeToggle';
 
 const isActive = (pathname: string, href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`));
 
-export function Sidebar({ user, signOutAction }: { user: { name: string; roleLabel: string }; signOutAction: () => Promise<void> }) {
+export function Sidebar({ user, signOutAction, allowed, badges = {} }: { user: { name: string; roleLabel: string }; signOutAction: () => Promise<void>; allowed: string[]; badges?: Record<string, number> }) {
   const pathname = usePathname();
   return (
     <aside className="glass sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-separator md:flex">
@@ -18,7 +18,7 @@ export function Sidebar({ user, signOutAction }: { user: { name: string; roleLab
         <span className="text-headline font-semibold">G Matrix</span>
       </div>
       <nav aria-label="Main" className="flex-1 space-y-0.5 px-3 py-2">
-        {NAV.map(({ href, label, icon: Icon }) => {
+        {NAV.filter((n) => allowed.includes(n.href)).map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link
@@ -31,7 +31,12 @@ export function Sidebar({ user, signOutAction }: { user: { name: string; roleLab
               )}
             >
               <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-              {label}
+              <span className="flex-1">{label}</span>
+              {badges[href] ? (
+                <span className="num min-w-6 rounded-full bg-caution px-1.5 text-center text-caption font-semibold text-white dark:text-black" aria-label={`${badges[href]} waiting`}>
+                  {badges[href]}
+                </span>
+              ) : null}
             </Link>
           );
         })}

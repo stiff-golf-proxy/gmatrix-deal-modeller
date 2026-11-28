@@ -3,6 +3,7 @@ import { DealWorkspace } from '@/components/deals/DealWorkspace';
 import { canEditDeal, canViewDeal, listVersions, LOCKED_STAGES, loadDeal, scenarioToDraft } from '@/lib/deals/repo';
 import { selectedMrr } from '@/lib/customers';
 import { prisma } from '@/lib/db';
+import { can } from '@/lib/auth/permissions';
 import { requireUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
 import { STAGE_LABEL, stageTone } from '@/lib/stages';
@@ -20,13 +21,15 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   if (!deal || !canViewDeal(user, deal)) notFound();
 
   const currentId = deal.isCurrentVersion ? deal.id : (deal.rootDealId ?? deal.id);
-  const [products, rules, versionRows, current, customers] = await Promise.all([
+  const [products, rules, versionRows, current, customers, latestApproval] = await Promise.all([
     prisma.product.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
     getSetting('approvalRules'),
     listVersions(currentId),
     prisma.deal.findUnique({ where: { id: currentId }, select: { version: true } }),
     prisma.customer.findMany({ orderBy: { companyName: 'asc' }, select: { id: true, companyName: true } }),
+    prisma.approval.findFirst({ where: { dealId: currentId, status: { not: 'WITHDRAWN' } }, orderBy: { requestedAt: 'desc' }, include: { decidedBy: { select: { name: true } } } }),
   ]);
+  const requester = latestApproval ? await prisma.user.findUnique({ where: { id: latestApproval.requestedBy }, select: { name: true } }) : null;
   const versions = versionRows.map((v) => {
     const s = v.scenarios.find((x) => x.selected) ?? v.scenarios[0];
     return { id: v.id, version: v.version, stageLabel: STAGE_LABEL[v.stage], issuedAt: v.versionLockedAt?.toISOString() ?? null, changedAt: v.createdAt.toISOString(), scenarioName: s?.name ?? '—', mrr: selectedMrr(v.scenarios), tcv: ((s?.results as { tcv?: number } | null)?.tcv ?? 0) as number };
@@ -46,6 +49,23 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   return (
     <DealWorkspace
       versions={versions}
+      approval={{
+        latest: latestApproval
+          ? {
+              id: latestApproval.id,
+              status: latestApproval.status,
+              version: latestApproval.dealVersion,
+              reasons: latestApproval.reasons as { rule: string; message: string; actual: number; limit: number }[],
+              requestedBy: requester?.name ?? 'Someone',
+              requestedAt: latestApproval.requestedAt.toISOString(),
+              decidedBy: latestApproval.decidedBy?.name ?? null,
+              decidedAt: latestApproval.decidedAt?.toISOString() ?? null,
+              comment: latestApproval.comment,
+            }
+          : null,
+        canDecide: can(user.role, 'deals.approve') && deal.ownerId !== user.id,
+        canWithdraw: deal.ownerId === user.id || can(user.role, 'deals.viewAll'),
+      }}
       customers={customers.map((c) => ({ id: c.id, name: c.companyName }))}
       deal={{ id: deal.id, stage: deal.stage, version: deal.version, versionLockedAt: deal.versionLockedAt?.toISOString() ?? null, isCurrent: deal.isCurrentVersion, currentId, currentVersion: current?.version ?? deal.version, customerId: deal.customerId, reference: deal.reference, title: deal.title, customerName: deal.customer?.companyName ?? deal.reseller?.registeredName ?? 'No customer', stageLabel: STAGE_LABEL[deal.stage], stageTone: stageTone(deal.stage), ownerName: deal.owner.name }}
       scenarios={scenarios}

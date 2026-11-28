@@ -1,4 +1,4 @@
-import { Briefcase, Building2, Gauge, KanbanSquare, Package, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Briefcase, Building2, Gauge, KanbanSquare, Package, Settings, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 import type { Permission } from '@/lib/auth/permissions';
 
 export interface NavItem {
@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
   { href: '/', label: 'Overview', icon: Gauge },
   { href: '/pipeline', label: 'Pipeline', icon: KanbanSquare },
   { href: '/deals', label: 'Deals', icon: Briefcase },
+  { href: '/approvals', label: 'Approvals', icon: ShieldCheck, permission: 'deals.viewAll' },
   { href: '/resellers', label: 'Resellers', icon: Building2 },
   { href: '/products', label: 'Products', icon: Package },
   { href: '/customers', label: 'Customers', icon: Users },

@@ -120,6 +120,13 @@ export async function ensureDraftVersion(dealId: string, tx: Prisma.TransactionC
   const claimed = await tx.deal.updateMany({ where: { id: dealId, versionLockedAt: { not: null } }, data: { versionLockedAt: null, version: { increment: 1 } } });
   if (claimed.count === 0) return { versioned: false, version: deal.version + 1 };
 
+  // An approval covers the version that was approved. Changing the deal withdraws it, and the
+  // deal goes back to Negotiation until it is resubmitted.
+  if (deal.stage === 'AWAITING_APPROVAL' || deal.stage === 'APPROVED') {
+    await tx.approval.updateMany({ where: { dealId, status: 'PENDING' }, data: { status: 'WITHDRAWN', decidedAt: new Date(), comment: 'Withdrawn: the deal was changed after submission.' } });
+    await tx.deal.update({ where: { id: dealId }, data: { stage: 'NEGOTIATION', stageChangedAt: new Date(), stageHistory: { create: { fromStage: deal.stage, toStage: 'NEGOTIATION', changedBy: 'system:edited-after-approval' } } } });
+  }
+
   await tx.deal.create({
     data: {
       reference: `${deal.reference}-v${deal.version}`,

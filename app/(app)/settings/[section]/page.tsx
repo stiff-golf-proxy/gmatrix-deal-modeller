@@ -5,12 +5,14 @@ import { SecuritySection } from '@/components/settings/SecuritySection';
 import { SETTINGS_SECTIONS } from '@/components/settings/sections';
 import { UsersSection } from '@/components/settings/UsersSection';
 import { ProductsSection } from '@/components/settings/ProductsSection';
+import { ApprovalRulesSection } from '@/components/settings/ApprovalRulesSection';
+import { AuditSection } from '@/components/settings/AuditSection';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { can } from '@/lib/auth/permissions';
 import { requireUser } from '@/lib/session';
 
-export default async function SettingsSectionPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<{ required?: string }> }) {
-  const [{ section }, { required }] = await Promise.all([params, searchParams]);
+export default async function SettingsSectionPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<{ required?: string; q?: string; category?: string; page?: string }> }) {
+  const [{ section }, { required, q, category, page }] = await Promise.all([params, searchParams]);
   const meta = SETTINGS_SECTIONS.find((s) => s.slug === section);
   if (!meta) notFound();
   const user = await requireUser();
@@ -20,6 +22,8 @@ export default async function SettingsSectionPage({ params, searchParams }: { pa
   if (section === 'users') return <UsersSection />;
   if (section === 'security') return <SecuritySection />;
   if (section === 'products') return <ProductsSection />;
+  if (section === 'approval-rules') return <ApprovalRulesSection />;
+  if (section === 'audit') return <AuditSection q={q} category={category} page={Math.max(1, Number(page) || 1)} />;
 
   return (
     <div>
