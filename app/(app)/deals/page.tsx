@@ -24,6 +24,10 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
     const s = d.scenarios.find((x) => x.selected) ?? d.scenarios[0];
     return {
       id: d.id,
+      stage: d.stage,
+      structureType: s?.type ?? null,
+      ownerId: d.ownerId,
+      version: d.version,
       reference: d.reference,
       title: d.title,
       customerName: d.customer?.companyName ?? d.reseller?.registeredName ?? 'No customer',
@@ -41,7 +45,7 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader width="max-w-4xl" title="Deals" subtitle={`${deals.length} ${deals.length === 1 ? 'deal' : 'deals'}`} />
       <div className="mx-auto max-w-4xl">
-        <DealList deals={deals} customers={customers.map((c) => ({ id: c.id, name: c.companyName }))} canSeeAll={viewAll} preselectCustomer={customer} />
+        <DealList deals={deals} owners={[...new Map(rows.map((r) => [r.ownerId, { id: r.ownerId, name: r.owner.name }])).values()]} customers={customers.map((c) => ({ id: c.id, name: c.companyName }))} canSeeAll={viewAll} preselectCustomer={customer} />
       </div>
     </>
   );

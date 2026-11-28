@@ -2,10 +2,11 @@
 
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { audit } from '@/lib/audit';
 import { prisma } from '@/lib/db';
-import { canEditDeal, loadDeal, nextReference, scenarioToDraft, writeScenario } from '@/lib/deals/repo';
+import { canEditDeal, ensureDraftVersion, ISSUED_STAGES, loadDeal, nextReference, scenarioToDraft, writeScenario } from '@/lib/deals/repo';
 import { autoScenarioName, fillMissingPrices, lineFromProduct, newScenarioDraft, scenarioDraftSchema, type ScenarioDraft, type ScenarioType } from '@/lib/deals/scenario';
 import { requirePermission, requireUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
@@ -23,7 +24,12 @@ async function editableDeal(dealId: string) {
   const deal = await prisma.deal.findUnique({ where: { id: dealId } });
   if (!deal) throw new Error('Deal not found.');
   if (!canEditDeal(user, deal)) throw new Error('This deal can’t be edited — it’s locked or belongs to someone else.');
-  return { user, deal };
+  // Editing a deal that has been put to the customer archives that version first (brief §8).
+  const v = await prisma.$transaction((tx) => ensureDraftVersion(dealId, tx));
+  if (v.versioned) {
+    await audit({ actorId: user.id, actorLabel: user.email, action: 'deal.versioned', entityType: 'Deal', entityId: dealId, summary: `Started version ${v.version} of ${deal.reference}; version ${v.version - 1} archived read-only` });
+  }
+  return { user, deal: { ...deal, version: v.version }, versioned: v.versioned };
 }
 
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : 'Something went wrong.' });
@@ -75,9 +81,9 @@ export async function createDeal(_prev: FormState & { id?: string }, form: FormD
 // ───────────── Scenarios ─────────────
 
 /** Autosave target: validates, recomputes results server-side, audits (throttled). */
-export async function saveScenario(dealId: string, draft: ScenarioDraft): Promise<ActionResult<{ savedAt: string }>> {
+export async function saveScenario(dealId: string, draft: ScenarioDraft): Promise<ActionResult<{ savedAt: string; version: number; versioned: boolean }>> {
   try {
-    const { user } = await editableDeal(dealId);
+    const { user, deal, versioned } = await editableDeal(dealId);
     const parsed = scenarioDraftSchema.safeParse(draft);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Some inputs are invalid.' };
     const d = parsed.data;
@@ -92,7 +98,7 @@ export async function saveScenario(dealId: string, draft: ScenarioDraft): Promis
     else await audit({ actorId: user.id, actorLabel: user.email, action: 'scenario.updated', entityType: 'DealScenario', entityId: d.id, summary: `Edited scenario “${name}”`, after });
 
     revalidatePath(`/deals/${dealId}`);
-    return { ok: true, data: { savedAt: new Date().toISOString() } };
+    return { ok: true, data: { savedAt: new Date().toISOString(), version: deal.version, versioned } };
   } catch (e) {
     return fail(e);
   }
@@ -176,6 +182,127 @@ export async function renameDeal(dealId: string, title: string): Promise<ActionR
     await audit({ actorId: user.id, actorLabel: user.email, action: 'deal.renamed', entityType: 'Deal', entityId: dealId, summary: `Renamed to “${t}”`, before: { title: deal.title }, after: { title: t } });
     revalidatePath(`/deals/${dealId}`);
     return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ───────────── Stage ─────────────
+
+/** Manual stages a user may set. Approval and DraftSmith stages are set by their own workflows. */
+const MANUAL_STAGES = ['LEAD', 'QUALIFIED', 'MODELLING', 'PROPOSED', 'NEGOTIATION', 'LOST'] as const;
+
+const stageSchema = z.object({
+  stage: z.enum(MANUAL_STAGES),
+  lostReason: z.enum(['PRICE', 'COMPETITOR', 'NO_BUDGET', 'TIMING', 'OTHER']).optional(),
+  lostReasonNote: z.string().trim().max(500).optional(),
+});
+
+export async function updateDealStage(dealId: string, input: z.input<typeof stageSchema>): Promise<ActionResult> {
+  try {
+    const user = await requireUser();
+    const deal = await prisma.deal.findUnique({ where: { id: dealId } });
+    if (!deal) throw new Error('Deal not found.');
+    if (!canEditDeal(user, deal)) throw new Error('This deal can’t be changed — it’s locked or belongs to someone else.');
+    const { stage, lostReason, lostReasonNote } = stageSchema.parse(input);
+    if (stage === 'LOST' && !lostReason) throw new Error('Choose why the deal was lost.');
+    if (stage === deal.stage) return { ok: true };
+    const issues = (ISSUED_STAGES as readonly string[]).includes(stage);
+    await prisma.deal.update({
+      where: { id: dealId },
+      data: {
+        stage,
+        stageChangedAt: new Date(),
+        lostReason: stage === 'LOST' ? lostReason : null,
+        lostReasonNote: stage === 'LOST' ? (lostReasonNote ?? null) : null,
+        // Moving to Proposed or later issues the current version; the next edit starts a new one.
+        versionLockedAt: issues ? (deal.versionLockedAt ?? new Date()) : deal.versionLockedAt,
+        stageHistory: { create: { fromStage: deal.stage, toStage: stage, changedBy: user.id } },
+      },
+    });
+    await audit({ actorId: user.id, actorLabel: user.email, action: 'deal.stage_changed', entityType: 'Deal', entityId: dealId, summary: `${deal.reference}: ${deal.stage} → ${stage}${lostReason ? ` (${lostReason})` : ''}`, before: { stage: deal.stage }, after: { stage, lostReason } });
+    revalidatePath(`/deals/${dealId}`);
+    revalidatePath('/deals');
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ───────────── Clone ─────────────
+
+const cloneSchema = z.object({
+  customerId: z.string({ error: 'Choose a customer.' }).min(1, 'Choose a customer.'),
+  title: z.string().trim().min(2, 'Give the new deal a short title.').max(120),
+  refreshCosts: z.boolean(),
+});
+
+/**
+ * Clone any deal you can see (including an archived version) as a new Modelling draft, for the same
+ * or another customer. Optionally refresh device costs from today's catalogue; prices are kept.
+ */
+export async function cloneDeal(sourceId: string, input: z.input<typeof cloneSchema>): Promise<ActionResult<{ id: string }>> {
+  try {
+    const user = await requirePermission('deals.create');
+    const src = await loadDeal(sourceId);
+    if (!src || !(src.ownerId === user.id || user.role !== 'SALES')) throw new Error('Deal not found.');
+    const { customerId, title, refreshCosts } = cloneSchema.parse(input);
+    const customer = await prisma.customer.findUnique({ where: { id: customerId } });
+    if (!customer) throw new Error('Choose a customer.');
+    const catalogue = refreshCosts ? await prisma.product.findMany({ where: { id: { in: src.scenarios.flatMap((s) => s.lines.map((l) => l.productId)).filter((x): x is string => !!x) } } }) : [];
+    const costOf = (productId: string | null, snapshot: Prisma.Decimal) => (refreshCosts && productId ? (catalogue.find((p) => p.id === productId)?.unitCost ?? snapshot) : snapshot);
+
+    let created: { id: string; reference: string } | null = null;
+    for (let attempt = 0; attempt < 3 && !created; attempt++) {
+      try {
+        created = await prisma.$transaction(async (tx) => {
+          const reference = await nextReference(tx);
+          return tx.deal.create({
+            data: {
+              reference,
+              title,
+              customerId,
+              channel: src.channel,
+              resellerId: src.resellerId,
+              ownerId: user.id,
+              stage: 'MODELLING',
+              clonedFromId: src.rootDealId ?? src.id,
+              stageHistory: { create: { toStage: 'MODELLING', changedBy: user.id } },
+              scenarios: {
+                create: src.scenarios.map((s) => ({
+                  name: s.name,
+                  type: s.type,
+                  selected: s.selected,
+                  termMonths: s.termMonths,
+                  installationFee: s.installationFee,
+                  escalationPct: s.escalationPct,
+                  platformFeeAnnual: s.platformFeeAnnual,
+                  discountRatePct: s.discountRatePct,
+                  fundingType: s.fundingType,
+                  funding: s.funding ?? undefined,
+                  custom: s.custom ?? undefined,
+                  assumptions: s.assumptions ?? undefined,
+                  sortOrder: s.sortOrder,
+                  lines: { create: s.lines.map((l) => ({ productId: l.productId, description: l.description, quantity: l.quantity, unitCost: costOf(l.productId, l.unitCost), unitSalePrice: l.unitSalePrice, monthlyFee: l.monthlyFee, sortOrder: l.sortOrder })) },
+                  additionalCosts: { create: s.additionalCosts.map((c) => ({ label: c.label, amount: c.amount, frequency: c.frequency, basis: c.basis, classification: c.classification })) },
+                })),
+              },
+            },
+            select: { id: true, reference: true },
+          });
+        });
+      } catch (e) {
+        if (attempt === 2 || !(e instanceof Error) || !e.message.includes('Unique constraint')) throw e;
+      }
+    }
+    // Recompute stored results (costs may have changed).
+    const fresh = await loadDeal(created!.id);
+    await prisma.$transaction(async (tx) => {
+      for (const s of fresh!.scenarios) await writeScenario(created!.id, scenarioToDraft(s), tx);
+    });
+    await audit({ actorId: user.id, actorLabel: user.email, action: 'deal.cloned', entityType: 'Deal', entityId: created!.id, summary: `Cloned ${src.reference} as ${created!.reference} for ${customer.companyName}${refreshCosts ? ', costs refreshed from catalogue' : ''}` });
+    revalidatePath('/deals');
+    return { ok: true, data: { id: created!.id } };
   } catch (e) {
     return fail(e);
   }

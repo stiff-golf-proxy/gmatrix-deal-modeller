@@ -33,6 +33,7 @@ export function DealBuilder({
   rules,
   editable,
   onSaveStateChange,
+  onVersioned,
 }: {
   dealId: string;
   initial: ScenarioDraft[];
@@ -41,6 +42,7 @@ export function DealBuilder({
   rules: ApprovalRules;
   editable: boolean;
   onSaveStateChange?: (s: SaveState, message?: string) => void;
+  onVersioned?: (version: number) => void;
 }) {
   const router = useRouter();
   const [drafts, setDrafts] = useState(initial);
@@ -65,8 +67,9 @@ export function DealBuilder({
       onSaveStateChange?.('saving');
       const r = await saveScenario(dealId, d);
       onSaveStateChange?.(r.ok ? 'saved' : 'error', r.ok ? undefined : r.error);
+      if (r.ok && r.data?.versioned) onVersioned?.(r.data.version);
     },
-    [dealId, onSaveStateChange],
+    [dealId, onSaveStateChange, onVersioned],
   );
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { DealWorkspace } from '@/components/deals/DealWorkspace';
-import { canEditDeal, canViewDeal, LOCKED_STAGES, loadDeal, scenarioToDraft } from '@/lib/deals/repo';
+import { canEditDeal, canViewDeal, listVersions, LOCKED_STAGES, loadDeal, scenarioToDraft } from '@/lib/deals/repo';
+import { selectedMrr } from '@/lib/customers';
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
@@ -18,16 +19,35 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   const deal = await loadDeal(id);
   if (!deal || !canViewDeal(user, deal)) notFound();
 
-  const [products, rules] = await Promise.all([prisma.product.findMany({ where: { active: true }, orderBy: { name: 'asc' } }), getSetting('approvalRules')]);
+  const currentId = deal.isCurrentVersion ? deal.id : (deal.rootDealId ?? deal.id);
+  const [products, rules, versionRows, current, customers] = await Promise.all([
+    prisma.product.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
+    getSetting('approvalRules'),
+    listVersions(currentId),
+    prisma.deal.findUnique({ where: { id: currentId }, select: { version: true } }),
+    prisma.customer.findMany({ orderBy: { companyName: 'asc' }, select: { id: true, companyName: true } }),
+  ]);
+  const versions = versionRows.map((v) => {
+    const s = v.scenarios.find((x) => x.selected) ?? v.scenarios[0];
+    return { id: v.id, version: v.version, stageLabel: STAGE_LABEL[v.stage], issuedAt: v.versionLockedAt?.toISOString() ?? null, changedAt: v.createdAt.toISOString(), scenarioName: s?.name ?? '—', mrr: selectedMrr(v.scenarios), tcv: ((s?.results as { tcv?: number } | null)?.tcv ?? 0) as number };
+  });
   const catalogue = products.map((p) => ({ id: p.id, name: p.name, sku: p.sku, unitCost: Number(p.unitCost), defaultSalePrice: Number(p.defaultSalePrice), defaultMonthlyFee: Number(p.defaultMonthlyFee), defaultPlatformFee: Number(p.defaultPlatformFee) }));
   const scenarios = deal.scenarios.map(scenarioToDraft);
   const selected = deal.scenarios.find((s) => s.selected) ?? deal.scenarios[0];
   const editable = canEditDeal(user, deal);
-  const lockedReason = !editable ? ((LOCKED_STAGES as readonly string[]).includes(deal.stage) ? `Locked — ${STAGE_LABEL[deal.stage].toLowerCase()}` : 'View only — owned by ' + deal.owner.name) : undefined;
+  const lockedReason = !editable
+    ? !deal.isCurrentVersion
+      ? `Version ${deal.version} — archived`
+      : (LOCKED_STAGES as readonly string[]).includes(deal.stage)
+        ? `Locked — ${STAGE_LABEL[deal.stage].toLowerCase()}`
+        : 'View only — owned by ' + deal.owner.name
+    : undefined;
 
   return (
     <DealWorkspace
-      deal={{ id: deal.id, reference: deal.reference, title: deal.title, customerName: deal.customer?.companyName ?? deal.reseller?.registeredName ?? 'No customer', stageLabel: STAGE_LABEL[deal.stage], stageTone: stageTone(deal.stage), ownerName: deal.owner.name }}
+      versions={versions}
+      customers={customers.map((c) => ({ id: c.id, name: c.companyName }))}
+      deal={{ id: deal.id, stage: deal.stage, version: deal.version, versionLockedAt: deal.versionLockedAt?.toISOString() ?? null, isCurrent: deal.isCurrentVersion, currentId, currentVersion: current?.version ?? deal.version, customerId: deal.customerId, reference: deal.reference, title: deal.title, customerName: deal.customer?.companyName ?? deal.reseller?.registeredName ?? 'No customer', stageLabel: STAGE_LABEL[deal.stage], stageTone: stageTone(deal.stage), ownerName: deal.owner.name }}
       scenarios={scenarios}
       selectedId={selected?.id ?? ''}
       catalogue={catalogue}

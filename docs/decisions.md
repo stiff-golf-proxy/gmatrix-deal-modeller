@@ -14,3 +14,10 @@ This is a record of decisions made with the product owner. When a decision affec
 ## Open
 
 - Finance to confirm the calculation rules in `engine-assumptions.md`, especially #1, #6, #8 and #14.
+
+## Versioning (build step 6)
+
+- A deal's current version is **issued** when it moves to Proposed or later (Proposed, Negotiation, Awaiting approval, Approved).
+- The first edit after that archives the issued version as a read-only snapshot and starts the next version. This covers scenarios, lines, costs, the selected scenario and the title.
+- The live deal keeps its id, so links, pipeline entries and documents never move. Archived versions are their own rows (`rootDealId` points at the live deal, `isCurrentVersion = false`) and never appear in the library or pipeline.
+- Stages a user can set by hand: Lead, Qualified, Modelling, Proposed, Negotiation and Lost (a reason is required). Awaiting approval, Approved, Sent to DraftSmith and Signed are set by their own workflows.

@@ -104,3 +104,73 @@ export async function nextReference(tx: Prisma.TransactionClient = prisma) {
   const seq = last ? Number(last.reference.split('-')[2]) + 1 : 1;
   return `GM-${year}-${String(seq).padStart(4, '0')}`;
 }
+
+/** Stages at which the deal has been put to the customer; entering one issues (locks) the version. */
+export const ISSUED_STAGES = ['PROPOSED', 'NEGOTIATION', 'AWAITING_APPROVAL', 'APPROVED'] as const;
+
+/**
+ * Copy-on-write versioning. If the current version has been issued, archive it as a read-only
+ * snapshot (its own row, pointing at the live deal) and move the live deal to version + 1.
+ * The live deal keeps its id, so links, pipeline entries and documents never move.
+ * Race-safe: only the caller that clears the lock creates the snapshot.
+ */
+export async function ensureDraftVersion(dealId: string, tx: Prisma.TransactionClient): Promise<{ versioned: boolean; version: number }> {
+  const deal = await tx.deal.findUniqueOrThrow({ where: { id: dealId }, include: { scenarios: { include: { lines: true, additionalCosts: true } } } });
+  if (!deal.versionLockedAt) return { versioned: false, version: deal.version };
+  const claimed = await tx.deal.updateMany({ where: { id: dealId, versionLockedAt: { not: null } }, data: { versionLockedAt: null, version: { increment: 1 } } });
+  if (claimed.count === 0) return { versioned: false, version: deal.version + 1 };
+
+  await tx.deal.create({
+    data: {
+      reference: `${deal.reference}-v${deal.version}`,
+      title: deal.title,
+      channel: deal.channel,
+      customerId: deal.customerId,
+      resellerId: deal.resellerId,
+      endUserReference: deal.endUserReference,
+      ownerId: deal.ownerId,
+      stage: deal.stage,
+      stageChangedAt: deal.stageChangedAt,
+      inPipeline: false,
+      expectedCloseDate: deal.expectedCloseDate,
+      probabilityPct: deal.probabilityPct,
+      contractStartDate: deal.contractStartDate,
+      version: deal.version,
+      versionLockedAt: deal.versionLockedAt,
+      rootDealId: deal.id,
+      isCurrentVersion: false,
+      notes: deal.notes,
+      createdAt: deal.updatedAt, // the moment this version was last changed
+      scenarios: {
+        create: deal.scenarios.map((s) => ({
+          name: s.name,
+          type: s.type,
+          selected: s.selected,
+          termMonths: s.termMonths,
+          installationFee: s.installationFee,
+          escalationPct: s.escalationPct,
+          platformFeeAnnual: s.platformFeeAnnual,
+          discountRatePct: s.discountRatePct,
+          fundingType: s.fundingType,
+          funding: s.funding ?? undefined,
+          custom: s.custom ?? undefined,
+          assumptions: s.assumptions ?? undefined,
+          results: s.results ?? undefined,
+          sortOrder: s.sortOrder,
+          lines: { create: s.lines.map((l) => ({ productId: l.productId, description: l.description, quantity: l.quantity, unitCost: l.unitCost, unitSalePrice: l.unitSalePrice, monthlyFee: l.monthlyFee, sortOrder: l.sortOrder })) },
+          additionalCosts: { create: s.additionalCosts.map((c) => ({ label: c.label, amount: c.amount, frequency: c.frequency, basis: c.basis, classification: c.classification })) },
+        })),
+      },
+    },
+  });
+  return { versioned: true, version: deal.version + 1 };
+}
+
+/** Archived versions of a live deal, newest first. */
+export async function listVersions(dealId: string) {
+  return prisma.deal.findMany({
+    where: { rootDealId: dealId, isCurrentVersion: false },
+    orderBy: { version: 'desc' },
+    select: { id: true, version: true, stage: true, createdAt: true, versionLockedAt: true, scenarios: { select: { name: true, selected: true, results: true } } },
+  });
+}

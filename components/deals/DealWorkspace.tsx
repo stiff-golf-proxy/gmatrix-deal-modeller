@@ -2,17 +2,25 @@
 
 import { AlertCircle, BarChart3, Check, Lock } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import type { CatalogueProduct, ScenarioDraft } from '@/lib/deals/scenario';
 import type { ApprovalRules } from '@/lib/engine';
 import { DealBuilder } from './DealBuilder';
+import { CloneButton, StageControl, VersionHistory, type VersionRow } from './DealActions';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 export interface DealMeta {
   id: string;
+  stage: string;
+  version: number;
+  versionLockedAt: string | null;
+  isCurrent: boolean;
+  currentId: string;
+  currentVersion: number;
+  customerId: string | null;
   reference: string;
   title: string;
   customerName: string;
@@ -21,9 +29,43 @@ export interface DealMeta {
   ownerName: string;
 }
 
-export function DealWorkspace({ deal, scenarios, selectedId, catalogue, rules, editable, lockedReason }: { deal: DealMeta; scenarios: ScenarioDraft[]; selectedId: string; catalogue: CatalogueProduct[]; rules: ApprovalRules; editable: boolean; lockedReason?: string }) {
+export function DealWorkspace({
+  deal,
+  scenarios,
+  selectedId,
+  catalogue,
+  rules,
+  editable,
+  lockedReason,
+  versions,
+  customers,
+}: {
+  deal: DealMeta;
+  scenarios: ScenarioDraft[];
+  selectedId: string;
+  catalogue: CatalogueProduct[];
+  rules: ApprovalRules;
+  editable: boolean;
+  lockedReason?: string;
+  versions: VersionRow[];
+  customers: { id: string; name: string }[];
+}) {
   const [save, setSave] = useState<{ state: SaveState; message?: string }>({ state: 'idle' });
+  const [version, setVersion] = useState(deal.currentVersion);
+  const [lockedAt, setLockedAt] = useState(deal.versionLockedAt);
+  const [startedVersion, setStartedVersion] = useState<number | null>(null);
+  // Follow the server after a refresh (e.g. a stage change that issues this version).
+  useEffect(() => {
+    setVersion(deal.currentVersion);
+    setLockedAt(deal.versionLockedAt);
+    if (deal.versionLockedAt) setStartedVersion(null);
+  }, [deal.currentVersion, deal.versionLockedAt]);
   const onSave = useCallback((state: SaveState, message?: string) => setSave({ state, message }), []);
+  const onVersioned = useCallback((v: number) => {
+    setVersion(v);
+    setLockedAt(null);
+    setStartedVersion(v);
+  }, []);
   return (
     <>
       <PageHeader
@@ -31,9 +73,14 @@ export function DealWorkspace({ deal, scenarios, selectedId, catalogue, rules, e
         back={{ href: '/deals', label: 'Deals' }}
         title={deal.customerName}
         actions={
-          <Link href={`/deals/${deal.id}/compare`} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-semibold text-accent hover:bg-separator">
-            <BarChart3 className="size-4" aria-hidden /> Compare
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <VersionHistory currentVersion={version} currentId={deal.currentId} viewingId={deal.id} versions={versions} />
+            {editable ? <StageControl dealId={deal.id} stage={deal.stage} stageLabel={deal.stageLabel} /> : null}
+            <CloneButton dealId={deal.id} title={deal.title} customerId={deal.customerId} customers={customers} />
+            <Link href={`/deals/${deal.id}/compare`} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-semibold text-accent hover:bg-separator">
+              <BarChart3 className="size-4" aria-hidden /> Compare
+            </Link>
+          </div>
         }
         subtitle={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -46,7 +93,23 @@ export function DealWorkspace({ deal, scenarios, selectedId, catalogue, rules, e
         }
       />
       <div className="mx-auto max-w-6xl">
-        <DealBuilder dealId={deal.id} initial={scenarios} initialSelectedId={selectedId} catalogue={catalogue} rules={rules} editable={editable} onSaveStateChange={onSave} />
+        {!deal.isCurrent ? (
+          <p className="mb-6 rounded-[var(--radius-card)] bg-surface-2 px-4 py-3 text-subhead">
+            You’re looking at version {deal.version}, exactly as it was{deal.versionLockedAt ? ` when issued on ${new Date(deal.versionLockedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' })}` : ''}. It can’t be changed.{' '}
+            <Link href={`/deals/${deal.currentId}`} className="font-medium text-accent">
+              Open the current version ({deal.currentVersion})
+            </Link>
+          </p>
+        ) : startedVersion ? (
+          <p role="status" className="mb-6 rounded-[var(--radius-card)] bg-accent-soft px-4 py-3 text-subhead">
+            You’re now editing version {startedVersion}. Version {startedVersion - 1} is kept exactly as it was proposed — see Version history.
+          </p>
+        ) : editable && lockedAt ? (
+          <p className="mb-6 rounded-[var(--radius-card)] bg-caution-soft px-4 py-3 text-subhead">
+            Version {version} was issued to the customer on {new Date(lockedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' })}. Your next change starts version {version + 1}; version {version} stays as it was.
+          </p>
+        ) : null}
+        <DealBuilder dealId={deal.id} initial={scenarios} initialSelectedId={selectedId} catalogue={catalogue} rules={rules} editable={editable} onSaveStateChange={onSave} onVersioned={onVersioned} />
       </div>
     </>
   );

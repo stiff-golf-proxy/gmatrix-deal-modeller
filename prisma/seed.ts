@@ -149,6 +149,7 @@ async function main() {
         customerId: ex.customerId,
         ownerId: owner.id,
         stage: ex.stage,
+        versionLockedAt: new Date(),
         expectedCloseDate: new Date('2027-01-31'),
         nextAction: 'Follow up on proposal',
         nextActionDue: new Date('2026-12-05'),

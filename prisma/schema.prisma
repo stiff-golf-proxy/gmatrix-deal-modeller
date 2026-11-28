@@ -304,6 +304,9 @@ model Deal {
   estHardwareValue  Decimal?    @db.Decimal(18, 4)
   estMrr            Decimal?    @db.Decimal(18, 4)
   version           Int         @default(1)
+  // Set when the current version is issued (deal moved to Proposed or later). The next edit then
+  // archives this version as a read-only snapshot and starts version + 1 (brief §8).
+  versionLockedAt   DateTime?
   // Versions: editing a Proposed-or-later deal creates a new version row; older rows point at the root.
   rootDealId        String?
   rootDeal          Deal?       @relation("DealVersions", fields: [rootDealId], references: [id])
