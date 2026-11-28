@@ -75,7 +75,7 @@ function contributionStream(i: DealInsight, start: string, probability?: number)
 }
 
 /** Overhead Coverage from the database (brief §6.1). Used by Overview, Pipeline and (later) the Advisor. */
-export async function loadCoverage(today = new Date()) {
+export async function loadCoverage(today = new Date(), extraSigned: ContractStream[] = []) {
   const todayKey = monthKey(today);
   const [overheadRows, opening, coverageSetting, signed, open] = await Promise.all([
     prisma.overheadLine.findMany({ orderBy: { effectiveFrom: 'asc' } }),
@@ -93,8 +93,8 @@ export async function loadCoverage(today = new Date()) {
     today: todayKey,
     overheads: overheadRows.map((o) => ({ monthlyAmount: Number(o.monthlyAmount), from: monthKey(o.effectiveFrom), to: o.effectiveTo ? monthKey(o.effectiveTo) : null })),
     opening: opening ? { monthly: Number(opening.monthlyContribution), from: monthKey(opening.asAt) } : null,
-    signed: signedStreams,
-    pipeline: pipelineStreams,
+    signed: [...signedStreams, ...extraSigned],
+    pipeline: pipelineStreams.filter((p) => !extraSigned.some((x) => x.id === p.id)),
     target: coverageSetting.targetDate ? coverageSetting.targetDate.slice(0, 7) : null,
   });
   // Each signed deal's share of the book today (for reseller contribution, step 10a).
@@ -111,4 +111,27 @@ export async function loadCoverage(today = new Date()) {
     byChannel.set(i.channelKey, { key: i.channelKey, label: prev.label, amount: prev.amount + amount });
   }
   return { result, opening, overheadRows, target: coverageSetting.targetDate, signedCount: signed.filter((s) => s.deal.stage === 'SIGNED').length, byChannel: [...byChannel.values()] };
+}
+
+/**
+ * What signing one scenario would do to Overhead Coverage (brief §11.1: "This rental deal moves
+ * coverage from 41% to 46%"). Coverage counts signed contracts only, so the deal is added as signed,
+ * starting the month after it closes, and compared with today.
+ */
+export async function coverageImpact(opts: { id: string; result: ScenarioResult; structure: 'SALE' | 'RENTAL' | 'CUSTOM'; closeDate?: Date | null }) {
+  const today = new Date();
+  const start = addMonths(monthKey(opts.closeDate && opts.closeDate > today ? opts.closeDate : today), 1);
+  const stream: ContractStream = { id: opts.id, start, contribution: opts.result.months.slice(1).map((m) => m.annuityContribution), rentalUnits: opts.structure === 'SALE' ? 0 : opts.result.units };
+  const [before, after] = await Promise.all([loadCoverage(today), loadCoverage(today, [stream])]);
+  const at = (r: typeof before, m: string) => r.result.points.find((p) => p.month === m) ?? null;
+  const b = at(before, start);
+  const a = at(after, start);
+  return {
+    overheadsMonthly: Math.round(before.result.current.overheads),
+    coverageToday: before.result.current.ratio,
+    fromMonth: start,
+    coverageThatMonthWithout: b?.ratio ?? null,
+    coverageThatMonthWith: a?.ratio ?? null,
+    monthlyContributionAdded: Math.round(stream.contribution[0] ?? 0),
+  };
 }

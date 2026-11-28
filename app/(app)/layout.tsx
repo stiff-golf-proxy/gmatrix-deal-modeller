@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { logout } from '@/app/actions/auth';
+import { AdvisorPanel } from '@/components/advisor/AdvisorPanel';
 import { Sidebar, TabBar } from '@/components/shell/Sidebar';
 import { can, ROLE_LABEL } from '@/lib/auth/permissions';
 import { NAV } from '@/components/shell/nav';
@@ -28,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {children}
       </main>
       <TabBar />
+      <AdvisorPanel />
     </div>
   );
 }

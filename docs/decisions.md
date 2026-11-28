@@ -13,6 +13,11 @@ This is a record of decisions made with the product owner. When a decision affec
 | 2026-11-28 | **Reseller sale deals** bill a per-product monthly service fee, billed monthly as annuity (not the yearly platform fee). | `lib/deals/scenario.ts`, engine-assumptions #19 |
 | 2026-11-28 | **Reseller discount %** applies to hardware only. Monthly fees come from the reseller's rate, else list. | `lib/resellers/pricing.ts`, #20 |
 | 2026-11-28 | **League table basis** is bookings (deals signed in the period, full contract value), matching Portfolio. | `lib/resellers/performance.ts`, R1 |
+| 2026-11-28 | **Advisor model** defaults to Claude Sonnet 5.5 (the brief's "latest Sonnet"), with Opus 5.5 as the Admin option. | Settings → AI Advisor |
+
+## Advisor (build step 11)
+
+See `docs/advisor.md`. In short: same server actions as the UI; every figure from the engine; changes shown live with Undo; Confirm for proposals and approval submissions; no approve / DraftSmith / delete / settings tools; Customer mode hides internal figures; everything audited "(via Advisor)"; monthly budget and per-user rate limit.
 
 ## Resellers (build step 10a)
 

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOut } from 'lucide-react';
+import { LogOut, Sparkles } from 'lucide-react';
+import { openAdvisor } from '../advisor/events';
 import { cn } from '../ui/cn';
 import { NAV } from './nav';
 import { ThemeToggle } from './ThemeToggle';
@@ -41,6 +42,13 @@ export function Sidebar({ user, signOutAction, allowed, badges = {} }: { user: {
           );
         })}
       </nav>
+      <div className="px-3 pb-3">
+        <button type="button" onClick={() => openAdvisor()} className="flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-control)] bg-accent-soft px-3 text-subhead font-semibold text-accent hover:bg-accent/15">
+          <Sparkles className="size-[18px]" strokeWidth={1.75} aria-hidden />
+          <span className="flex-1 text-left">Advisor</span>
+          <kbd className="rounded-[5px] border border-accent/30 px-1.5 font-sans text-caption font-medium" aria-label="Keyboard shortcut Command K">⌘K</kbd>
+        </button>
+      </div>
       <div className="space-y-3 border-t border-separator p-4">
         <ThemeToggle />
         <div className="flex items-center justify-between gap-2">
@@ -74,6 +82,10 @@ export function TabBar() {
           </Link>
         );
       })}
+      <button type="button" onClick={() => openAdvisor()} className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-accent">
+        <Sparkles className="size-6" strokeWidth={1.6} aria-hidden />
+        Advisor
+      </button>
     </nav>
   );
 }

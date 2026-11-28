@@ -1,0 +1,162 @@
+import { z } from 'zod';
+import { autoScenarioName, fillMissingPrices, lineFromProduct, type CatalogueProduct, type ScenarioDraft } from '@/lib/deals/scenario';
+
+/**
+ * A chat edit to a scenario (brief §11.2). Applied to the saved draft and then saved through the same
+ * `saveScenario` action the Deal Builder uses, which re-validates everything server-side.
+ */
+const money = z.number().finite().min(0).max(1e10);
+export const scenarioPatchSchema = z.object({
+  name: z.string().trim().min(1).max(60).optional().describe('Rename the scenario.'),
+  type: z.enum(['SALE', 'RENTAL', 'CUSTOM']).optional(),
+  termMonths: z.number().int().min(1).max(120).optional(),
+  installationFee: money.optional(),
+  escalationPct: z.number().min(0).max(50).optional(),
+  platformFeeAnnual: money.optional().describe('Sale only: platform fee per unit per year.'),
+  discountRatePct: z.number().min(0).max(100).optional(),
+  billingTiming: z.enum(['ADVANCE', 'ARREARS']).optional(),
+  salePaymentMonth: z.number().int().min(0).max(12).optional(),
+  lines: z
+    .array(
+      z.object({
+        product: z.string().describe('Product id, SKU or name from the catalogue. A product already on the scenario is changed; a new one is added.'),
+        quantity: z.number().int().min(0).max(1_000_000).optional(),
+        unitSalePrice: money.optional().describe('Hardware price per unit (sale / custom).'),
+        monthlyFee: money.optional().describe('Monthly fee per unit (rental, custom, or a reseller sale’s service fee).'),
+        unitCost: money.optional(),
+        remove: z.boolean().optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
+  custom: z
+    .object({
+      depositPct: z.number().min(0).max(100).optional(),
+      instalments: z.number().int().min(0).max(120).optional(),
+      frequencyMonths: z.number().int().min(1).max(12).optional(),
+      annualRatePct: z.number().min(0).max(100).optional(),
+      deferredStartMonths: z.number().int().min(0).max(24).optional(),
+    })
+    .optional()
+    .describe('Custom / instalment schedule.'),
+  funding: z
+    .object({
+      type: z.enum(['OWN_CASH', 'FUNDER']),
+      fundedPct: z.number().min(0).max(100).optional(),
+      depositPct: z.number().min(0).max(100).optional(),
+      annualRatePct: z.number().min(0).max(100).optional(),
+      termMonths: z.number().int().min(1).max(120).optional(),
+      balloonPct: z.number().min(0).max(100).optional(),
+      upfrontFee: money.optional(),
+    })
+    .optional()
+    .describe('Hardware funding (rental and custom only).'),
+  addCosts: z
+    .array(z.object({ label: z.string().trim().min(1).max(120), amount: money, frequency: z.enum(['ONCE_OFF', 'MONTHLY', 'ANNUAL']), basis: z.enum(['PER_UNIT', 'PER_DEAL']), classification: z.enum(['HARDWARE', 'ANNUITY']) }))
+    .max(10)
+    .optional(),
+  removeCosts: z.array(z.string()).max(10).optional().describe('Labels of additional costs to remove.'),
+});
+export type ScenarioPatch = z.infer<typeof scenarioPatchSchema>;
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+export function findProduct(catalogue: CatalogueProduct[], ref: string): CatalogueProduct | null {
+  const r = norm(ref);
+  return catalogue.find((p) => p.id === ref) ?? catalogue.find((p) => norm(p.sku) === r) ?? catalogue.find((p) => norm(p.name) === r) ?? catalogue.find((p) => norm(p.name).includes(r) || r.includes(norm(p.name))) ?? null;
+}
+
+const fmt = (n: number) => `R ${Math.round(n * 100) / 100}`;
+
+/** Apply a patch; returns the new draft and plain-language change lines ("Quantity of Tracker Pro 150 → 200"). */
+export function applyScenarioPatch(d: ScenarioDraft, patch: ScenarioPatch, catalogue: CatalogueProduct[]): { draft: ScenarioDraft; changes: string[] } {
+  const changes: string[] = [];
+  let next: ScenarioDraft = { ...d, lines: d.lines.map((l) => ({ ...l })), additionalCosts: d.additionalCosts.map((c) => ({ ...c })), funder: { ...d.funder }, custom: { ...d.custom } };
+  const set = <K extends keyof ScenarioDraft>(k: K, v: ScenarioDraft[K] | undefined, label: string, show: (x: ScenarioDraft[K]) => string = String) => {
+    if (v === undefined || v === next[k]) return;
+    changes.push(`${label} ${show(next[k])} → ${show(v)}`);
+    next = { ...next, [k]: v };
+  };
+  if (patch.type && patch.type !== next.type) {
+    changes.push(`Structure ${next.type.toLowerCase()} → ${patch.type.toLowerCase()}`);
+    next = { ...next, type: patch.type, escalationPct: patch.type === 'SALE' ? 0 : next.escalationPct, lines: fillMissingPrices(next.lines, patch.type, catalogue) };
+  }
+  set('termMonths', patch.termMonths, 'Term', (x) => `${x} months`);
+  set('installationFee', patch.installationFee, 'Installation fee', (x) => fmt(x as number));
+  set('escalationPct', patch.escalationPct, 'Escalation', (x) => `${x}%`);
+  set('platformFeeAnnual', patch.platformFeeAnnual, 'Platform fee per unit / year', (x) => fmt(x as number));
+  set('discountRatePct', patch.discountRatePct, 'Discount rate', (x) => `${x}%`);
+  set('billingTiming', patch.billingTiming, 'Billing', (x) => String(x).toLowerCase());
+  set('salePaymentMonth', patch.salePaymentMonth, 'Sale payment month', String);
+
+  for (const lp of patch.lines ?? []) {
+    const p = findProduct(catalogue, lp.product);
+    const idx = next.lines.findIndex((l) => (p && l.productId === p.id) || norm(l.description) === norm(lp.product));
+    const label = p?.name ?? lp.product;
+    if (lp.remove) {
+      if (idx >= 0) {
+        next.lines.splice(idx, 1);
+        changes.push(`Removed ${label}`);
+      }
+      continue;
+    }
+    if (idx < 0) {
+      if (!p) throw new Error(`“${lp.product}” isn’t in the catalogue.`);
+      const line = { ...lineFromProduct(p, lp.quantity ?? 1, next.type), ...(lp.unitSalePrice !== undefined ? { unitSalePrice: lp.unitSalePrice } : {}), ...(lp.monthlyFee !== undefined ? { monthlyFee: lp.monthlyFee } : {}), ...(lp.unitCost !== undefined ? { unitCost: lp.unitCost } : {}) };
+      next.lines.push(line);
+      changes.push(`Added ${line.quantity} × ${label}`);
+      continue;
+    }
+    const l = next.lines[idx]!;
+    if (lp.quantity !== undefined && lp.quantity !== l.quantity) changes.push(`Quantity of ${label} ${l.quantity} → ${lp.quantity}`);
+    if (lp.unitSalePrice !== undefined && lp.unitSalePrice !== l.unitSalePrice) changes.push(`Price of ${label} ${fmt(l.unitSalePrice)} → ${fmt(lp.unitSalePrice)}`);
+    if (lp.monthlyFee !== undefined && lp.monthlyFee !== l.monthlyFee) changes.push(`Monthly fee of ${label} ${fmt(l.monthlyFee)} → ${fmt(lp.monthlyFee)}`);
+    if (lp.unitCost !== undefined && lp.unitCost !== l.unitCost) changes.push(`Unit cost of ${label} ${fmt(l.unitCost)} → ${fmt(lp.unitCost)}`);
+    next.lines[idx] = { ...l, ...(lp.quantity !== undefined ? { quantity: lp.quantity } : {}), ...(lp.unitSalePrice !== undefined ? { unitSalePrice: lp.unitSalePrice } : {}), ...(lp.monthlyFee !== undefined ? { monthlyFee: lp.monthlyFee } : {}), ...(lp.unitCost !== undefined ? { unitCost: lp.unitCost } : {}) };
+  }
+
+  if (patch.custom) {
+    const before = next.custom;
+    next.custom = { ...before, ...Object.fromEntries(Object.entries(patch.custom).filter(([, v]) => v !== undefined)) };
+    for (const [k, v] of Object.entries(patch.custom)) if (v !== undefined && before[k as keyof typeof before] !== v) changes.push(`Schedule ${k.replace(/([A-Z])/g, ' $1').toLowerCase()} ${before[k as keyof typeof before]} → ${v}`);
+  }
+  if (patch.funding) {
+    if (next.type === 'SALE') throw new Error('Hardware funding applies to rental and custom scenarios only — on a sale the customer pays for the hardware.');
+    const { type, ...rest } = patch.funding;
+    if (type !== next.fundingType) changes.push(`Funding ${next.fundingType === 'FUNDER' ? 'funder' : 'own cash'} → ${type === 'FUNDER' ? 'funder' : 'own cash'}`);
+    next.fundingType = type;
+    const before = next.funder;
+    next.funder = { ...before, ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) };
+    for (const [k, v] of Object.entries(rest)) if (v !== undefined && before[k as keyof typeof before] !== v) changes.push(`Funder ${k.replace(/([A-Z])/g, ' $1').toLowerCase()} ${before[k as keyof typeof before]} → ${v}`);
+  }
+  for (const c of patch.addCosts ?? []) {
+    next.additionalCosts.push(c);
+    changes.push(`Added cost “${c.label}” ${fmt(c.amount)} ${c.frequency === 'MONTHLY' ? 'a month' : c.frequency === 'ANNUAL' ? 'a year' : 'once off'}${c.basis === 'PER_UNIT' ? ' per unit' : ''}`);
+  }
+  for (const label of patch.removeCosts ?? []) {
+    const i = next.additionalCosts.findIndex((c) => norm(c.label) === norm(label));
+    if (i >= 0) {
+      next.additionalCosts.splice(i, 1);
+      changes.push(`Removed cost “${label}”`);
+    }
+  }
+  if (patch.name && patch.name !== next.name) {
+    changes.push(`Renamed “${next.name}” → “${patch.name}”`);
+    next = { ...next, name: patch.name, autoName: false };
+  } else if (next.autoName) next = { ...next, name: autoScenarioName(next) };
+  return { draft: next, changes };
+}
+
+/** Which parts of the Deal Builder to highlight after a change. */
+export function changedAreas(patch: ScenarioPatch): string[] {
+  const a = new Set<string>();
+  if (patch.type) a.add('type');
+  if (patch.lines) a.add('lines');
+  if (patch.termMonths !== undefined || patch.installationFee !== undefined || patch.platformFeeAnnual !== undefined) a.add('deal');
+  if (patch.escalationPct !== undefined || patch.discountRatePct !== undefined || patch.billingTiming !== undefined || patch.salePaymentMonth !== undefined) a.add('more');
+  if (patch.funding) a.add('funding');
+  if (patch.custom) a.add('custom');
+  if (patch.addCosts || patch.removeCosts) a.add('costs');
+  a.add('results');
+  return [...a];
+}

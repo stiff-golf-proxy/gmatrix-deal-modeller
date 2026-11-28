@@ -573,24 +573,51 @@ model WebhookEvent {
 // ───────────────────────────── AI Advisor (§11) ─────────────────────────────
 
 model AdvisorConversation {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  dealId    String?
-  deal      Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  title     String?
-  messages  Json     @default("[]")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String          @id @default(cuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dealId       String?
+  deal         Deal?           @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  title        String?
+  messages     Json            @default("[]")
+  /// Frozen when the conversation starts: the API ties thinking to an unchanged system prompt and tool list.
+  systemPrompt String?
+  model        String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  actions      AdvisorAction[]
+
+  @@index([userId, updatedAt])
+  @@index([dealId])
+}
+
+/// Every change the advisor makes (with the state before it, for Undo) and every action awaiting confirmation.
+model AdvisorAction {
+  id             String              @id @default(cuid())
+  conversationId String
+  conversation   AdvisorConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  turnId         String // one assistant reply; Undo works on the whole group
+  tool           String
+  input          Json
+  summary        String
+  dealId         String?
+  undo           Json? // how to reverse it, or null when it can't be undone
+  status         String // applied | undone | pending | confirmed | cancelled
+  createdAt      DateTime            @default(now())
+
+  @@index([conversationId, turnId])
 }
 
 model AdvisorUsage {
-  id           String  @id @default(cuid())
-  userId       String
-  month        String // YYYY-MM
-  inputTokens  Int     @default(0)
-  outputTokens Int     @default(0)
-  costZar      Decimal @default(0) @db.Decimal(18, 4)
+  id              String  @id @default(cuid())
+  userId          String
+  month           String // YYYY-MM
+  inputTokens     Int     @default(0)
+  outputTokens    Int     @default(0)
+  cacheReadTokens Int     @default(0)
+  requests        Int     @default(0)
+  costZar         Decimal @default(0) @db.Decimal(18, 4)
 
   @@unique([userId, month])
 }

@@ -20,7 +20,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { slug: 'products', label: 'Products & Pricing', icon: Tag, view: 'settings.view', summary: 'Catalogue, list prices and reseller price lists.' },
   { slug: 'agreements', label: 'Agreements', icon: FileSignature, view: 'settings.view', summary: 'Agreement library, selection rules and field mapping.' },
   { slug: 'draftsmith', label: 'DraftSmith Connection', icon: Plug, view: 'settings.view', summary: 'Tenant API key, webhook secret, connection test and sync log.' },
-  { slug: 'advisor', label: 'AI Advisor', icon: Bot, view: 'settings.view', summary: 'Model choice, business context prompt and monthly usage budget.', step: '11' },
+  { slug: 'advisor', label: 'AI Advisor', icon: Bot, view: 'settings.view', summary: 'Model choice, business context prompt and monthly usage budget.' },
   { slug: 'branding', label: 'Branding', icon: Palette, view: 'settings.view', summary: 'Logo, accent colour and proposal layout.', step: '7' },
   { slug: 'security', label: 'Security', icon: ShieldCheck, view: 'settings.view', summary: 'Mandatory two-factor for Admin and Management, session timeout.', step: '1' },
   { slug: 'audit', label: 'Audit Log', icon: History, view: 'audit.view', summary: 'Searchable history of every change, approval, conversion and send.' },

@@ -23,13 +23,14 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   if (!deal || !canViewDeal(user, deal)) notFound();
 
   const currentId = deal.isCurrentVersion ? deal.id : (deal.rootDealId ?? deal.id);
-  const [rules, versionRows, current, customers, latestApproval, assumptions] = await Promise.all([
+  const [rules, versionRows, current, customers, latestApproval, assumptions, advice] = await Promise.all([
     getSetting('approvalRules'),
     listVersions(currentId),
     prisma.deal.findUnique({ where: { id: currentId }, select: { version: true } }),
     prisma.customer.findMany({ orderBy: { companyName: 'asc' }, select: { id: true, companyName: true } }),
     prisma.approval.findFirst({ where: { dealId: currentId, status: { not: 'WITHDRAWN' } }, orderBy: { requestedAt: 'desc' }, include: { decidedBy: { select: { name: true } } } }),
     getSetting('assumptions'),
+    prisma.advisorConversation.findMany({ where: { dealId: deal.isCurrentVersion ? deal.id : (deal.rootDealId ?? deal.id), userId: user.id }, orderBy: { updatedAt: 'desc' }, take: 5, select: { id: true, title: true, updatedAt: true } }),
   ]);
   const requester = latestApproval ? await prisma.user.findUnique({ where: { id: latestApproval.requestedBy }, select: { name: true } }) : null;
   const versions = versionRows.map((v) => {
@@ -75,6 +76,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
       catalogue={catalogue}
       rules={{ minGrossMarginPct: rules.minGrossMarginPct, maxPeakCash: rules.maxPeakCash, tcvThreshold: rules.tcvThreshold }}
       editable={editable}
+      advice={advice.map((a) => ({ id: a.id, title: a.title ?? 'Conversation', updatedAt: a.updatedAt.toISOString() }))}
       lockedReason={lockedReason}
     />
   );

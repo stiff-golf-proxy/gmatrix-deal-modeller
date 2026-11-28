@@ -10,6 +10,7 @@ import { AuditSection } from '@/components/settings/AuditSection';
 import { AgreementsSection } from '@/components/settings/AgreementsSection';
 import { DraftSmithSection } from '@/components/settings/DraftSmithSection';
 import { OverheadsSection } from '@/components/settings/OverheadsSection';
+import { AdvisorSection } from '@/components/settings/AdvisorSection';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { can } from '@/lib/auth/permissions';
 import { requireUser } from '@/lib/session';
@@ -29,6 +30,7 @@ export default async function SettingsSectionPage({ params, searchParams }: { pa
   if (section === 'agreements') return <AgreementsSection tab={tab} testDeal={testDeal} template={template} />;
   if (section === 'draftsmith') return <DraftSmithSection />;
   if (section === 'overheads') return <OverheadsSection />;
+  if (section === 'advisor') return <AdvisorSection />;
   if (section === 'audit') return <AuditSection q={q} category={category} page={Math.max(1, Number(page) || 1)} />;
 
   return (

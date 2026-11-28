@@ -39,12 +39,21 @@ export const SETTINGS = {
     defaults: { targetDate: null },
   },
   advisor: {
-    schema: z.object({ model: z.string(), monthlyBudgetZar: z.number(), businessContext: z.string() }),
+    schema: z.object({
+      model: z.enum(['claude-sonnet-5-5', 'claude-opus-5-5']),
+      monthlyBudgetZar: z.number().min(0),
+      usdToZar: z.number().positive(),
+      businessContext: z.string().max(6000),
+      enabled: z.boolean(),
+    }),
     defaults: {
-      model: 'claude-sonnet-5-5',
+      // Brief §11.5: the latest Sonnet for speed and cost; Admin can switch to Opus for deeper analysis.
+      model: 'claude-sonnet-5-5' as 'claude-sonnet-5-5' | 'claude-opus-5-5',
       monthlyBudgetZar: 2000,
+      usdToZar: 18.5,
+      enabled: true,
       businessContext:
-        'G Matrix sells cable-theft tracking devices and is moving from once-off hardware sales to an annuity (monitored service) model. Be concise, commercially sharp and plain-English. Quote amounts in rand excluding VAT.',
+        'G Matrix sells cable-theft tracking devices (trackers, gateways, installation kits) with a monitoring platform, to mines, utilities, rail and municipalities in South Africa, directly and through resellers. The company is moving from once-off hardware sales to annuity revenue: rentals and monitored services whose recurring income covers overheads. Prefer structures that build the annuity book where they suit the customer, but respect what the customer wants and build the best version of it. Deals outside the approval limits go to Management for approval — never look for a way around a limit. Be concise, commercially sharp and plain-English. Quote amounts in rand excluding VAT.',
     },
   },
 } as const;

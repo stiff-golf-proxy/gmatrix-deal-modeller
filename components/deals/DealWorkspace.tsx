@@ -11,6 +11,7 @@ import { DealBuilder } from './DealBuilder';
 import { CloneButton, StageControl, VersionHistory, type VersionRow } from './DealActions';
 import { ApprovalPanel, type ApprovalInfo } from './ApprovalPanel';
 import { PipelineDetails, type PipelineInfo } from './PipelineDetails';
+import { DealConversations } from '@/components/advisor/DealConversations';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -45,6 +46,7 @@ export function DealWorkspace({
   versions,
   customers,
   approval,
+  advice = [],
 }: {
   deal: DealMeta;
   scenarios: ScenarioDraft[];
@@ -56,6 +58,7 @@ export function DealWorkspace({
   versions: VersionRow[];
   customers: { id: string; name: string }[];
   approval: { latest: ApprovalInfo | null; canDecide: boolean; canWithdraw: boolean };
+  advice?: { id: string; title: string; updatedAt: string }[];
 }) {
   const [save, setSave] = useState<{ state: SaveState; message?: string }>({ state: 'idle' });
   const [version, setVersion] = useState(deal.currentVersion);
@@ -147,6 +150,9 @@ export function DealWorkspace({
           </p>
         ) : null}
         <DealBuilder dealId={deal.id} initial={scenarios} initialSelectedId={selectedId} catalogue={catalogue} rules={rules} editable={editable} onSaveStateChange={onSave} onVersioned={onVersioned} />
+        <div className="pb-24 lg:pb-0">
+          <DealConversations items={advice} />
+        </div>
       </div>
     </>
   );

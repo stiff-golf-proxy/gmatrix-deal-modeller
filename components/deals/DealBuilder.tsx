@@ -10,6 +10,7 @@ import { cn } from '@/components/ui/cn';
 import { autoScenarioName, toEngineInput, type CatalogueProduct, type ScenarioDraft, type ScenarioType } from '@/lib/deals/scenario';
 import { runScenario, type ApprovalRules, type ScenarioResult } from '@/lib/engine';
 import { formatRand } from '@/lib/format';
+import { reportScenario, type ChangedDetail } from '@/components/advisor/events';
 import { headline, ResultsPanel } from './ResultsPanel';
 import { ScenarioInputs } from './ScenarioInputs';
 
@@ -54,6 +55,40 @@ export function DealBuilder({
   const [notice, setNotice] = useState<string | null>(null);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const latest = useRef(new Map<string, ScenarioDraft>());
+
+  const [highlight, setHighlight] = useState<string[]>([]);
+
+  // Follow the server when the advisor (or Undo) changes this deal: take the fresh scenarios unless
+  // the user has unsaved edits in flight, and move to a scenario the advisor just added.
+  useEffect(() => {
+    if (latest.current.size) return;
+    setDrafts((cur) => {
+      const added = initial.filter((d) => !cur.some((c) => c.id === d.id));
+      if (added.length && cur.length) setActiveId(added.at(-1)!.id);
+      else if (!initial.some((d) => d.id === activeId) && initial[0]) setActiveId(initialSelectedId || initial[0].id);
+      return initial;
+    });
+    setSelectedId(initialSelectedId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial, initialSelectedId]);
+
+  useEffect(() => {
+    const onChanged = (e: Event) => {
+      const d = (e as CustomEvent<ChangedDetail>).detail;
+      if (d.dealId !== dealId) return;
+      setHighlight(d.areas);
+      setTimeout(() => setHighlight([]), 2600);
+    };
+    window.addEventListener('advisor:changed', onChanged);
+    return () => window.removeEventListener('advisor:changed', onChanged);
+  }, [dealId]);
+
+  useEffect(() => {
+    reportScenario(activeId);
+    return () => {
+      reportScenario(null);
+    };
+  }, [activeId]);
 
   const active = drafts.find((d) => d.id === activeId) ?? drafts[0];
   const { result, error } = useMemo(() => compute(active), [active]);
@@ -238,7 +273,7 @@ export function DealBuilder({
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
-          {active ? <ScenarioInputs draft={active} update={update} catalogue={catalogue} editable={editable} /> : null}
+          {active ? <ScenarioInputs draft={active} update={update} catalogue={catalogue} editable={editable} highlight={highlight} /> : null}
           {editable && active ? (
             <div className="mt-8 flex flex-wrap gap-2">
               {active.id !== selectedId ? (
@@ -261,7 +296,7 @@ export function DealBuilder({
 
         {/* Desktop and iPad landscape: results pinned beside the inputs. */}
         <div className="hidden lg:block">
-          <div className="sticky top-28">
+          <div className={cn('sticky top-28 rounded-[var(--radius-card)] ring-2 ring-transparent transition-[box-shadow,--tw-ring-color] duration-700', highlight.includes('results') && 'ring-accent')}>
             <ResultsPanel result={result} error={error} rules={rules} />
           </div>
         </div>

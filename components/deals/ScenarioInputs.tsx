@@ -15,17 +15,19 @@ const TERMS = [12, 24, 36] as const;
 
 const selectCls = 'min-h-11 w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3 text-subhead text-label disabled:opacity-60';
 
-function Section({ title, footer, children }: { title: string; footer?: string; children: React.ReactNode }) {
+function Section({ title, footer, children, flash }: { title: string; footer?: string; children: React.ReactNode; flash?: boolean }) {
   return (
     <section className="space-y-1.5">
       <h2 className="px-4 text-footnote uppercase tracking-[0.02em] text-label-2">{title}</h2>
-      <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-card [&>*+*]:border-t [&>*+*]:border-separator">{children}</div>
+      {/* flash: the advisor just changed something here (brief §11.2) */}
+      <div className={cn('overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-card ring-2 ring-transparent transition-[box-shadow,--tw-ring-color] duration-700 [&>*+*]:border-t [&>*+*]:border-separator', flash && 'ring-accent')}>{children}</div>
       {footer ? <p className="px-4 text-footnote text-label-2">{footer}</p> : null}
     </section>
   );
 }
 
-export function ScenarioInputs({ draft: d, update, catalogue, editable }: { draft: ScenarioDraft; update: Update; catalogue: CatalogueProduct[]; editable: boolean }) {
+export function ScenarioInputs({ draft: d, update, catalogue, editable, highlight = [] }: { draft: ScenarioDraft; update: Update; catalogue: CatalogueProduct[]; editable: boolean; highlight?: string[] }) {
+  const hl = (...areas: string[]) => areas.some((a) => highlight.includes(a));
   const setLine = (i: number, patch: Partial<LineDraft>) => update((s) => ({ lines: s.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
   const removeLine = (i: number) => update((s) => ({ lines: s.lines.filter((_, j) => j !== i) }));
   const addLine = (productId: string) => {
@@ -51,10 +53,10 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable }: { draf
           { value: 'RENTAL', label: 'Rental' },
           { value: 'CUSTOM', label: 'Custom' },
         ]}
-        className="w-full sm:w-auto"
+        className={cn('w-full ring-2 ring-transparent transition-[box-shadow,--tw-ring-color] duration-700 sm:w-auto', hl('type') && 'ring-accent')}
       />
 
-      <Section title="Products" footer={d.type === 'SALE' ? (svc ? 'Price is per unit, once off. The reseller also pays the service fee per unit every month.' : 'Price is per unit, once off.') : d.type === 'RENTAL' ? 'Monthly fee is per unit and includes the platform, support and device replacement.' : 'Price is paid on the schedule below; the monthly fee is the ongoing service.'}>
+      <Section flash={hl('lines')} title="Products" footer={d.type === 'SALE' ? (svc ? 'Price is per unit, once off. The reseller also pays the service fee per unit every month.' : 'Price is per unit, once off.') : d.type === 'RENTAL' ? 'Monthly fee is per unit and includes the platform, support and device replacement.' : 'Price is paid on the schedule below; the monthly fee is the ongoing service.'}>
         {d.lines.map((l, i) => {
           const cat = catalogue.find((p) => p.id === l.productId);
           const costChanged = cat && Math.abs(cat.unitCost - l.unitCost) > 0.004;
@@ -115,7 +117,7 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable }: { draf
         ) : null}
       </Section>
 
-      <Section title="Deal">
+      <Section flash={hl('deal')} title="Deal">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
           <span className="text-body">Term</span>
           <div className="flex items-center gap-2">
@@ -134,7 +136,7 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable }: { draf
         </div>
       </Section>
 
-      <Section title="More">
+      <Section flash={hl('more', 'funding', 'custom', 'costs')} title="More">
         <Disclosure label="Escalation" summary={d.escalationPct ? `${d.escalationPct}% a year` : 'None'}>
           <NumberField label="Annual increase on monthly fees" suffix="%" max={50} value={d.escalationPct} onChange={(escalationPct) => update({ escalationPct })} hint="Applied every 12 months from the start of the contract." className="max-w-56" />
         </Disclosure>

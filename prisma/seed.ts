@@ -19,6 +19,12 @@ async function main() {
   for (const [key, def] of Object.entries(SETTINGS)) {
     await prisma.setting.upsert({ where: { key }, create: { key, value: def.defaults as Prisma.InputJsonValue }, update: {} });
   }
+  // Step 11: replace the step-1 placeholder business context with the fuller default, unless an Admin edited it.
+  const advisor = await prisma.setting.findUnique({ where: { key: 'advisor' } });
+  const OLD_CONTEXT = 'G Matrix sells cable-theft tracking devices and is moving from once-off hardware sales to an annuity (monitored service) model. Be concise, commercially sharp and plain-English. Quote amounts in rand excluding VAT.';
+  if (advisor && (advisor.value as { businessContext?: string }).businessContext === OLD_CONTEXT) {
+    await prisma.setting.update({ where: { key: 'advisor' }, data: { value: { ...(advisor.value as object), businessContext: SETTINGS.advisor.defaults.businessContext } } });
+  }
 
   const products = [
     { sku: 'GM-TRK-PRO', name: 'G Matrix Tracker Pro', description: 'Cable-theft tracking device, GSM + GPS, 5-year battery', aliases: ['Tracker Pro', 'GMT Pro', 'Pro tracker'], unitCost: 1850, defaultSalePrice: 3200, defaultMonthlyFee: 189, defaultPlatformFee: 300 },
