@@ -1,0 +1,511 @@
+<title>G Matrix Design Spec</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a long reference document. Token tables first, then seven annotated wireframes,
+   each a framed app screen beside its review notes. Tokens below mirror app/globals.css exactly. */
+:root {
+  --accent: #0066cc; --accent-text: #ffffff; --accent-soft: rgb(0 102 204 / .1);
+  --bg: #f5f5f7; --surface: #ffffff; --surface-2: #f2f2f4;
+  --label: #1d1d1f; --label-2: #6e6e73; --label-3: #86868b;
+  --sep: rgb(60 60 67 / .14); --sep-strong: rgb(60 60 67 / .29);
+  --pos: #1b7f3b; --pos-soft: rgb(27 127 59 / .1);
+  --neg: #c3261b; --neg-soft: rgb(195 38 27 / .09);
+  --cau: #935800; --cau-soft: rgb(196 122 0 / .12);
+  --s-hw: #8a6a3d; --s-3: #5e5ce6; --s-4: #2a9d8f; --s-5: #b5487a;
+  --frame: #e8e8ed; --note: #fbfbfd;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --accent: #3d9bff; --accent-text: #00142b; --accent-soft: rgb(61 155 255 / .16);
+  --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e;
+  --label: #f5f5f7; --label-2: #a1a1a6; --label-3: #6e6e73;
+  --sep: rgb(84 84 88 / .5); --sep-strong: rgb(84 84 88 / .8);
+  --pos: #30d158; --pos-soft: rgb(48 209 88 / .16); --neg: #ff6961; --neg-soft: rgb(255 105 97 / .16);
+  --cau: #ffb340; --cau-soft: rgb(255 179 64 / .16);
+  --s-hw: #c9a26b; --s-3: #7d7aff; --s-4: #4cc9b8; --s-5: #e277a8;
+  --frame: #2c2c2e; --note: #111113; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --accent: #3d9bff; --accent-text: #00142b; --accent-soft: rgb(61 155 255 / .16);
+  --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e;
+  --label: #f5f5f7; --label-2: #a1a1a6; --label-3: #6e6e73;
+  --sep: rgb(84 84 88 / .5); --sep-strong: rgb(84 84 88 / .8);
+  --pos: #30d158; --pos-soft: rgb(48 209 88 / .16); --neg: #ff6961; --neg-soft: rgb(255 105 97 / .16);
+  --cau: #ffb340; --cau-soft: rgb(255 179 64 / .16);
+  --s-hw: #c9a26b; --s-3: #7d7aff; --s-4: #4cc9b8; --s-5: #e277a8;
+  --frame: #2c2c2e; --note: #111113; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--label); font: 15px/1.47 var(--font); letter-spacing: -.01em; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 48px 96px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 72px; }
+.num { font-variant-numeric: tabular-nums; }
+h1 { font-size: 34px; line-height: 41px; font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -.02em; }
+h2 { font-size: 28px; line-height: 34px; font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -.02em; }
+h3 { font-size: 17px; line-height: 22px; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.lede { font-size: 17px; line-height: 25px; color: var(--label-2); max-width: 68ch; }
+.eyebrow { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--label-2); }
+section { display: grid; gap: 24px; min-width: 0; }
+.sec-head { display: grid; gap: 8px; }
+.card { background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 .5px var(--sep); }
+.pad { padding: 20px; }
+
+/* review strip */
+.review { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.review .card { padding: 16px 18px; display: grid; gap: 6px; }
+.review b { font-size: 13px; }
+.review span { font-size: 13px; color: var(--label-2); }
+
+/* tokens */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sw { display: grid; gap: 8px; }
+.sw i { display: block; height: 56px; border-radius: 10px; box-shadow: inset 0 0 0 .5px var(--sep-strong); }
+.sw b { font-size: 13px; }
+.sw span { font-size: 12px; color: var(--label-2); font-family: var(--mono); }
+.typescale { display: grid; }
+.typescale div { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: baseline; padding: 10px 0; border-top: .5px solid var(--sep); min-width: 0; }
+.typescale div:first-child { border-top: 0; }
+.typescale code { font: 12px var(--mono); color: var(--label-2); }
+.typescale p { overflow-wrap: anywhere; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.t th { text-align: left; font-weight: 600; color: var(--label-2); padding: 8px 10px; border-bottom: .5px solid var(--sep-strong); }
+table.t td { padding: 9px 10px; border-bottom: .5px solid var(--sep); vertical-align: top; }
+table.t td.r, table.t th.r { text-align: right; }
+.scroll { overflow-x: auto; }
+
+/* components */
+.seg { display: inline-flex; background: var(--surface-2); padding: 2px; border-radius: 9px; }
+.seg span { min-height: 32px; padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 500; }
+.seg .on { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+:root[data-theme="dark"] .seg .on { background: #636366; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg .on { background: #636366; } }
+.btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--accent); color: var(--accent-text); white-space: nowrap; }
+.btn.sec { background: var(--surface-2); color: var(--accent); }
+.btn.plain { background: transparent; color: var(--accent); padding: 0 6px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.pill.pos { background: var(--pos-soft); color: var(--pos); } .pill.neg { background: var(--neg-soft); color: var(--neg); }
+.pill.cau { background: var(--cau-soft); color: var(--cau); } .pill.neu { background: var(--surface-2); color: var(--label-2); }
+.pill svg { width: 11px; height: 11px; }
+.grp { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 .5px var(--sep); overflow: hidden; }
+.grp > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; padding: 8px 14px; font-size: 13px; }
+.grp > div + div { border-top: .5px solid var(--sep); }
+.grp .v { color: var(--label-2); font-variant-numeric: tabular-nums; text-align: right; }
+.grp .disc { color: var(--label); }
+.grp .disc::after { content: "›"; color: var(--label-3); margin-left: 8px; }
+.ghead { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--label-2); padding: 0 14px 6px; }
+
+/* wireframe frame */
+.screen { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+@media (max-width: 960px) { .screen { grid-template-columns: minmax(0, 1fr); } }
+.frame-scroll { overflow-x: auto; border-radius: 18px; background: var(--frame); padding: 10px; }
+.frame { width: 820px; border-radius: 12px; background: var(--bg); overflow: hidden; box-shadow: 0 0 0 .5px var(--sep-strong); display: grid; grid-template-columns: 150px 1fr; min-height: 520px; font-size: 13px; }
+.frame.full { grid-template-columns: 1fr; }
+.side { background: var(--surface); border-right: .5px solid var(--sep); padding: 12px 8px; display: grid; align-content: start; gap: 2px; }
+.side .brand { display: flex; gap: 6px; align-items: center; font-weight: 600; padding: 2px 6px 12px; }
+.side .brand i { width: 18px; height: 18px; border-radius: 5px; background: var(--accent); display: block; }
+.side a { padding: 6px 8px; border-radius: 7px; color: var(--label); text-decoration: none; font-size: 12px; }
+.side a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.main { padding: 16px 20px 20px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.bar { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-bottom: 10px; border-bottom: .5px solid var(--sep); }
+.bar h4 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -.02em; }
+.bar small { display: block; color: var(--label-2); font-size: 12px; }
+.tiles { display: grid; gap: 10px; }
+.tile { background: var(--surface); border-radius: 12px; padding: 12px 14px; box-shadow: 0 0 0 .5px var(--sep); display: grid; gap: 2px; min-width: 0; }
+.tile .l { font-size: 11px; color: var(--label-2); font-weight: 500; }
+.tile .n { font-size: 20px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tile .d { font-size: 11px; color: var(--label-2); }
+.hero-n { font-size: 56px; line-height: 1; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.muted { color: var(--label-2); }
+.tag { position: relative; }
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--s-5); color: #fff; font-size: 10px; font-weight: 700; vertical-align: middle; margin-left: 4px; flex: none; }
+svg text { font-family: var(--font); }
+
+/* notes */
+.notes { background: var(--note); border-radius: 16px; box-shadow: 0 0 0 .5px var(--sep); padding: 18px; display: grid; gap: 12px; }
+.notes .q { font-size: 15px; font-weight: 600; }
+.notes ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.notes li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; font-size: 13px; line-height: 1.45; }
+.notes li .mk { margin: 1px 0 0; }
+.notes .ask { border-top: .5px solid var(--sep); padding-top: 10px; font-size: 13px; color: var(--label-2); }
+.notes .ask b { color: var(--label); }
+
+/* kanban */
+.kan { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.col { background: var(--surface-2); border-radius: 10px; padding: 8px; display: grid; gap: 6px; align-content: start; min-height: 260px; }
+.col h5 { margin: 0 0 2px; font-size: 11px; font-weight: 600; display: flex; justify-content: space-between; color: var(--label-2); }
+.kc { background: var(--surface); border-radius: 8px; padding: 8px 9px; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 0 0 .5px var(--sep); display: grid; gap: 3px; font-size: 11px; }
+.kc b { font-size: 12px; }
+.kc .row { display: flex; justify-content: space-between; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.kc.lift { transform: rotate(-2deg) translateY(-2px); box-shadow: 0 10px 24px rgb(0 0 0 / .18), 0 0 0 .5px var(--sep); }
+.bars { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
+.bars i { display: block; }
+footer { color: var(--label-2); font-size: 13px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+
+<header class="sec-head">
+  <span class="eyebrow">Build step 1 · for review before screens are built</span>
+  <h1>G Matrix Deal Modeller design spec</h1>
+  <p class="lede">These are the visual system and wireframes for the seven key screens, following the brief’s Apple Human Interface principles: clarity, deference and depth. The figures in the wireframes come from the calculation engine, run on the seeded sample deal, so the numbers are consistent across screens.</p>
+</header>
+
+<section aria-labelledby="decide">
+  <div class="sec-head"><span class="eyebrow">Please decide</span><h2 id="decide">Four things I need from you</h2></div>
+  <div class="review">
+    <div class="card"><b>1. Brand accent colour</b><span>The placeholder is a neutral blue (#0066CC). Send G Matrix’s brand colour and logo. Admin can change it later in Settings → Branding.</span></div>
+    <div class="card"><b>2. The Overview home screen</b><span>Management lands on Overhead Coverage. Should Sales land there too, or on the Pipeline?</span></div>
+    <div class="card"><b>3. Deal Builder layout</b><span>A two-pane layout, with inputs on the left and live results pinned on the right. Phones get a results bar that you swipe up.</span></div>
+    <div class="card"><b>4. Proposal content</b><span>Should the ROI section appear by default, or only when the customer has given theft-cost figures?</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="color">
+  <div class="sec-head"><span class="eyebrow">Tokens</span><h2 id="color">Colour</h2>
+    <p class="lede">The palette is near-monochrome neutrals with one accent. Semantic colours carry meaning only, and always appear with an icon or label. Hardware and annuity have fixed series colours everywhere. Switch your system to dark mode to see the dark values.</p></div>
+  <div class="swatches">
+    <div class="sw"><i style="background:var(--accent)"></i><b>Accent</b><span>#0066CC / #3D9BFF</span></div>
+    <div class="sw"><i style="background:var(--bg)"></i><b>Background</b><span>#F5F5F7 / #000000</span></div>
+    <div class="sw"><i style="background:var(--surface)"></i><b>Surface</b><span>#FFFFFF / #1C1C1E</span></div>
+    <div class="sw"><i style="background:var(--label)"></i><b>Label</b><span>16.8:1 · 17.4:1</span></div>
+    <div class="sw"><i style="background:var(--label-2)"></i><b>Secondary label</b><span>5.1:1 · 7.0:1</span></div>
+    <div class="sw"><i style="background:var(--pos)"></i><b>Positive · on track</b><span>5.2:1 · 9.9:1</span></div>
+    <div class="sw"><i style="background:var(--neg)"></i><b>Negative · below limit</b><span>5.6:1 · 6.6:1</span></div>
+    <div class="sw"><i style="background:var(--cau)"></i><b>Awaiting approval</b><span>5.4:1 · 10.1:1</span></div>
+    <div class="sw"><i style="background:var(--accent)"></i><b>Series · Annuity</b><span>= accent</span></div>
+    <div class="sw"><i style="background:var(--s-hw)"></i><b>Series · Hardware</b><span>#8A6A3D / #C9A26B</span></div>
+    <div class="sw"><i style="background:var(--s-3)"></i><b>Series · scenario 3</b><span>#5E5CE6 / #7D7AFF</span></div>
+    <div class="sw"><i style="background:var(--s-4)"></i><b>Series · scenario 4</b><span>#2A9D8F / #4CC9B8</span></div>
+  </div>
+  <p class="muted" style="font-size:13px">Contrast ratios are text on Surface (light · dark) and meet WCAG 2.2 AA. Tertiary label (#86868B) is 3.6:1, so it is used only for placeholders and disabled states, never for information.</p>
+</section>
+
+<section aria-labelledby="type">
+  <div class="sec-head"><span class="eyebrow">Tokens</span><h2 id="type">Type, spacing, shape and motion</h2>
+    <p class="lede">The type uses the system font stack: SF Pro on Apple devices, Inter elsewhere. Every financial figure uses tabular numerals so columns align, and amounts are written R&nbsp;1&nbsp;234&nbsp;567.</p></div>
+  <div class="grid2">
+    <div class="card pad typescale">
+      <div><code>Large Title 34 / 41 Bold</code><p style="font-size:34px;line-height:41px;font-weight:700">Overview</p></div>
+      <div><code>Title 1 28 Bold</code><p style="font-size:28px;font-weight:700">Users &amp; Roles</p></div>
+      <div><code>Title 2 22 Semibold</code><p style="font-size:22px;font-weight:600" class="num">R&nbsp;465&nbsp;243</p></div>
+      <div><code>Title 3 20 Semibold</code><p style="font-size:20px;font-weight:600">Rental 36 months</p></div>
+      <div><code>Headline 17 Semibold</code><p style="font-size:17px;font-weight:600">Peak cash need</p></div>
+      <div><code>Body 17</code><p style="font-size:17px">Customer pays a monthly all-inclusive fee.</p></div>
+      <div><code>Subhead 15</code><p style="font-size:15px">Acme Mining (Pty) Ltd</p></div>
+      <div><code>Footnote 13</code><p style="font-size:13px" class="muted">Excl. VAT · updated just now</p></div>
+      <div><code>Caption 12</code><p style="font-size:12px" class="muted">Months since contract start</p></div>
+    </div>
+    <div class="card pad" style="display:grid;gap:14px;align-content:start">
+      <table class="t"><thead><tr><th>Token</th><th>Value</th><th>Use</th></tr></thead><tbody>
+        <tr><td>Grid</td><td class="num">8 pt</td><td>All spacing in multiples of 4 / 8</td></tr>
+        <tr><td>Radius · control</td><td class="num">10</td><td>Buttons, fields, segmented controls</td></tr>
+        <tr><td>Radius · card</td><td class="num">16</td><td>Cards, grouped lists</td></tr>
+        <tr><td>Radius · sheet</td><td class="num">20</td><td>Sheets, auth cards</td></tr>
+        <tr><td>Touch target</td><td class="num">44 × 44</td><td>Every interactive control</td></tr>
+        <tr><td>Motion</td><td class="num">200–350 ms</td><td>Spring (stiffness 500, damping 40); off with reduced motion</td></tr>
+        <tr><td>Depth</td><td>Blur 20 px</td><td>Sticky headers, tab bar, sheets: translucent</td></tr>
+        <tr><td>Icons</td><td>Lucide 1.75 px</td><td>One set, one weight</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="comp">
+  <div class="sec-head"><span class="eyebrow">Components</span><h2 id="comp">Core patterns</h2></div>
+  <div class="grid2">
+    <div class="card pad" style="display:grid;gap:16px;align-content:start">
+      <h3>Segmented controls</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:10px"><span class="seg"><span>Sale</span><span class="on">Rental</span><span>Custom</span></span><span class="seg"><span>12</span><span>24</span><span class="on">36</span><span>Custom</span></span></div>
+      <h3>Buttons</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="btn">Send to DraftSmith</span><span class="btn sec">Add scenario</span><span class="btn plain">Undo</span></div>
+      <h3>Status (always icon + label)</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="pill pos"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg>On track</span>
+        <span class="pill neg"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2.5v4M6 9h.01"/></svg>Below margin floor</span>
+        <span class="pill cau"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="4"/><path d="M6 4v2.2l1.4 1"/></svg>Awaiting approval</span>
+        <span class="pill neu">Estimate</span>
+      </div>
+    </div>
+    <div style="display:grid;gap:6px;align-content:start">
+      <h3 style="padding:0 2px 6px">Inset grouped list with progressive disclosure</h3>
+      <div class="ghead">Deal</div>
+      <div class="grp">
+        <div><span>Term</span><span class="seg"><span>12</span><span>24</span><span class="on">36</span></span></div>
+        <div><span>Installation fee</span><span class="v">R&nbsp;25&nbsp;000</span></div>
+        <div><span class="disc">Escalation</span><span class="v">6% a year</span></div>
+        <div><span class="disc">Hardware funding</span><span class="v">Own cash</span></div>
+        <div><span class="disc">Additional costs</span><span class="v">2 lines · R&nbsp;2&nbsp;160&nbsp;/&nbsp;mo</span></div>
+      </div>
+      <p class="muted" style="font-size:12px;padding:6px 14px 0">The rows with › are collapsed by default and expand in place, so the simple path stays short.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 1. Overhead Coverage ───────────── -->
+<section aria-labelledby="w1">
+  <div class="sec-head"><span class="eyebrow">Wireframe 1 of 7 · Management home</span><h2 id="w1">Overhead Coverage</h2></div>
+  <div class="screen">
+    <div class="frame-scroll"><div class="frame" role="img" aria-label="Overhead coverage wireframe">
+      <nav class="side"><div class="brand"><i></i>G Matrix</div><a class="on">Overview</a><a>Pipeline</a><a>Deals</a><a>Resellers</a><a>Products</a><a>Customers</a><a>Settings</a></nav>
+      <div class="main">
+        <div class="bar"><div><h4>Overview</h4><small>Overhead coverage · November 2026</small></div><span class="seg"><span class="on">Contracted</span><span>With pipeline</span></span></div>
+        <div style="display:grid;grid-template-columns:260px 1fr;gap:12px">
+          <div class="tile" style="padding:18px;justify-items:center;text-align:center;gap:8px">
+            <svg viewBox="0 0 200 120" width="210" aria-hidden="true"><path d="M20 105 A80 80 0 0 1 180 105" fill="none" stroke="var(--surface-2)" stroke-width="16" stroke-linecap="round"/><path d="M20 105 A80 80 0 0 1 75.4 28.9" fill="none" stroke="var(--accent)" stroke-width="16" stroke-linecap="round"/><path d="M75.4 28.9 A80 80 0 0 1 103 25" fill="none" stroke="var(--accent)" stroke-opacity=".35" stroke-width="16"/></svg>
+            <div class="hero-n" style="margin-top:-54px">41%<span class="mk">1</span></div>
+            <div class="muted" style="font-size:12px">of R&nbsp;535&nbsp;000 monthly overheads covered</div>
+            <span class="pill neg"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2.5v4M6 9h.01"/></svg>Behind target · Dec 2027</span>
+          </div>
+          <div class="tiles" style="grid-template-columns:1fr 1fr">
+            <div class="tile"><span class="l">Monthly gap to 100%</span><span class="n">R&nbsp;315&nbsp;650</span><span class="d">contracted R&nbsp;219&nbsp;350&nbsp;/&nbsp;mo</span></div>
+            <div class="tile"><span class="l">Rental units to close it<span class="mk">2</span></span><span class="n">1&nbsp;846</span><span class="d">at R&nbsp;171 average contribution</span></div>
+            <div class="tile"><span class="l">With weighted pipeline</span><span class="n">58%</span><span class="d">+R&nbsp;90&nbsp;900&nbsp;/&nbsp;mo if it closes</span></div>
+            <div class="tile"><span class="l">Opening book<span class="mk">3</span></span><span class="n">R&nbsp;60&nbsp;000</span><span class="d"><span class="pill neu">Estimate</span> confirm in Settings</span></div>
+          </div>
+        </div>
+        <div class="tile" style="gap:8px">
+          <div style="display:flex;justify-content:space-between"><span class="l" style="font-size:12px">Coverage, history and 36 months forward<span class="mk">4</span></span><span class="muted" style="font-size:11px">— contracted · · · with pipeline</span></div>
+          <svg viewBox="0 0 620 150" aria-hidden="true">
+            <line x1="40" x2="610" y1="20" y2="20" stroke="var(--pos)" stroke-dasharray="3 3"/><text x="606" y="14" font-size="10" fill="var(--pos)" text-anchor="end">100% target</text>
+            <line x1="40" x2="610" y1="130" y2="130" stroke="var(--sep-strong)"/>
+            <text x="34" y="133" font-size="10" fill="var(--label-2)" text-anchor="end">0%</text><text x="34" y="78" font-size="10" fill="var(--label-2)" text-anchor="end">50%</text><text x="34" y="23" font-size="10" fill="var(--label-2)" text-anchor="end">100%</text>
+            <line x1="200" x2="200" y1="20" y2="130" stroke="var(--sep-strong)"/><text x="204" y="140" font-size="10" fill="var(--label-2)">Today</text>
+            <path d="M40 118 L80 112 L120 106 L160 96 L200 85 L260 85 L320 84 L380 92 L440 104 L500 108 L560 114 L610 116" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+            <path d="M200 85 L260 74 L320 66 L380 63 L440 60 L500 58 L560 56 L610 55" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="2 4"/>
+            <circle cx="200" cy="85" r="4" fill="var(--accent)"/>
+            <text x="384" y="104" font-size="10" fill="var(--label-2)">Contracts roll off · renewals due</text>
+          </svg>
+        </div>
+      </div>
+    </div></div>
+    <aside class="notes"><p class="q">How much of our overheads does recurring income cover, and are we on track?</p><ol>
+      <li><span class="mk">1</span><span>The coverage % is the hero number. The ring shows contracted coverage, and a lighter segment shows what the weighted pipeline would add.</span></li>
+      <li><span class="mk">2</span><span>The gap is turned into something Sales can act on: the number of rental units needed at today’s average contribution.</span></li>
+      <li><span class="mk">3</span><span>The opening book carries an <em>Estimate</em> pill until Management confirms it, as the brief requires.</span></li>
+      <li><span class="mk">4</span><span>The trend chart uses direct labels instead of a legend, and marks the months where contracts roll off.</span></li>
+    </ol><p class="ask"><b>Your call:</b> should the “With pipeline” toggle be a segmented control at the top, as shown, or always overlay the chart?</p></aside>
+  </div>
+</section>
+
+<!-- ───────────── 2. Pipeline ───────────── -->
+<section aria-labelledby="w2">
+  <div class="sec-head"><span class="eyebrow">Wireframe 2 of 7</span><h2 id="w2">Pipeline</h2></div>
+  <div class="screen">
+    <div class="frame-scroll"><div class="frame" role="img" aria-label="Pipeline board wireframe">
+      <nav class="side"><div class="brand"><i></i>G Matrix</div><a>Overview</a><a class="on">Pipeline</a><a>Deals</a><a>Resellers</a><a>Products</a><a>Customers</a><a>Settings</a></nav>
+      <div class="main">
+        <div class="bar"><div><h4>Pipeline</h4><small>23 open · 4 stalled · 2 overdue actions</small></div><div style="display:flex;gap:8px;align-items:center"><span class="seg"><span class="on">Board</span><span>List</span><span>Forecast</span></span><span class="btn">+ New opportunity</span></div></div>
+        <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+          <div class="tile"><span class="l">Weighted pipeline<span class="mk">1</span></span><span class="n">R&nbsp;2.9m</span><div class="bars"><i style="width:38%;background:var(--s-hw)"></i><i style="width:62%;background:var(--accent)"></i></div><span class="d">Hardware R&nbsp;1.1m · Annuity R&nbsp;1.8m</span></div>
+          <div class="tile"><span class="l">Pipeline MRR (weighted)</span><span class="n">R&nbsp;90&nbsp;900</span><span class="d">Coverage 41% → 58%</span></div>
+          <div class="tile"><span class="l">Annuity share</span><span class="n">62%</span><span class="d">up from 48% last quarter</span></div>
+          <div class="tile"><span class="l">Win rate · cycle</span><span class="n">34% · 71 d</span><span class="d">last 90 days</span></div>
+        </div>
+        <div class="kan">
+          <div class="col"><h5>Lead <span class="num">R&nbsp;0.4m</span></h5><div class="kc"><b>Sibanye depots</b><span class="row"><span>R&nbsp;120k</span><span>R&nbsp;9&nbsp;200/mo</span></span><span class="row"><span>Close Feb</span><span></span></span></div><div class="kc"><b>Transnet yards</b><span class="row"><span>—</span><span>R&nbsp;31&nbsp;000/mo</span></span><span class="row"><span>Close Mar</span><span></span></span></div></div>
+          <div class="col"><h5>Qualified <span class="num">R&nbsp;0.7m</span></h5><div class="kc"><b>City Power Soweto</b><span class="row"><span>R&nbsp;210k</span><span>R&nbsp;14&nbsp;300/mo</span></span><span class="row"><span>Close Jan</span><span class="pill cau" style="padding:0 6px">Stalled 34 d</span></span></div></div>
+          <div class="col"><h5>Proposed <span class="num">R&nbsp;0.9m</span></h5><div class="kc lift"><b>Metro Rail depots<span class="mk">2</span></b><span class="row"><span>R&nbsp;409k</span><span>R&nbsp;3&nbsp;000/mo</span></span><span class="row"><span>Sale</span><span>Close Jan</span></span></div></div>
+          <div class="col"><h5>Negotiation <span class="num">R&nbsp;1.4m</span></h5><div class="kc"><b>Acme Mining</b><span class="row"><span>R&nbsp;25k</span><span>R&nbsp;22&nbsp;680/mo</span></span><span class="row"><span>Rental 36m</span><span>Close Jan</span></span></div><div class="kc"><b>SecureLine · Eskom</b><span class="row"><span>R&nbsp;88k</span><span>R&nbsp;11&nbsp;400/mo</span></span><span class="row"><span>Reseller</span><span class="pill neg" style="padding:0 6px">Date passed</span></span></div></div>
+          <div class="col"><h5>Approval <span class="num">R&nbsp;0.3m</span></h5><div class="kc"><b>Anglo Platinum pilot</b><span class="row"><span>R&nbsp;0</span><span>R&nbsp;6&nbsp;900/mo</span></span><span class="row"><span class="pill cau" style="padding:0 6px">Margin 31%</span><span></span></span></div></div>
+        </div>
+      </div>
+    </div></div>
+    <aside class="notes"><p class="q">What’s coming, what’s it worth, and how much of it is annuity?</p><ol>
+      <li><span class="mk">1</span><span>Every value is split into hardware and annuity with the two fixed series colours. The annuity share is the leading indicator.</span></li>
+      <li><span class="mk">2</span><span>Cards lift and tilt slightly when dragged, and drop with a spring. Moving a card to Lost asks for a reason in a small popover, not a modal.</span></li>
+      <li><span class="mk" style="background:var(--surface-2);color:var(--label-2)">•</span><span>Hygiene flags (stalled, date passed, below threshold) are pills with icons, never colour alone.</span></li>
+      <li><span class="mk" style="background:var(--surface-2);color:var(--label-2)">•</span><span>Columns scroll sideways on iPad. Approved, Sent and Signed sit to the right of Approval.</span></li>
+    </ol><p class="ask"><b>Your call:</b> a card shows customer, value, MRR and close date. Should it also show the owner’s initials?</p></aside>
+  </div>
+</section>
+
+<!-- ───────────── 3. Deal Builder ───────────── -->
+<section aria-labelledby="w3">
+  <div class="sec-head"><span class="eyebrow">Wireframe 3 of 7</span><h2 id="w3">Deal Builder</h2></div>
+  <div class="screen">
+    <div class="frame-scroll"><div class="frame" role="img" aria-label="Deal builder wireframe">
+      <nav class="side"><div class="brand"><i></i>G Matrix</div><a>Overview</a><a>Pipeline</a><a class="on">Deals</a><a>Resellers</a><a>Products</a><a>Customers</a><a>Settings</a></nav>
+      <div class="main">
+        <div class="bar"><div><small>GM-2026-0002 · Negotiation</small><h4>Acme Mining</h4></div><div style="display:flex;gap:8px"><span class="btn sec">Customer mode</span><span class="btn sec">Compare</span><span class="btn">Send for approval</span></div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="seg"><span>Sale</span><span class="on">Rental 36m</span><span>Rental 24m</span><span>+</span></span></div>
+        <div style="display:grid;grid-template-columns:1fr 250px;gap:14px;align-items:start">
+          <div style="display:grid;gap:10px">
+            <div class="ghead" style="padding-bottom:0">Products<span class="mk">1</span></div>
+            <div class="grp">
+              <div><span><b>Tracker Pro</b><br><span class="muted" style="font-size:11px">cost R&nbsp;1&nbsp;850 · list R&nbsp;189&nbsp;/&nbsp;mo</span></span><span class="v">120 × R&nbsp;189&nbsp;/&nbsp;mo</span></div>
+              <div><span class="btn plain">+ Add product</span><span></span></div>
+            </div>
+            <div class="ghead" style="padding-bottom:0">Deal</div>
+            <div class="grp">
+              <div><span>Term</span><span class="seg"><span>12</span><span>24</span><span class="on">36</span></span></div>
+              <div><span>Installation fee</span><span class="v">R&nbsp;25&nbsp;000</span></div>
+              <div><span class="disc">Escalation</span><span class="v">6% a year</span></div>
+              <div><span class="disc">Hardware funding<span class="mk">2</span></span><span class="v">Own cash</span></div>
+              <div><span class="disc">Additional costs</span><span class="v">SIM &amp; data · R&nbsp;2&nbsp;160&nbsp;/&nbsp;mo</span></div>
+            </div>
+          </div>
+          <div class="tile" style="gap:10px;padding:14px">
+            <span class="l">Monthly recurring revenue<span class="mk">3</span></span><span class="n" style="font-size:30px">R&nbsp;22&nbsp;680</span>
+            <div style="border-top:.5px solid var(--sep);padding-top:8px;display:grid;gap:6px;font-size:12px">
+              <div style="display:flex;justify-content:space-between"><span class="muted">Gross margin</span><span class="num">66.4%</span></div>
+              <div style="display:flex;justify-content:space-between"><span class="muted">NPV @ 12%</span><span class="num">R&nbsp;465&nbsp;243</span></div>
+              <div style="display:flex;justify-content:space-between"><span class="muted">Payback</span><span class="num">10 months</span></div>
+              <div style="display:flex;justify-content:space-between"><b>Peak cash need</b><b class="num">R&nbsp;197&nbsp;000</b></div>
+              <div style="display:flex;justify-content:space-between"><span class="muted">IRR</span><span class="num">226%</span></div>
+            </div>
+            <svg viewBox="0 0 220 60" aria-hidden="true"><line x1="0" x2="220" y1="30" y2="30" stroke="var(--sep-strong)"/><path d="M0 52 L18 47 L37 41 L55 31 L73 26 L92 20 L110 15 L128 10 L147 6 L165 4" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="55" cy="31" r="3" fill="var(--accent)"/><text x="58" y="44" font-size="9" fill="var(--label-2)">payback</text></svg>
+            <span class="pill pos"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg>Within approval limits</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <aside class="notes"><p class="q">What should we charge, and what does it do to our margin and cash?</p><ol>
+      <li><span class="mk">1</span><span>Lines show a stepper for quantity and an inline price field. The cost is pre-filled from the catalogue and editable, with a “changed from catalogue” dot.</span></li>
+      <li><span class="mk">2</span><span>Advanced inputs are collapsed rows. Switching Own cash ↔ Funder is a segmented control inside the funding sheet, and the results update instantly.</span></li>
+      <li><span class="mk">3</span><span>The results stay pinned and update live, with no Calculate button. Peak cash need is in bold. The approval status always shows, with the reason when a limit is breached.</span></li>
+      <li><span class="mk" style="background:var(--surface-2);color:var(--label-2)">•</span><span>Scenario tabs sit across the top. “+” clones the current scenario so you change one thing and compare.</span></li>
+    </ol><p class="ask"><b>Your call:</b> on iPad portrait the results move to a bottom bar that expands into a sheet. Is that OK?</p></aside>
+  </div>
+</section>
+
+<!-- ───────────── 4. Scenario Comparison ───────────── -->
+<section aria-labelledby="w4">
+  <div class="sec-head"><span class="eyebrow">Wireframe 4 of 7</span><h2 id="w4">Scenario Comparison</h2></div>
+  <div class="screen">
+    <div class="frame-scroll"><div class="frame" role="img" aria-label="Scenario comparison wireframe">
+      <nav class="side"><div class="brand"><i></i>G Matrix</div><a>Overview</a><a>Pipeline</a><a class="on">Deals</a><a>Resellers</a><a>Products</a><a>Customers</a><a>Settings</a></nav>
+      <div class="main">
+        <div class="bar"><div><small>Acme Mining · 120 Tracker Pro</small><h4>Compare scenarios</h4></div><span class="btn sec">Sensitivity</span></div>
+        <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+          <div class="tile"><span class="l" style="color:var(--s-hw)">● Sale</span><span class="n">R&nbsp;218&nbsp;232</span><span class="d">NPV</span><span class="d">Peak cash <b class="num" style="color:var(--label)">R&nbsp;0</b><span class="mk">1</span></span><span class="d">Margin 42.0% · MRR R&nbsp;3&nbsp;000</span><span class="pill pos" style="justify-self:start">Lowest cash need</span></div>
+          <div class="tile"><span class="l" style="color:var(--s-3)">● Rental 24m</span><span class="n">R&nbsp;334&nbsp;419</span><span class="d">NPV</span><span class="d">Peak cash <b class="num" style="color:var(--label)">R&nbsp;197&nbsp;000</b></span><span class="d">Margin 59.4% · MRR R&nbsp;26&nbsp;280</span></div>
+          <div class="tile" style="box-shadow:0 0 0 2px var(--accent)"><span class="l" style="color:var(--accent)">● Rental 36m</span><span class="n">R&nbsp;465&nbsp;243</span><span class="d">NPV</span><span class="d">Peak cash <b class="num" style="color:var(--label)">R&nbsp;197&nbsp;000</b></span><span class="d">Margin 66.4% · MRR R&nbsp;22&nbsp;680</span><span class="pill pos" style="justify-self:start">Best NPV</span></div>
+          <div class="tile"><span class="l" style="color:var(--s-4)">● Rental 36m · funder</span><span class="n">R&nbsp;454&nbsp;859</span><span class="d">NPV</span><span class="d">Peak cash <b class="num" style="color:var(--label)">R&nbsp;700</b></span><span class="d">Margin 60.9% · MRR R&nbsp;22&nbsp;680</span></div>
+        </div>
+        <div class="tile" style="gap:6px">
+          <span class="l" style="font-size:12px">Cumulative cash flow<span class="mk">2</span></span>
+          <svg viewBox="0 0 620 190" aria-hidden="true">
+            <line x1="40" x2="600" y1="128" y2="128" stroke="var(--sep-strong)"/>
+            <text x="34" y="131" font-size="10" fill="var(--label-2)" text-anchor="end">R&nbsp;0</text><text x="34" y="41" font-size="10" fill="var(--label-2)" text-anchor="end">R&nbsp;600k</text><text x="34" y="161" font-size="10" fill="var(--label-2)" text-anchor="end">−R&nbsp;200k</text>
+            <line x1="40" x2="600" y1="38" y2="38" stroke="var(--sep)"/>
+            <text x="40" y="186" font-size="10" fill="var(--label-2)">0</text><text x="353" y="186" font-size="10" fill="var(--label-2)" text-anchor="middle">18</text><text x="600" y="186" font-size="10" fill="var(--label-2)" text-anchor="end">36 months</text>
+            <path d="M40 94.6 L86.7 95.5 L133.3 96.5 L180 97.4 L226.7 93.1 L273.3 94 L320 95 L366.7 95.9 L413.3 91.6 L460 92.6 L506.7 93.6 L553.3 94.6 L600 95.5" fill="none" stroke="var(--s-hw)" stroke-width="2"/>
+            <path d="M40 157.6 L86.7 146.8 L133.3 135.8 L180 125 L226.7 114.2 L273.3 102.5 L320 91 L366.7 79.4 L413.3 67.9" fill="none" stroke="var(--s-3)" stroke-width="2"/>
+            <path d="M40 157.6 L86.7 148.3 L133.3 139.1 L180 129.8 L226.7 120.7 L273.3 110.8 L320 100.9 L366.7 91.1 L413.3 81.2 L460 70.7 L506.7 60.2 L553.3 49.7 L600 39.2" fill="none" stroke="var(--accent)" stroke-width="2.6"/>
+            <path d="M40 128.2 L86.7 122 L133.3 115.7 L180 109.6 L226.7 103.4 L273.3 96.7 L320 89.9 L366.7 83 L413.3 76.3 L460 68.9 L506.7 61.4 L553.3 54.1 L600 46.6" fill="none" stroke="var(--s-4)" stroke-width="2"/>
+            <text x="596" y="34" font-size="10" fill="var(--accent)" text-anchor="end" font-weight="600">Rental 36m</text>
+            <text x="596" y="60" font-size="10" fill="var(--s-4)" text-anchor="end">Funder</text>
+            <text x="418" y="64" font-size="10" fill="var(--s-3)">Rental 24m</text>
+            <text x="596" y="110" font-size="10" fill="var(--s-hw)" text-anchor="end">Sale</text>
+            <text x="44" y="172" font-size="10" fill="var(--label-2)">Peak cash R&nbsp;197&nbsp;000</text>
+          </svg>
+        </div>
+      </div>
+    </div></div>
+    <aside class="notes"><p class="q">Which structure is best for us, on return and on cash?</p><ol>
+      <li><span class="mk">1</span><span>One card per scenario, with the same layout so figures line up. Best NPV and lowest peak cash get pills and an accent outline.</span></li>
+      <li><span class="mk">2</span><span>The combined cumulative cash chart labels each line at its end instead of using a legend. Hovering or tapping shows exact rand values per month.</span></li>
+      <li><span class="mk" style="background:var(--surface-2);color:var(--label-2)">•</span><span>This one picture tells the annuity story: a rental costs cash first, then overtakes the sale after about 18 months. A funder removes almost all of the cash dip for a small margin cost.</span></li>
+      <li><span class="mk" style="background:var(--surface-2);color:var(--label-2)">•</span><span>Sensitivity opens a sheet with sliders for quantity, monthly fee and cost price. The cards and chart update as you drag.</span></li>
+    </ol></aside>
+  </div>
+</section>
+
+<!-- ───────────── 5. Deal Library ───────────── -->
+<section aria-labelledby="w5">
+  <div class="sec-head"><span class="eyebrow">Wireframe 5 of 7</span><h2 id="w5">Deal Library</h2></div>
+  <div class="screen">
+    <div class="frame-scroll"><div class="frame" role="img" aria-label="Deal library wireframe">
+      <nav class="side"><div class="brand"><i></i>G Matrix</div><a>Overview</a><a>Pipeline</a><a class="on">Deals</a><a>Resellers</a><a>Products</a><a>Customers</a><a>Settings</a></nav>
+      <div class="main">
+        <div class="bar"><div><h4>Deals</h4><small>148 deals · 12 this month</small></div><span class="btn">+ New deal</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="flex:1;min-width:200px;background:var(--surface-2);border-radius:9px;padding:7px 10px;color:var(--label-3)">Search customer, reference or product<span class="mk">1</span></span><span class="seg"><span class="on">All</span><span>Mine</span></span><span class="pill neu">Stage ▾</span><span class="pill neu">Structure ▾</span><span class="pill neu">Owner ▾</span></div>
+        <div class="tile" style="padding:0;overflow:hidden">
+          <table class="t"><thead><tr><th>Deal</th><th>Structure</th><th>Stage</th><th>Owner</th><th class="r">Value</th><th class="r">MRR</th><th class="r">Updated</th></tr></thead><tbody>
+            <tr><td><b>Acme Mining</b><br><span class="muted">GM-2026-0002 · v3<span class="mk">2</span></span></td><td>Rental 36m</td><td><span class="pill neu">Negotiation</span></td><td>TM</td><td class="r num">R&nbsp;891&nbsp;449</td><td class="r num">R&nbsp;22&nbsp;680</td><td class="r muted">Today</td></tr>
+            <tr><td><b>Metro Rail Services</b><br><span class="muted">GM-2026-0001 · v1</span></td><td>Sale</td><td><span class="pill neu">Proposed</span></td><td>JP</td><td class="r num">R&nbsp;517&nbsp;000</td><td class="r num">R&nbsp;3&nbsp;000</td><td class="r muted">2 d</td></tr>
+            <tr><td><b>Anglo Platinum</b><br><span class="muted">GM-2026-0039 · v2</span></td><td>Custom</td><td><span class="pill cau">Awaiting approval</span></td><td>TM</td><td class="r num">R&nbsp;248&nbsp;400</td><td class="r num">R&nbsp;6&nbsp;900</td><td class="r muted">3 d</td></tr>
+            <tr><td><b>Eskom Distribution</b><br><span class="muted">GM-2026-0021 · v4</span></td><td>Rental 24m</td><td><span class="pill pos">Signed</span></td><td>SN</td><td class="r num">R&nbsp;1&nbsp;284&nbsp;000</td><td class="r num">R&nbsp;53&nbsp;500</td><td class="r muted">Oct</td></tr>
+            <tr><td><b>Rand Water</b><br><span class="muted">GM-2026-0017 · v1</span></td><td>Sale</td><td><span class="pill neg">Lost · price</span></td><td>JP</td><td class="r num">R&nbsp;362&nbsp;000</td><td class="r num">R&nbsp;2&nbsp;100</td><td class="r muted">Sep</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div></div>
+    <aside class="notes"><p class="q">Find any deal, past or present, and reuse it.</p><ol>
+      <li><span class="mk">1</span><span>A single search with filter chips. Each filter is a popover, with nothing on a separate page.</span></li>
+      <li><span class="mk">2</span><span>Opening a row slides the deal up as a sheet over the library. A historical version opens read-only with its snapshotted costs, and a version picker sits in the sheet header.</span></li>
+      <li><span class="mk" style="background:var(--surface-2);color:var(--label-2)">•</span><span>Row actions are Clone (same or new customer, with an option to refresh costs from the catalogue) and Open in pipeline.</span></li>
+      <li><span class="mk" style="background:var(--surface-2);color:var(--label-2)">•</span><span>On a phone the table becomes a list: customer and value on the first line, stage and MRR on the second.</span></li>
+    </ol></aside>
+  </div>
+</section>
+
+<!-- ───────────── 6. Reseller Profile & Performance ───────────── -->
+<section aria-labelledby="w6">
+  <div class="sec-head"><span class="eyebrow">Wireframe 6 of 7</span><h2 id="w6">Reseller Profile &amp; Performance</h2></div>
+  <div class="screen">
+    <div class="frame-scroll"><div class="frame" role="img" aria-label="Reseller profile wireframe">
+      <nav class="side"><div class="brand"><i></i>G Matrix</div><a>Overview</a><a>Pipeline</a><a>Deals</a><a class="on">Resellers</a><a>Products</a><a>Customers</a><a>Settings</a></nav>
+      <div class="main">
+        <div class="bar"><div><small>Gauteng · Account manager Priya N. · <span class="pill pos">Active</span></small><h4>SecureLine Distribution</h4></div><span class="seg"><span class="on">Performance</span><span>Details</span><span>Documents</span><span>Deals</span></span></div>
+        <div class="tiles" style="grid-template-columns:1.2fr 1fr 1fr">
+          <div class="tile"><span class="l">Annuity share of GP<span class="mk">1</span></span><span class="n" style="font-size:32px">64%</span><div class="bars"><i style="width:36%;background:var(--s-hw)"></i><i style="width:64%;background:var(--accent)"></i></div><span class="d">rank 2 of 10 · Direct is 58%</span></div>
+          <div class="tile"><span class="l">MRR contracted</span><span class="n">R&nbsp;41&nbsp;200</span><span class="d">69% of R&nbsp;60&nbsp;000 target</span></div>
+          <div class="tile"><span class="l">Coverage contribution</span><span class="n">7.7%</span><span class="d">of overheads</span></div>
+        </div>
+        <div class="tile" style="padding:0;overflow:hidden">
+          <table class="t"><thead><tr><th>Last 12 months<span class="mk">2</span></th><th class="r">Hardware</th><th class="r">Annuity</th><th class="r">Total</th></tr></thead><tbody>
+            <tr><td>Revenue</td><td class="r num">R&nbsp;612&nbsp;000</td><td class="r num">R&nbsp;494&nbsp;400</td><td class="r num"><b>R&nbsp;1&nbsp;106&nbsp;400</b></td></tr>
+            <tr><td>Gross profit</td><td class="r num">R&nbsp;128&nbsp;500</td><td class="r num">R&nbsp;228&nbsp;300</td><td class="r num"><b>R&nbsp;356&nbsp;800</b></td></tr>
+            <tr><td>GP margin</td><td class="r num">21.0%</td><td class="r num">46.2%</td><td class="r num"><b>32.2%</b></td></tr>
+          </tbody></table>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill cau">B-BBEE certificate expires in 41 days<span class="mk">3</span></span><span class="pill neu">Agreement renews 14 Mar 2027</span><span class="pill neu">Units: 412 sold · 288 on annuity</span></div>
+      </div>
+    </div></div>
+    <aside class="notes"><p class="q">How well does this reseller support the annuity strategy?</p><ol>
+      <li><span class="mk">1</span><span>Annuity share leads, ranked against all resellers and Direct. The league table on the Resellers list sorts by it by default.</span></li>
+      <li><span class="mk">2</span><span>The required Hardware / Annuity / Total grid for revenue, GP and margin, over a period you choose.</span></li>
+      <li><span class="mk">3</span><span>Expiry and renewal reminders appear as pills (60 and 30 days for documents, 90 days for the agreement), each with a one-tap action.</span></li>
+      <li><span class="mk" style="background:var(--surface-2);color:var(--label-2)">•</span><span>Details uses inset grouped lists. Documents shows the DraftSmith link and signed status from the webhook.</span></li>
+    </ol></aside>
+  </div>
+</section>
+
+<!-- ───────────── 7. Customer Proposal ───────────── -->
+<section aria-labelledby="w7">
+  <div class="sec-head"><span class="eyebrow">Wireframe 7 of 7 · customer-facing PDF and Customer mode</span><h2 id="w7">Customer Proposal</h2></div>
+  <div class="screen">
+    <div class="frame-scroll"><div class="frame full" role="img" aria-label="Customer proposal wireframe" style="background:var(--surface)">
+      <div class="main" style="padding:36px 48px;gap:22px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="side" style="background:none;border:0;padding:0"><div class="brand" style="font-size:15px;padding:0"><i></i>G Matrix</div></div><div style="text-align:right;font-size:11px" class="muted">Proposal GM-2026-0002 · 28 Nov 2026<br>Valid until 28 Dec 2026</div></div>
+        <div><div class="muted" style="font-size:12px">Prepared for Acme Mining (Pty) Ltd</div><div style="font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin-top:4px">Cable-theft monitoring for 120 sites</div></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+          <div class="tile"><span class="l">12 months</span><span class="n">R&nbsp;249&nbsp;/&nbsp;unit</span><span class="d">per month excl. VAT</span></div>
+          <div class="tile"><span class="l">24 months</span><span class="n">R&nbsp;219&nbsp;/&nbsp;unit</span><span class="d">per month excl. VAT</span></div>
+          <div class="tile" style="box-shadow:0 0 0 2px var(--accent)"><span class="l" style="color:var(--accent)">36 months · recommended<span class="mk">1</span></span><span class="n">R&nbsp;189&nbsp;/&nbsp;unit</span><span class="d">R&nbsp;22&nbsp;680&nbsp;/&nbsp;month · R&nbsp;26&nbsp;082 incl. VAT</span></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px">
+          <div class="tile" style="gap:6px"><span class="l">Your return<span class="mk">2</span></span><div style="display:flex;gap:24px;flex-wrap:wrap"><div><div class="n" style="font-size:28px">133%</div><div class="d">return on the service</div></div><div><div class="n" style="font-size:28px">R&nbsp;693&nbsp;000</div><div class="d">expected saving a year</div></div><div><div class="n" style="font-size:28px">Month 1</div><div class="d">payback</div></div></div><span class="d">Based on R&nbsp;990&nbsp;000 a year of current theft costs and an assumed 70% reduction.</span></div>
+          <div class="tile" style="gap:6px"><span class="l">Buy vs service over 36 months<span class="mk">3</span></span>
+            <div style="display:grid;grid-template-columns:70px 1fr;gap:6px;align-items:center;font-size:11px"><span>Buy</span><div class="bars" style="height:14px"><i style="width:58%;background:var(--s-hw)"></i></div><span>Service</span><div class="bars" style="height:14px"><i style="width:100%;background:var(--accent)"></i></div></div>
+            <span class="d">The service includes the platform, support, upgrades and device replacement. Buying covers the devices only.</span></div>
+        </div>
+        <div class="muted" style="font-size:11px;border-top:.5px solid var(--sep);padding-top:10px">All prices exclude VAT unless stated. VAT at 15%. Devices remain the property of G Matrix. Key terms are on page 2.</div>
+      </div>
+    </div></div>
+    <aside class="notes"><p class="q">What does the customer get, what does it cost them, and what does it save?</p><ol>
+      <li><span class="mk">1</span><span>All three terms appear together, with the recommended one outlined. Prices are shown excl. VAT, with incl. VAT alongside.</span></li>
+      <li><span class="mk">2</span><span>The customer’s ROI uses their own theft-cost lines and a stated reduction assumption. The assumption is printed under the figures.</span></li>
+      <li><span class="mk">3</span><span>The TCO comparison is the honest framing. Over the same term the service costs more than buying, because it includes everything the customer would otherwise pay for separately.</span></li>
+      <li><span class="mk" style="background:var(--surface-2);color:var(--label-2)">•</span><span>No cost prices, margins or funding details ever appear. Customer mode in the app uses this same layout on screen, with larger figures.</span></li>
+    </ol><p class="ask"><b>Note:</b> the 12- and 24-month fees shown are examples. In the app, each term’s fee comes from its own scenario.</p></aside>
+  </div>
+</section>
+
+<footer>The tokens on this page match <code>app/globals.css</code> in the repository. After each screen is built, it will be screenshotted in light and dark at desktop, iPad and phone widths, and checked against this spec.</footer>
+</div>
