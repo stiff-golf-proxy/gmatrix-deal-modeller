@@ -33,9 +33,10 @@
   --caution: #935800;           /* 5.4:1 — awaiting approval */
   --caution-soft: rgb(196 122 0 / 0.12);
 
-  /* Series colours, consistent app-wide: hardware vs annuity, then scenarios. */
+  /* Brand: blue + orange. Series colours, consistent app-wide: annuity = blue, hardware = orange. */
   --series-annuity: var(--accent);
-  --series-hardware: #8a6a3d;
+  --series-hardware: #c25700;   /* G Matrix orange, darkened to 4.5:1 on white */
+  --brand-orange: #fc7300;      /* logo orange — fills and decoration only (2.8:1 on white) */
   --series-3: #5e5ce6;
   --series-4: #2a9d8f;
   --series-5: #b5487a;
@@ -67,7 +68,7 @@
     --negative-soft: rgb(255 105 97 / 0.16);
     --caution: #ffb340;
     --caution-soft: rgb(255 179 64 / 0.16);
-    --series-hardware: #c9a26b;
+    --series-hardware: #ff8a2a;
     --series-3: #7d7aff;
     --series-4: #4cc9b8;
     --series-5: #e277a8;
@@ -98,7 +99,7 @@
   --negative-soft: rgb(255 105 97 / 0.16);
   --caution: #ffb340;
   --caution-soft: rgb(255 179 64 / 0.16);
-  --series-hardware: #c9a26b;
+  --series-hardware: #ff8a2a;
   --series-3: #7d7aff;
   --series-4: #4cc9b8;
   --series-5: #e277a8;

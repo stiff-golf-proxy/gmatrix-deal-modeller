@@ -12,7 +12,7 @@
   --pos: #1b7f3b; --pos-soft: rgb(27 127 59 / .1);
   --neg: #c3261b; --neg-soft: rgb(195 38 27 / .09);
   --cau: #935800; --cau-soft: rgb(196 122 0 / .12);
-  --s-hw: #8a6a3d; --s-3: #5e5ce6; --s-4: #2a9d8f; --s-5: #b5487a;
+  --s-hw: #c25700; --s-3: #5e5ce6; --s-4: #2a9d8f; --s-5: #b5487a;
   --frame: #e8e8ed; --note: #fbfbfd;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -24,7 +24,7 @@
   --sep: rgb(84 84 88 / .5); --sep-strong: rgb(84 84 88 / .8);
   --pos: #30d158; --pos-soft: rgb(48 209 88 / .16); --neg: #ff6961; --neg-soft: rgb(255 105 97 / .16);
   --cau: #ffb340; --cau-soft: rgb(255 179 64 / .16);
-  --s-hw: #c9a26b; --s-3: #7d7aff; --s-4: #4cc9b8; --s-5: #e277a8;
+  --s-hw: #ff8a2a; --s-3: #7d7aff; --s-4: #4cc9b8; --s-5: #e277a8;
   --frame: #2c2c2e; --note: #111113; color-scheme: dark;
 } }
 :root[data-theme="dark"] {
@@ -34,7 +34,7 @@
   --sep: rgb(84 84 88 / .5); --sep-strong: rgb(84 84 88 / .8);
   --pos: #30d158; --pos-soft: rgb(48 209 88 / .16); --neg: #ff6961; --neg-soft: rgb(255 105 97 / .16);
   --cau: #ffb340; --cau-soft: rgb(255 179 64 / .16);
-  --s-hw: #c9a26b; --s-3: #7d7aff; --s-4: #4cc9b8; --s-5: #e277a8;
+  --s-hw: #ff8a2a; --s-3: #7d7aff; --s-4: #4cc9b8; --s-5: #e277a8;
   --frame: #2c2c2e; --note: #111113; color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -157,7 +157,7 @@ footer { color: var(--label-2); font-size: 13px; }
 <section aria-labelledby="decide">
   <div class="sec-head"><span class="eyebrow">Please decide</span><h2 id="decide">Four things I need from you</h2></div>
   <div class="review">
-    <div class="card"><b>1. Brand accent colour</b><span>The placeholder is a neutral blue (#0066CC). Send G Matrix’s brand colour and logo. Admin can change it later in Settings → Branding.</span></div>
+    <div class="card"><b>1. Brand colours ✓ decided</b><span>Blue and orange. Blue is the accent and the Annuity series. G Matrix orange is the Hardware series. The logo keeps its own colours.</span></div>
     <div class="card"><b>2. The Overview home screen</b><span>Management lands on Overhead Coverage. Should Sales land there too, or on the Pipeline?</span></div>
     <div class="card"><b>3. Deal Builder layout</b><span>A two-pane layout, with inputs on the left and live results pinned on the right. Phones get a results bar that you swipe up.</span></div>
     <div class="card"><b>4. Proposal content</b><span>Should the ROI section appear by default, or only when the customer has given theft-cost figures?</span></div>
@@ -166,7 +166,7 @@ footer { color: var(--label-2); font-size: 13px; }
 
 <section aria-labelledby="color">
   <div class="sec-head"><span class="eyebrow">Tokens</span><h2 id="color">Colour</h2>
-    <p class="lede">The palette is near-monochrome neutrals with one accent. Semantic colours carry meaning only, and always appear with an icon or label. Hardware and annuity have fixed series colours everywhere. Switch your system to dark mode to see the dark values.</p></div>
+    <p class="lede">The brand scheme is blue and orange. Blue is the single accent and stands for annuity; G Matrix orange (#FC7300 in the logo) stands for hardware. Everything else is near-monochrome neutrals. Semantic colours carry meaning only, and always appear with an icon or label. Hardware and annuity have fixed series colours everywhere. Switch your system to dark mode to see the dark values.</p></div>
   <div class="swatches">
     <div class="sw"><i style="background:var(--accent)"></i><b>Accent</b><span>#0066CC / #3D9BFF</span></div>
     <div class="sw"><i style="background:var(--bg)"></i><b>Background</b><span>#F5F5F7 / #000000</span></div>
@@ -177,7 +177,7 @@ footer { color: var(--label-2); font-size: 13px; }
     <div class="sw"><i style="background:var(--neg)"></i><b>Negative · below limit</b><span>5.6:1 · 6.6:1</span></div>
     <div class="sw"><i style="background:var(--cau)"></i><b>Awaiting approval</b><span>5.4:1 · 10.1:1</span></div>
     <div class="sw"><i style="background:var(--accent)"></i><b>Series · Annuity</b><span>= accent</span></div>
-    <div class="sw"><i style="background:var(--s-hw)"></i><b>Series · Hardware</b><span>#8A6A3D / #C9A26B</span></div>
+    <div class="sw"><i style="background:var(--s-hw)"></i><b>Series · Hardware (orange)</b><span>#C25700 / #FF8A2A</span></div>
     <div class="sw"><i style="background:var(--s-3)"></i><b>Series · scenario 3</b><span>#5E5CE6 / #7D7AFF</span></div>
     <div class="sw"><i style="background:var(--s-4)"></i><b>Series · scenario 4</b><span>#2A9D8F / #4CC9B8</span></div>
   </div>

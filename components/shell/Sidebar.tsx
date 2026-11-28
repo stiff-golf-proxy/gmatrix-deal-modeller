@@ -74,10 +74,7 @@ export function TabBar() {
 }
 
 export function Logo({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 28 28" className={cn('size-7', className)} aria-hidden>
-      <rect width="28" height="28" rx="7" fill="var(--accent)" />
-      <path d="M19.5 10.2A6.5 6.5 0 1 0 20.5 14h-6" fill="none" stroke="var(--accent-text)" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  );
+  // The G Matrix mark (transparent PNG, 633×436). Decorative next to the "G Matrix" wordmark.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/brand/gmatrix-mark.png" alt="" width={633} height={436} className={cn('h-7 w-auto', className)} />;
 }
