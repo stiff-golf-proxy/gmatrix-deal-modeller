@@ -1,6 +1,6 @@
 'use client';
 
-import { Briefcase, ChevronRight, Plus } from 'lucide-react';
+import { Briefcase, ChevronRight, FileUp, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useMemo, useState } from 'react';
@@ -109,6 +109,9 @@ export function DealList({ deals, customers, owners, canSeeAll, preselectCustome
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <SearchField value={query} onChange={setQuery} placeholder="Search customer, title or reference" label="Search deals" />
+        <Link href="/deals/import" className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-semibold text-accent hover:bg-separator">
+          <FileUp className="size-4" aria-hidden /> From a document
+        </Link>
         <Button onClick={() => setCreating(true)}>
           <Plus className="size-4" aria-hidden /> New deal
         </Button>

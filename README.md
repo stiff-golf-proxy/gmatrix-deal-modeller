@@ -7,7 +7,7 @@ G Matrix's internal deal-structuring and business management system. Sales and m
 - produce branded customer proposals
 - push approved deals into G Matrix's DraftSmith tenant to generate the contract
 
-**Status:** build steps 1–8 are complete. That covers the scaffold, auth, roles, schema, the calculation engine, the product catalogue, customers, the Deal Builder, scenario comparison and the deal library with versions and cloning, customer proposals (ROI, TCO, PDF, Customer mode), and the approval workflow with audit log. Staging runs on Railway and deploys from `main`.
+**Status:** build steps 1–9 are complete (DraftSmith running on its mock until the live API is confirmed). That covers the scaffold, auth, roles, schema, the calculation engine, the product catalogue, customers, the Deal Builder, scenario comparison and the deal library with versions and cloning, customer proposals (ROI, TCO, PDF, Customer mode), the approval workflow with audit log, quote intelligence and Convert to Agreement. Staging runs on Railway and deploys from `main`.
 
 ## Stack
 

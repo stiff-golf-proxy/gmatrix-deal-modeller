@@ -10,6 +10,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Quote uploads go through a server action (15 MB file limit, plus form overhead).
+  experimental: { serverActions: { bodySizeLimit: '16mb' } },
   serverExternalPackages: ['@node-rs/argon2', '@react-pdf/renderer'],
   outputFileTracingIncludes: { '/api/deals/[id]/proposal-pdf': ['./assets/fonts/**', './public/brand/**'] },
   async headers() {
