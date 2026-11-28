@@ -18,7 +18,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "admin:create": "tsx scripts/create-admin.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "bootstrap": "tsx scripts/bootstrap.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -39,6 +40,7 @@
     "react-dom": "^19.1.1",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.1",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -52,7 +54,6 @@
     "eslint-config-next": "^15.5.29",
     "prisma": "^6.19.3",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.15",
     "typescript": "5.9",
     "vitest": "^3.2.7"
   }

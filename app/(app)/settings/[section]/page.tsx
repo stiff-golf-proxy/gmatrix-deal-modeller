@@ -4,6 +4,7 @@ import { SectionHeader } from '@/components/settings/SectionHeader';
 import { SecuritySection } from '@/components/settings/SecuritySection';
 import { SETTINGS_SECTIONS } from '@/components/settings/sections';
 import { UsersSection } from '@/components/settings/UsersSection';
+import { ProductsSection } from '@/components/settings/ProductsSection';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { can } from '@/lib/auth/permissions';
 import { requireUser } from '@/lib/session';
@@ -18,6 +19,7 @@ export default async function SettingsSectionPage({ params, searchParams }: { pa
   if (section === 'account') return <AccountSection required={required === '2fa'} />;
   if (section === 'users') return <UsersSection />;
   if (section === 'security') return <SecuritySection />;
+  if (section === 'products') return <ProductsSection />;
 
   return (
     <div>

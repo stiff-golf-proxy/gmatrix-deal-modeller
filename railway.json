@@ -6,7 +6,9 @@
   },
   "deploy": {
     "startCommand": "npm run start",
-    "preDeployCommand": ["npx prisma migrate deploy"],
+    "preDeployCommand": [
+      "npx prisma migrate deploy && npm run bootstrap"
+    ],
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 60,
     "restartPolicyType": "ON_FAILURE",

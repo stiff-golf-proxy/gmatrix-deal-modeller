@@ -1,0 +1,36 @@
+/**
+ * Runs after migrations on every deploy (Railway pre-deploy). Safe to repeat:
+ *  1. If there are no users yet and ADMIN_EMAIL / ADMIN_NAME are set, creates the first Admin and
+ *     prints a single-use invite link (7 days) to the deploy log. Never runs again once anyone exists.
+ *  2. If SEED_SAMPLE_DATA=true, runs the idempotent seed (sample catalogue, example deals). Leave it
+ *     unset in production.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  const users = await prisma.user.count();
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const name = process.env.ADMIN_NAME?.trim();
+  if (users === 0 && email && name) {
+    const user = await prisma.user.create({ data: { email, name, role: 'ADMIN' } });
+    const raw = randomBytes(32).toString('base64url');
+    await prisma.authToken.create({ data: { userId: user.id, type: 'INVITE', tokenHash: createHash('sha256').update(raw).digest('hex'), expiresAt: new Date(Date.now() + 7 * 24 * 3600_000) } });
+    await prisma.auditLog.create({ data: { actorLabel: 'bootstrap', action: 'user.admin_created', entityType: 'User', entityId: user.id, summary: `First Admin ${email} created at deploy` } });
+    const base = (process.env.APP_URL ?? '').replace(/\/$/, '');
+    console.info(`\n[bootstrap] First Admin created: ${email}\n[bootstrap] Set a password (single use, 7 days): ${base}/invite/${raw}\n`);
+  } else if (users === 0) {
+    console.info('[bootstrap] No users yet. Set ADMIN_EMAIL and ADMIN_NAME and redeploy to create the first Admin.');
+  }
+  await prisma.$disconnect();
+  if (process.env.SEED_SAMPLE_DATA === 'true') execFileSync('npx', ['tsx', 'prisma/seed.ts'], { stdio: 'inherit' });
+}
+
+main().catch((e) => {
+  console.error('[bootstrap] failed:', e);
+  process.exit(1);
+});

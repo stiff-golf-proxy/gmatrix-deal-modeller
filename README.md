@@ -7,7 +7,7 @@ G Matrix's internal deal-structuring and business management system. Sales and m
 - produce branded customer proposals
 - push approved deals into G Matrix's DraftSmith tenant to generate the contract
 
-**Status: build step 1 + 2 complete.** The scaffold, authentication, roles, schema, seed data, design tokens and calculation engine are built. The screens come next, once the design spec has been reviewed.
+**Status:** build steps 1–3 are complete. That covers the scaffold, auth, roles, schema, the calculation engine, and the product catalogue and customers. Staging runs on Railway and deploys from `main`.
 
 ## Stack
 
@@ -84,13 +84,9 @@ npm run lint
    - `APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}`
    - bucket credentials from the Bucket service
    - `AUTH_SECRET`, `ENCRYPTION_KEY`, `EMAIL_PROVIDER` and `EMAIL_API_KEY`
-5. **Deploy.** Then create the first Admin and seed:
-   ```bash
-   railway run npm run admin:create -- --email you@company.co.za --name "Your Name"
-   ```
-   ```bash
-   railway run npm run db:seed
-   ```
+5. **Deploy.** The pre-deploy step runs `prisma migrate deploy && npm run bootstrap`. To create the first Admin, set `ADMIN_EMAIL` and `ADMIN_NAME` on the web service before the first deploy. Bootstrap then creates the Admin while no users exist yet, and prints a single-use invite link in the deploy log. On staging, set `SEED_SAMPLE_DATA=true` to load the sample catalogue and example deals.
+
+   > Railway doesn't apply `railway.json` to services created through its API. If the pre-deploy command or health check is missing, set them on the service. Use **Settings → Deploy**, or the Railway MCP `update-service` tool.
 6. **Production backups.** On the production Postgres service, open *Backups* and enable scheduled backups.
 
 ### Rolling back
