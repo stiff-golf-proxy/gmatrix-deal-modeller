@@ -315,6 +315,10 @@ model Deal {
   clonedFromId      String?
   // Customer-facing proposal settings: theft-cost lines, assumed reduction, options shown, validity.
   proposal          Json?
+  // Special features that drive agreement selection (SLA, PERSONAL_DATA) and the pre-flight inputs
+  // (signatory, start date, overrides) saved while preparing the agreement pack.
+  features          String[]    @default([])
+  agreementSetup    Json?
   notes             String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt

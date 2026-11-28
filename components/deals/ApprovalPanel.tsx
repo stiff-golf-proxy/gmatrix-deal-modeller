@@ -99,7 +99,7 @@ export function ApprovalPanel({ dealId, stage, version, latest, canSubmit, canDe
           <h2 className="text-headline font-semibold">{current.decidedBy ? `Approved by ${current.decidedBy}` : 'Approved — within all limits'}</h2>
           <p className="text-footnote text-label-2">
             Version {current.version} · {current.decidedAt ? when(current.decidedAt) : ''}
-            {current.comment && current.decidedBy ? ` · “${current.comment}”` : ''}. Ready for DraftSmith. Changing the deal starts a new version that must be submitted again.
+            {current.comment && current.decidedBy ? ` · “${current.comment}”` : ''}. Ready to convert to an agreement. Changing the deal starts a new version that must be submitted again.
           </p>
         </div>
       </section>

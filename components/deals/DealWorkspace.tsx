@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle, BarChart3, Check, FileText, Lock } from 'lucide-react';
+import { AlertCircle, BarChart3, Check, FileSignature, FileText, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/shell/PageHeader';
@@ -80,6 +80,11 @@ export function DealWorkspace({
             <VersionHistory currentVersion={version} currentId={deal.currentId} viewingId={deal.id} versions={versions} />
             {editable ? <StageControl dealId={deal.id} stage={deal.stage} stageLabel={deal.stageLabel} /> : null}
             <CloneButton dealId={deal.id} title={deal.title} customerId={deal.customerId} customers={customers} />
+            {['APPROVED', 'SENT_TO_DRAFTSMITH', 'SIGNED'].includes(deal.stage) ? (
+              <Link href={`/deals/${deal.id}/agreement`} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-positive px-4 text-subhead font-semibold text-white hover:opacity-90 dark:text-black">
+                <FileSignature className="size-4" aria-hidden /> {deal.stage === 'APPROVED' ? 'Convert to Agreement' : 'Agreements'}
+              </Link>
+            ) : null}
             <Link href={`/deals/${deal.id}/proposal`} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-accent px-4 text-subhead font-semibold text-accent-text hover:bg-accent-hover">
               <FileText className="size-4" aria-hidden /> Proposal
             </Link>

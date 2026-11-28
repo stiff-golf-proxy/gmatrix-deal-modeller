@@ -1,14 +1,12 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { applyContractEvent } from '@/lib/integrations/draftsmith/events';
 import { verifyWebhookSignature } from '@/lib/integrations/draftsmith/webhook';
 import type { WebhookPayload } from '@/lib/integrations/draftsmith';
 
 export const runtime = 'nodejs';
 
-/**
- * Inbound DraftSmith events. Public (no session) but signature-verified. Events are stored and
- * de-duplicated by id now; applying them to deals (status, Signed → coverage) lands in step 9.
- */
+/** Inbound DraftSmith events. Public (no session) but signature-verified and de-duplicated by event id. */
 export async function POST(req: Request) {
   const raw = await req.text();
   if (!verifyWebhookSignature(raw, req.headers.get('x-draftsmith-signature'), process.env.DRAFTSMITH_WEBHOOK_SECRET ?? '')) {
@@ -20,7 +18,11 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
-  if (!payload.id || !payload.event) return NextResponse.json({ error: 'Missing id or event' }, { status: 400 });
+  if (!payload.id || !payload.event || !payload.contractId) return NextResponse.json({ error: 'Missing id, event or contractId' }, { status: 400 });
+  const existing = await prisma.webhookEvent.findUnique({ where: { id: payload.id } });
+  if (existing?.processedAt) return NextResponse.json({ received: true, duplicate: true });
   await prisma.webhookEvent.upsert({ where: { id: payload.id }, create: { id: payload.id, event: payload.event, payload: JSON.parse(raw) }, update: {} });
-  return NextResponse.json({ received: true });
+  const r = await applyContractEvent(payload);
+  await prisma.webhookEvent.update({ where: { id: payload.id }, data: { processedAt: new Date() } });
+  return NextResponse.json({ received: true, ...r });
 }

@@ -10,6 +10,7 @@ import { PrismaClient, type Prisma } from '@prisma/client';
 import { runScenario, type ScenarioInput } from '../lib/engine';
 import { SETTINGS } from '../lib/settings';
 import { MOCK_TEMPLATES } from '../lib/integrations/draftsmith/mock';
+import { DEFAULT_FIELD_MAP } from '../lib/agreements/fields';
 
 const prisma = new PrismaClient();
 
@@ -66,6 +67,11 @@ async function main() {
       create: { draftsmithTemplateId: t.id, name: t.name, type: t.type, status: t.status, fieldSchema: t.fields as unknown as Prisma.InputJsonValue, lastSyncedAt: new Date() },
       update: {},
     });
+    const row = await prisma.agreementTemplate.findUniqueOrThrow({ where: { draftsmithTemplateId: t.id } });
+    if (!row.fieldMap || Object.keys(row.fieldMap as object).length === 0) {
+      const fieldMap = Object.fromEntries(t.fields.filter((f) => DEFAULT_FIELD_MAP[f.key]).map((f) => [f.key, DEFAULT_FIELD_MAP[f.key]!]));
+      await prisma.agreementTemplate.update({ where: { id: row.id }, data: { fieldMap } });
+    }
   }
   const tpl = async (dsId: string) => (await prisma.agreementTemplate.findUniqueOrThrow({ where: { draftsmithTemplateId: dsId } })).id;
   const rules: { ruleKey: string; priority: number; description: string; conditions: object[]; templates: string[]; mode?: string }[] = [
