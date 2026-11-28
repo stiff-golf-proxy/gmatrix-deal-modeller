@@ -29,6 +29,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1179.0",
     "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^6.19.3",
+    "@react-pdf/renderer": "^4.9.1",
     "clsx": "^2.1.1",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.83.0",

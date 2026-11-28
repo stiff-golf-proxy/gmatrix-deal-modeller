@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle, BarChart3, Check, Lock } from 'lucide-react';
+import { AlertCircle, BarChart3, Check, FileText, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/shell/PageHeader';
@@ -77,6 +77,9 @@ export function DealWorkspace({
             <VersionHistory currentVersion={version} currentId={deal.currentId} viewingId={deal.id} versions={versions} />
             {editable ? <StageControl dealId={deal.id} stage={deal.stage} stageLabel={deal.stageLabel} /> : null}
             <CloneButton dealId={deal.id} title={deal.title} customerId={deal.customerId} customers={customers} />
+            <Link href={`/deals/${deal.id}/proposal`} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-accent px-4 text-subhead font-semibold text-accent-text hover:bg-accent-hover">
+              <FileText className="size-4" aria-hidden /> Proposal
+            </Link>
             <Link href={`/deals/${deal.id}/compare`} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-semibold text-accent hover:bg-separator">
               <BarChart3 className="size-4" aria-hidden /> Compare
             </Link>

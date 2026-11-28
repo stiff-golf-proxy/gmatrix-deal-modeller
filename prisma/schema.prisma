@@ -313,6 +313,8 @@ model Deal {
   versions          Deal[]      @relation("DealVersions")
   isCurrentVersion  Boolean     @default(true)
   clonedFromId      String?
+  // Customer-facing proposal settings: theft-cost lines, assumed reduction, options shown, validity.
+  proposal          Json?
   notes             String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt

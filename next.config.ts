@@ -10,7 +10,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ['@node-rs/argon2'],
+  serverExternalPackages: ['@node-rs/argon2', '@react-pdf/renderer'],
+  outputFileTracingIncludes: { '/api/deals/[id]/proposal-pdf': ['./assets/fonts/**', './public/brand/**'] },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
