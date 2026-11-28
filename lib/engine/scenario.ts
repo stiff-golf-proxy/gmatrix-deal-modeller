@@ -14,7 +14,7 @@
  *  - Gross profit is economic (full device cost, all interest); cash flow reflects how it was funded.
  */
 
-import { amortise, annualFromMonthly, irr as periodicIrr, monthlyFromAnnualEffective, npv as npvAt } from './finance';
+import { amortise, annualFromMonthly, hasSignChange, irr as periodicIrr, monthlyFromAnnualEffective, npv as npvAt } from './finance';
 import type { AmortisationRow, ClassSplit, MonthRow, ScenarioInput, ScenarioResult } from './types';
 
 export class EngineInputError extends Error {}
@@ -231,8 +231,18 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
   }
 
   const flows = rows.map((r) => r.net);
-  const monthlyIrr = periodicIrr(flows);
-  const irr = monthlyIrr === null ? null : annualFromMonthly(monthlyIrr);
+  // IRR only means something when G Matrix actually puts cash in. A deal whose cumulative cash never
+  // dips below zero (e.g. a sale paid upfront) has no investment to earn a return on: its "IRR" would
+  // be a misleading negative number from later small outflows.
+  let irr: number | null = null;
+  let irrStatus: ScenarioResult['irrStatus'];
+  if (!hasSignChange(flows)) irrStatus = 'NO_SIGN_CHANGE';
+  else if (minCum > -1) irrStatus = 'NO_INVESTMENT';
+  else {
+    const monthlyIrr = periodicIrr(flows);
+    irr = monthlyIrr === null ? null : annualFromMonthly(monthlyIrr);
+    irrStatus = monthlyIrr === null ? 'NOT_FOUND' : 'OK';
+  }
   const npv = npvAt(monthlyFromAnnualEffective(pct(input.discountRatePct)), flows);
 
   const deviceCostHw = deviceClass === 'hardware' ? hardwareCost + fundingCost : 0;
@@ -274,6 +284,7 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
     tcv: revenue.total,
     npv,
     irr,
+    irrStatus,
     paybackMonth,
     peakCashRequirement: minCum < 0 ? -minCum : 0,
     peakCashMonth: minMonth,

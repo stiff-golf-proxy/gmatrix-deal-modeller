@@ -95,6 +95,7 @@ describe('sale vs rental', () => {
     expect(r.peakCashRequirement).toBe(0);
     expect(r.paybackMonth).toBe(0);
     expect(r.irr).toBeNull();
+    expect(r.irrStatus).toBe('NO_SIGN_CHANGE');
     expect(r.npv).toBe(140000);
     expect(r.mrr).toBe(2500);
     expect(r.arr).toBe(30000);
@@ -365,6 +366,21 @@ describe('guards', () => {
     const r10 = runScenario(base({ discountRatePct: 10 }));
     expect(r10.npv).toBeLessThan(r0.npv);
     expect(r0.npv).toBe(80000);
+  });
+
+  it('IRR is n/a, not a misleading negative, when there is no cash investment', () => {
+    // Sale paid upfront, then small monthly costs and yearly platform fees: flows change sign, but
+    // cumulative cash never goes negative.
+    const r = runScenario(sale({ additionalCosts: [{ label: 'SIM', amount: 18, frequency: 'MONTHLY', basis: 'PER_UNIT', classification: 'ANNUITY' }] }));
+    expect(r.peakCashRequirement).toBe(0);
+    expect(r.irr).toBeNull();
+    expect(r.irrStatus).toBe('NO_INVESTMENT');
+  });
+
+  it('IRR is reported for a genuine investment', () => {
+    const r = runScenario(base());
+    expect(r.irrStatus).toBe('OK');
+    expect(r.irr).toBeGreaterThan(0);
   });
 
   it('is deterministic', () => {

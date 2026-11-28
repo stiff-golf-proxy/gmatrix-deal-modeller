@@ -140,8 +140,13 @@ export interface ScenarioResult {
   arr: number;
   tcv: number;
   npv: number;
-  /** Annualised IRR as a fraction. null = n/a (no sign change, or no solution). */
+  /** Annualised IRR as a fraction. null = n/a — see `irrStatus` for why. */
   irr: number | null;
+  /**
+   * OK, or why IRR is not shown: NO_INVESTMENT (cumulative cash never goes negative, so there is
+   * nothing to earn a return on — e.g. a sale paid upfront), NO_SIGN_CHANGE, or NOT_FOUND.
+   */
+  irrStatus: 'OK' | 'NO_INVESTMENT' | 'NO_SIGN_CHANGE' | 'NOT_FOUND';
   /** First month from which cumulative cash stays ≥ 0. null if it never recovers within the horizon. */
   paybackMonth: number | null;
   /** Largest cash shortfall (positive rand amount, 0 if cumulative cash is never negative). */

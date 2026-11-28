@@ -20,7 +20,7 @@ Finance should confirm or correct each item before deals are modelled for real.
 | 10 | **Device residual value** | Ignored. Rental devices have no value at the end of the term. | — |
 | 11 | **Custom / instalment** | Deposit (% of hardware price) at month 0. The balance is repaid in level instalments every *f* months, at the nominal annual rate × f/12. The first instalment falls at *deferral + f*. Interest on instalments counts as **Hardware** revenue. A deferred start also shifts the monthly service fees. | `scenario.ts` |
 | 12 | **NPV discount rate** | Treated as an *effective* annual rate, converted to monthly as (1+r)^(1/12) − 1. | `finance.ts` |
-| 13 | **IRR** | Monthly IRR, annualised as (1+m)^12 − 1. Shows "n/a" when cash flows never change sign. Where there are several roots, the lowest one is reported. | `finance.ts` |
+| 13 | **IRR** | Monthly IRR, annualised as (1+m)^12 − 1. Shows "n/a" with a reason in two cases. The first is when cash flows never change sign. The second is when cumulative cash never goes negative, as with a sale paid upfront. In that case no cash is invested, so a return figure would be misleading (the formula gives about −67% for the seeded sale). Where there are several roots, the lowest one is reported. | `finance.ts`, `irrStatus` |
 | 14 | **Payback month** | The first month from which cumulative cash **stays** at or above zero. A later dip, such as a balloon, moves payback later. Not "first time it touches zero". | `scenario.ts` |
 | 15 | **MRR** | Quoted on the starting monthly fee, before escalation. On a sale it includes the platform fee ÷ 12. | `scenario.ts` |
 | 16 | **TCV** | Equals total revenue over the term, excluding VAT. | `scenario.ts` |
