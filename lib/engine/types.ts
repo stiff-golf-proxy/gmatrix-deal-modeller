@@ -1,0 +1,156 @@
+/**
+ * Calculation engine types (brief §5).
+ *
+ * The engine is pure: no UI, no database, no I/O. Inputs → deterministic outputs.
+ * Every amount is in ZAR excluding VAT. Nothing is rounded inside the engine; round only for display.
+ * Months are integers: month 0 holds upfront items, months 1…n the contract months.
+ */
+
+export type ScenarioType = 'SALE' | 'RENTAL' | 'CUSTOM';
+export type RevenueClass = 'HARDWARE' | 'ANNUITY';
+export type CostFrequency = 'ONCE_OFF' | 'MONTHLY' | 'ANNUAL';
+export type CostBasis = 'PER_UNIT' | 'PER_DEAL';
+export type BillingTiming = 'ADVANCE' | 'ARREARS';
+
+export interface LineInput {
+  id?: string;
+  description: string;
+  quantity: number;
+  /** G Matrix's cost per unit (snapshotted from the catalogue). */
+  unitCost: number;
+  /** Price per unit charged once for the hardware. Used by SALE and CUSTOM; ignored by RENTAL. */
+  unitSalePrice?: number;
+  /** Monthly fee per unit (rental / service / monitoring). Escalates annually by `escalationPct`. */
+  monthlyFee?: number;
+}
+
+export interface AdditionalCostInput {
+  id?: string;
+  label: string;
+  amount: number;
+  frequency: CostFrequency;
+  basis: CostBasis;
+  classification: RevenueClass;
+}
+
+export interface OwnCashFunding {
+  type: 'OWN_CASH';
+}
+
+export interface FunderFunding {
+  type: 'FUNDER';
+  /** Share of the hardware cost the funder pays, 0–100. */
+  fundedPct: number;
+  /** Deposit G Matrix pays the funder at month 0, as % of the funded amount. Reduces the principal. */
+  depositPct: number;
+  /** Nominal annual interest rate, %. Monthly rate = annual / 12. */
+  annualRatePct: number;
+  termMonths: number;
+  /** Balloon payable with the final instalment, as % of the principal. */
+  balloonPct: number;
+  /** Once-off funder fee in rand, paid at month 0. */
+  upfrontFee: number;
+}
+
+export type FundingInput = OwnCashFunding | FunderFunding;
+
+/** Custom / instalment schedule (§11.4). Applies to the hardware price on the lines. */
+export interface CustomScheduleInput {
+  /** Deposit as % of the total hardware price, paid at month 0. 100 = upfront hardware charge. */
+  depositPct: number;
+  /** Number of instalments for the balance. 0 = balance due in full at the deferred start month. */
+  instalments: number;
+  /** Months between instalments (1 = monthly, 3 = quarterly, 12 = annual). */
+  frequencyMonths: number;
+  /** Nominal annual interest on the instalment balance, %. */
+  annualRatePct: number;
+  /** Months before customer instalments and service fees begin. 0 = no deferral. */
+  deferredStartMonths: number;
+}
+
+export interface ScenarioInput {
+  type: ScenarioType;
+  termMonths: number;
+  lines: LineInput[];
+  /** Once-off installation / onboarding fee charged to the customer at month 0. */
+  installationFee: number;
+  /** Annual escalation on monthly fees, %. Steps up every 12 contract months. */
+  escalationPct: number;
+  /** Annual platform access fee per unit (SALE). Billed yearly in advance. */
+  platformFeeAnnual: number;
+  additionalCosts: AdditionalCostInput[];
+  /** Annual discount rate / cost of capital, % (effective annual). */
+  discountRatePct: number;
+  funding: FundingInput;
+  custom?: CustomScheduleInput;
+  /** When monthly fees are received. Default ARREARS (months 1…n). */
+  billingTiming?: BillingTiming;
+  /** Month the customer pays the hardware price on a SALE (0 = on delivery, 1 = 30-day terms). */
+  salePaymentMonth?: number;
+}
+
+export interface MonthRow {
+  month: number;
+  inflowHardware: number;
+  inflowAnnuity: number;
+  inflow: number;
+  outflowHardwarePurchase: number;
+  outflowAdditional: number;
+  outflowFunding: number;
+  outflow: number;
+  net: number;
+  cumulative: number;
+  /** Recurring fees less direct monthly costs and funder repayments — feeds Overhead Coverage (§6.1). */
+  annuityContribution: number;
+}
+
+export interface AmortisationRow {
+  month: number;
+  opening: number;
+  payment: number;
+  interest: number;
+  principal: number;
+  balloon: number;
+  closing: number;
+}
+
+export interface ClassSplit {
+  hardware: number;
+  annuity: number;
+  total: number;
+}
+
+export interface ScenarioResult {
+  type: ScenarioType;
+  termMonths: number;
+  horizonMonths: number;
+  units: number;
+  revenue: ClassSplit;
+  costs: {
+    hardware: number;
+    additional: number;
+    funding: number;
+    total: number;
+    byClass: ClassSplit;
+  };
+  grossProfit: ClassSplit;
+  /** Gross margin as a fraction (0.25 = 25%). null where revenue is zero. */
+  grossMargin: { hardware: number | null; annuity: number | null; total: number | null };
+  mrr: number;
+  arr: number;
+  tcv: number;
+  npv: number;
+  /** Annualised IRR as a fraction. null = n/a (no sign change, or no solution). */
+  irr: number | null;
+  /** First month from which cumulative cash stays ≥ 0. null if it never recovers within the horizon. */
+  paybackMonth: number | null;
+  /** Largest cash shortfall (positive rand amount, 0 if cumulative cash is never negative). */
+  peakCashRequirement: number;
+  peakCashMonth: number | null;
+  totals: { inflow: number; outflow: number; net: number };
+  months: MonthRow[];
+  funderSchedule: AmortisationRow[] | null;
+  /** What the customer pays each month (equals G Matrix inflows) — used for customer ROI / TCO. */
+  customerPayments: number[];
+  warnings: string[];
+}

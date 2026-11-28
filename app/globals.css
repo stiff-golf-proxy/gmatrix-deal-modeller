@@ -1,0 +1,209 @@
+@import 'tailwindcss';
+
+/*
+ * G Matrix design tokens (brief §12.2). Near-monochrome neutrals, one accent, semantic colours for
+ * meaning only. Light and dark are both first-class. `data-theme` on <html> overrides the system.
+ * Text tokens meet WCAG 2.2 AA on their intended surfaces (see docs/design-spec.html).
+ */
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --accent: #0066cc;            /* overridden at runtime from Settings → Branding */
+  --accent-hover: #0058b0;
+  --accent-text: #ffffff;
+  --accent-soft: rgb(0 102 204 / 0.1);
+
+  --bg: #f5f5f7;                /* grouped background */
+  --surface: #ffffff;           /* cards, grouped rows */
+  --surface-2: #f2f2f4;         /* insets, hover, segmented track */
+  --elevated: rgb(255 255 255 / 0.72); /* translucent bars & sheets (with backdrop blur) */
+  --label: #1d1d1f;             /* 16.8:1 on white */
+  --label-2: #6e6e73;           /* 5.1:1 on white */
+  --label-3: #86868b;           /* 3.6:1 — decorative / disabled only */
+  --separator: rgb(60 60 67 / 0.14);
+  --separator-strong: rgb(60 60 67 / 0.29);
+  --focus: #0066cc;
+
+  --positive: #1b7f3b;          /* 5.2:1 */
+  --positive-soft: rgb(27 127 59 / 0.1);
+  --negative: #c3261b;          /* 5.6:1 */
+  --negative-soft: rgb(195 38 27 / 0.09);
+  --caution: #935800;           /* 5.4:1 — awaiting approval */
+  --caution-soft: rgb(196 122 0 / 0.12);
+
+  /* Series colours, consistent app-wide: hardware vs annuity, then scenarios. */
+  --series-annuity: var(--accent);
+  --series-hardware: #8a6a3d;
+  --series-3: #5e5ce6;
+  --series-4: #2a9d8f;
+  --series-5: #b5487a;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+  --shadow-sheet: 0 10px 40px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --accent: #3d9bff;
+    --accent-hover: #63afff;
+    --accent-text: #00142b;
+    --accent-soft: rgb(61 155 255 / 0.16);
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --elevated: rgb(28 28 30 / 0.72);
+    --label: #f5f5f7;
+    --label-2: #a1a1a6;
+    --label-3: #6e6e73;
+    --separator: rgb(84 84 88 / 0.5);
+    --separator-strong: rgb(84 84 88 / 0.8);
+    --focus: #3d9bff;
+    --positive: #30d158;
+    --positive-soft: rgb(48 209 88 / 0.16);
+    --negative: #ff6961;
+    --negative-soft: rgb(255 105 97 / 0.16);
+    --caution: #ffb340;
+    --caution-soft: rgb(255 179 64 / 0.16);
+    --series-hardware: #c9a26b;
+    --series-3: #7d7aff;
+    --series-4: #4cc9b8;
+    --series-5: #e277a8;
+    --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06);
+    --shadow-sheet: 0 10px 40px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.08);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --accent: #3d9bff;
+  --accent-hover: #63afff;
+  --accent-text: #00142b;
+  --accent-soft: rgb(61 155 255 / 0.16);
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --elevated: rgb(28 28 30 / 0.72);
+  --label: #f5f5f7;
+  --label-2: #a1a1a6;
+  --label-3: #6e6e73;
+  --separator: rgb(84 84 88 / 0.5);
+  --separator-strong: rgb(84 84 88 / 0.8);
+  --focus: #3d9bff;
+  --positive: #30d158;
+  --positive-soft: rgb(48 209 88 / 0.16);
+  --negative: #ff6961;
+  --negative-soft: rgb(255 105 97 / 0.16);
+  --caution: #ffb340;
+  --caution-soft: rgb(255 179 64 / 0.16);
+  --series-hardware: #c9a26b;
+  --series-3: #7d7aff;
+  --series-4: #4cc9b8;
+  --series-5: #e277a8;
+  --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06);
+  --shadow-sheet: 0 10px 40px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.08);
+}
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, sans-serif;
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-elevated: var(--elevated);
+  --color-label: var(--label);
+  --color-label-2: var(--label-2);
+  --color-label-3: var(--label-3);
+  --color-separator: var(--separator);
+  --color-separator-strong: var(--separator-strong);
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+
+  /* Apple-style type scale (size / line-height / weight / tracking). */
+  --text-large-title: 34px;
+  --text-large-title--line-height: 41px;
+  --text-large-title--letter-spacing: 0.012em;
+  --text-title-1: 28px;
+  --text-title-1--line-height: 34px;
+  --text-title-2: 22px;
+  --text-title-2--line-height: 28px;
+  --text-title-3: 20px;
+  --text-title-3--line-height: 25px;
+  --text-headline: 17px;
+  --text-headline--line-height: 22px;
+  --text-body: 17px;
+  --text-body--line-height: 22px;
+  --text-callout: 16px;
+  --text-callout--line-height: 21px;
+  --text-subhead: 15px;
+  --text-subhead--line-height: 20px;
+  --text-footnote: 13px;
+  --text-footnote--line-height: 18px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-sheet: var(--shadow-sheet);
+
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--bg);
+    color: var(--label);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 22px;
+    letter-spacing: -0.022em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+@utility num {
+  /* Tabular numerals for every financial figure so columns align. */
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.01em;
+}
+
+@utility glass {
+  background: var(--elevated);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

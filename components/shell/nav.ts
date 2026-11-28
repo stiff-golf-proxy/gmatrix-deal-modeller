@@ -1,0 +1,20 @@
+import { Briefcase, Building2, Gauge, KanbanSquare, Package, Settings, Users, type LucideIcon } from 'lucide-react';
+import type { Permission } from '@/lib/auth/permissions';
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  permission?: Permission;
+}
+
+// Sidebar order from brief §12.3.
+export const NAV: NavItem[] = [
+  { href: '/', label: 'Overview', icon: Gauge },
+  { href: '/pipeline', label: 'Pipeline', icon: KanbanSquare },
+  { href: '/deals', label: 'Deals', icon: Briefcase },
+  { href: '/resellers', label: 'Resellers', icon: Building2 },
+  { href: '/products', label: 'Products', icon: Package },
+  { href: '/customers', label: 'Customers', icon: Users },
+  { href: '/settings', label: 'Settings', icon: Settings },
+];

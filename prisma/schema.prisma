@@ -1,0 +1,587 @@
+// G Matrix Deal Modeller — data model (brief §4)
+// Money is stored as Decimal(18,4) excl. VAT, converted to number only at the engine boundary.
+// Cost prices are snapshotted onto DealLine so history never moves when the catalogue changes.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Identity & access (§3, §13.1) ─────────────────────────────
+
+enum Role {
+  ADMIN
+  MANAGEMENT
+  SALES
+}
+
+model User {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  name             String
+  role             Role      @default(SALES)
+  passwordHash     String?
+  active           Boolean   @default(true)
+  // Bumped by "sign out of all devices" and password changes; JWTs carrying an older value are rejected.
+  sessionVersion   Int       @default(0)
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  // TOTP secret encrypted with ENCRYPTION_KEY (AES-256-GCM); null until enrolled and confirmed.
+  totpSecretEnc    String?
+  totpEnabled      Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tokens           AuthToken[]
+  dealsOwned       Deal[]                @relation("DealOwner")
+  resellersManaged Reseller[]            @relation("ResellerManager")
+  approvalsDecided Approval[]            @relation("ApprovalDecider")
+  advisorChats     AdvisorConversation[]
+}
+
+enum AuthTokenType {
+  INVITE
+  PASSWORD_RESET
+}
+
+model AuthToken {
+  id        String        @id @default(cuid())
+  type      AuthTokenType
+  // SHA-256 of the raw token; the raw token only ever exists in the emailed link.
+  tokenHash String        @unique
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  @@index([userId, type])
+}
+
+// ───────────────────────────── Settings (§3.1) ─────────────────────────────
+
+// Key/value settings with typed JSON values: approval rules, assumptions, branding, AI advisor, security.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+model OverheadLine {
+  id            String    @id @default(cuid())
+  label         String
+  monthlyAmount Decimal   @db.Decimal(18, 4)
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+enum EstimateStatus {
+  ESTIMATE
+  CONFIRMED
+}
+
+// Existing recurring income not created in this system (§6.1).
+model OpeningAnnuityBook {
+  id                  String         @id @default(cuid())
+  monthlyContribution Decimal        @db.Decimal(18, 4)
+  asAt                DateTime
+  status              EstimateStatus @default(ESTIMATE)
+  basisNote           String?
+  updatedAt           DateTime       @updatedAt
+}
+
+model CoverageSnapshot {
+  id                String   @id @default(cuid())
+  month             DateTime @unique
+  overheads         Decimal  @db.Decimal(18, 4)
+  contractedAnnuity Decimal  @db.Decimal(18, 4)
+  ratio             Float
+  createdAt         DateTime @default(now())
+}
+
+// ───────────────────────────── Catalogue & parties ─────────────────────────────
+
+enum RevenueClass {
+  HARDWARE
+  ANNUITY
+}
+
+model Product {
+  id                 String   @id @default(cuid())
+  sku                String   @unique
+  name               String
+  description        String?
+  aliases            String[] // alternative names used when matching quotes (§10.1)
+  unitCost           Decimal  @db.Decimal(18, 4)
+  defaultSalePrice   Decimal  @db.Decimal(18, 4)
+  defaultMonthlyFee  Decimal  @db.Decimal(18, 4)
+  defaultPlatformFee Decimal  @db.Decimal(18, 4) // annual, per unit (sale scenarios)
+  active             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  dealLines      DealLine[]
+  resellerPrices ResellerPriceListItem[]
+}
+
+model Customer {
+  id              String   @id @default(cuid())
+  companyName     String
+  registrationNo  String?
+  vatNo           String?
+  contactPerson   String?
+  email           String?
+  phone           String?
+  physicalAddress String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  deals             Deal[]
+  agreementsInForce PartyAgreement[]
+}
+
+enum ResellerStatus {
+  PROSPECT
+  ACTIVE
+  SUSPENDED
+  TERMINATED
+}
+
+model Reseller {
+  id                String         @id @default(cuid())
+  registeredName    String
+  tradingName       String?
+  registrationNo    String?
+  vatNo             String?
+  bbbeeLevel        Int?
+  bbbeeExpiry       DateTime?
+  physicalAddress   String?
+  postalAddress     String?
+  region            String?
+  status            ResellerStatus @default(PROSPECT)
+  creditTermsDays   Int?
+  creditLimit       Decimal?       @db.Decimal(18, 4)
+  territory         String?
+  exclusivity       Boolean        @default(false)
+  volumeTargetUnits Int?
+  annuityTargetMrr  Decimal?       @db.Decimal(18, 4)
+  agreementStart    DateTime?
+  agreementEnd      DateTime?
+  renewalDate       DateTime?
+  accountManagerId  String?
+  accountManager    User?          @relation("ResellerManager", fields: [accountManagerId], references: [id])
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  contacts          ResellerContact[]
+  documents         ResellerDocument[]
+  priceLists        ResellerPriceList[]
+  deals             Deal[]
+  notes             ResellerNote[]
+  agreementsInForce PartyAgreement[]
+}
+
+model ResellerContact {
+  id         String   @id @default(cuid())
+  resellerId String
+  reseller   Reseller @relation(fields: [resellerId], references: [id], onDelete: Cascade)
+  name       String
+  role       String?
+  email      String?
+  phone      String?
+  isDirector Boolean  @default(false)
+}
+
+model ResellerDocument {
+  id                   String    @id @default(cuid())
+  resellerId           String
+  reseller             Reseller  @relation(fields: [resellerId], references: [id], onDelete: Cascade)
+  type                 String // agreement, addendum, bbbee, registration, tax_clearance, other
+  fileKey              String
+  fileName             String
+  expiresAt            DateTime?
+  draftsmithContractId String?
+  status               String? // draft, sent, signed, expiring, expired
+  uploadedById         String?
+  createdAt            DateTime  @default(now())
+}
+
+model ResellerPriceList {
+  id                  String                  @id @default(cuid())
+  resellerId          String
+  reseller            Reseller                @relation(fields: [resellerId], references: [id], onDelete: Cascade)
+  name                String
+  hardwareDiscountPct Float? // alternative to item-level wholesale prices
+  effectiveFrom       DateTime
+  effectiveTo         DateTime?
+  items               ResellerPriceListItem[]
+}
+
+model ResellerPriceListItem {
+  id                String            @id @default(cuid())
+  priceListId       String
+  priceList         ResellerPriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  productId         String
+  product           Product           @relation(fields: [productId], references: [id])
+  wholesalePrice    Decimal?          @db.Decimal(18, 4)
+  monthlyServiceFee Decimal?          @db.Decimal(18, 4) // wholesale annuity per device
+  monthlyRentalFee  Decimal?          @db.Decimal(18, 4) // where G Matrix keeps ownership
+
+  @@unique([priceListId, productId])
+}
+
+model ResellerNote {
+  id         String   @id @default(cuid())
+  resellerId String
+  reseller   Reseller @relation(fields: [resellerId], references: [id], onDelete: Cascade)
+  authorId   String?
+  kind       String   @default("note") // note, meeting, review, issue
+  body       String
+  createdAt  DateTime @default(now())
+}
+
+// ───────────────────────────── Deals, scenarios & pipeline (§4, §5, §6.2) ─────────────────────────────
+
+enum DealStage {
+  LEAD
+  QUALIFIED
+  MODELLING
+  PROPOSED
+  NEGOTIATION
+  AWAITING_APPROVAL
+  APPROVED
+  SENT_TO_DRAFTSMITH
+  SIGNED
+  LOST
+  LAPSED
+}
+
+enum Channel {
+  DIRECT
+  RESELLER
+}
+
+enum LostReason {
+  PRICE
+  COMPETITOR
+  NO_BUDGET
+  TIMING
+  OTHER
+}
+
+// A pipeline opportunity and a modelled deal are the same record (§6.2).
+model Deal {
+  id                String      @id @default(cuid())
+  reference         String      @unique // human-friendly, e.g. GM-2026-0042
+  title             String
+  channel           Channel     @default(DIRECT)
+  customerId        String?
+  customer          Customer?   @relation(fields: [customerId], references: [id])
+  resellerId        String?
+  reseller          Reseller?   @relation(fields: [resellerId], references: [id])
+  endUserReference  String?
+  ownerId           String
+  owner             User        @relation("DealOwner", fields: [ownerId], references: [id])
+  stage             DealStage   @default(LEAD)
+  stageChangedAt    DateTime    @default(now())
+  inPipeline        Boolean     @default(true)
+  expectedCloseDate DateTime?
+  probabilityPct    Float? // null → use stage default from settings
+  nextAction        String?
+  nextActionDue     DateTime?
+  lostReason        LostReason?
+  lostReasonNote    String?
+  contractStartDate DateTime?
+  // Quick-add estimates (before modelling); replaced by the selected scenario's results once modelled.
+  estUnits          Int?
+  estHardwareValue  Decimal?    @db.Decimal(18, 4)
+  estMrr            Decimal?    @db.Decimal(18, 4)
+  version           Int         @default(1)
+  // Versions: editing a Proposed-or-later deal creates a new version row; older rows point at the root.
+  rootDealId        String?
+  rootDeal          Deal?       @relation("DealVersions", fields: [rootDealId], references: [id])
+  versions          Deal[]      @relation("DealVersions")
+  isCurrentVersion  Boolean     @default(true)
+  clonedFromId      String?
+  notes             String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  scenarios    DealScenario[]
+  documents    OpportunityDocument[]
+  approvals    Approval[]
+  agreements   DealAgreement[]
+  syncs        DraftSmithSync[]
+  advisorChats AdvisorConversation[]
+  stageHistory DealStageChange[]
+
+  @@index([stage])
+  @@index([ownerId])
+  @@index([resellerId])
+  @@index([customerId])
+}
+
+model DealStageChange {
+  id        String     @id @default(cuid())
+  dealId    String
+  deal      Deal       @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  fromStage DealStage?
+  toStage   DealStage
+  changedBy String?
+  changedAt DateTime   @default(now())
+}
+
+enum ScenarioType {
+  SALE
+  RENTAL
+  CUSTOM
+}
+
+enum FundingType {
+  OWN_CASH
+  FUNDER
+}
+
+// A scenario holds its own lines, costs, funding and assumptions; `inputs` is the engine input
+// snapshot (JSON, validated by zod) and `results` caches the last engine output for lists/dashboards.
+model DealScenario {
+  id                String       @id @default(cuid())
+  dealId            String
+  deal              Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  name              String
+  type              ScenarioType
+  selected          Boolean      @default(false)
+  termMonths        Int
+  installationFee   Decimal      @default(0) @db.Decimal(18, 4)
+  escalationPct     Float        @default(0)
+  platformFeeAnnual Decimal?     @db.Decimal(18, 4)
+  discountRatePct   Float
+  fundingType       FundingType  @default(OWN_CASH)
+  funding           Json? // FunderParams when fundingType = FUNDER
+  custom            Json? // CustomScheduleParams when type = CUSTOM
+  assumptions       Json? // billing timing, sale payment month etc.
+  results           Json?
+  sortOrder         Int          @default(0)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  lines           DealLine[]
+  additionalCosts AdditionalCost[]
+}
+
+model DealLine {
+  id            String       @id @default(cuid())
+  scenarioId    String
+  scenario      DealScenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  productId     String?
+  product       Product?     @relation(fields: [productId], references: [id])
+  description   String
+  quantity      Int
+  unitCost      Decimal      @db.Decimal(18, 4) // snapshot at time of deal
+  unitSalePrice Decimal?     @db.Decimal(18, 4)
+  monthlyFee    Decimal?     @db.Decimal(18, 4)
+  sortOrder     Int          @default(0)
+}
+
+enum CostFrequency {
+  ONCE_OFF
+  MONTHLY
+  ANNUAL
+}
+
+enum CostBasis {
+  PER_UNIT
+  PER_DEAL
+}
+
+model AdditionalCost {
+  id             String        @id @default(cuid())
+  scenarioId     String
+  scenario       DealScenario  @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  label          String
+  amount         Decimal       @db.Decimal(18, 4)
+  frequency      CostFrequency
+  basis          CostBasis
+  classification RevenueClass
+}
+
+// ───────────────────────────── Approvals & audit (§3) ─────────────────────────────
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+model Approval {
+  id          String         @id @default(cuid())
+  dealId      String
+  deal        Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  dealVersion Int
+  status      ApprovalStatus @default(PENDING)
+  reasons     Json // which rules were breached, with values
+  requestedBy String
+  requestedAt DateTime       @default(now())
+  decidedById String?
+  decidedBy   User?          @relation("ApprovalDecider", fields: [decidedById], references: [id])
+  decidedAt   DateTime?
+  comment     String?
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  at         DateTime @default(now())
+  actorId    String?
+  actorLabel String
+  viaAdvisor Boolean  @default(false)
+  action     String // e.g. auth.login.failed, deal.updated, approval.approved, draftsmith.sent
+  entityType String?
+  entityId   String?
+  summary    String
+  before     Json?
+  after      Json?
+  ip         String?
+
+  @@index([entityType, entityId])
+  @@index([at])
+  @@index([action])
+}
+
+// ───────────────────────────── Documents & agreements (§6.2, §10) ─────────────────────────────
+
+model OpportunityDocument {
+  id                String    @id @default(cuid())
+  dealId            String?
+  deal              Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  type              String // quote, proposal, tender, po, revised_quote, counter_offer, email, generated_proposal
+  fileKey           String
+  fileName          String
+  mimeType          String
+  uploadedById      String
+  extraction        Json?
+  extractionVersion Int       @default(0)
+  confidence        Float?
+  confirmedAt       DateTime?
+  createdAt         DateTime  @default(now())
+}
+
+model AgreementTemplate {
+  id                   String    @id @default(cuid())
+  draftsmithTemplateId String    @unique
+  name                 String
+  type                 String // rental, sale, instalment, hybrid, reseller_supply, msa, order_schedule, sla, pilot, nda, popia, addendum, renewal
+  status               String    @default("published")
+  active               Boolean   @default(true)
+  fieldSchema          Json // [{ key, label, type, required }]
+  fieldMap             Json      @default("{}") // { draftsmithField: systemPath }
+  lastSyncedAt         DateTime?
+  updatedAt            DateTime  @updatedAt
+
+  dealAgreements DealAgreement[]
+}
+
+// Rule rows are versioned: an edit inserts a new version and deactivates the old one.
+model AgreementRule {
+  id          String   @id @default(cuid())
+  ruleKey     String // stable across versions
+  version     Int      @default(1)
+  current     Boolean  @default(true)
+  priority    Int
+  description String
+  conditions  Json // [{ field, op, value }]
+  templateIds String[] // AgreementTemplate.id
+  mode        String   @default("include") // include | replace
+  active      Boolean  @default(true)
+  createdBy   String?
+  createdAt   DateTime @default(now())
+
+  @@index([ruleKey, current])
+}
+
+// Agreements already in force with a customer or reseller (e.g. a signed MSA).
+model PartyAgreement {
+  id                   String    @id @default(cuid())
+  customerId           String?
+  customer             Customer? @relation(fields: [customerId], references: [id])
+  resellerId           String?
+  reseller             Reseller? @relation(fields: [resellerId], references: [id])
+  templateType         String
+  draftsmithContractId String?
+  signedAt             DateTime?
+  expiresAt            DateTime?
+  status               String
+}
+
+model DealAgreement {
+  id                   String            @id @default(cuid())
+  dealId               String
+  deal                 Deal              @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  dealVersion          Int
+  templateId           String
+  template             AgreementTemplate @relation(fields: [templateId], references: [id])
+  selectionReason      String
+  overridden           Boolean           @default(false)
+  overrideReason       String?
+  fields               Json // [{ field, value, source }]
+  draftsmithContractId String?
+  status               String            @default("pending") // pending, generated, sent, viewed, signed, expired
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+}
+
+model DraftSmithSync {
+  id                   String   @id @default(cuid())
+  dealId               String
+  deal                 Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  idempotencyKey       String   @unique // dealId:version:templateId
+  draftsmithContractId String?
+  payload              Json
+  response             Json?
+  status               String   @default("queued") // queued, sent, failed
+  attempts             Int      @default(0)
+  lastError            String?
+  lastWebhookEvent     String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model WebhookEvent {
+  id          String    @id // DraftSmith event id — dedupes redeliveries
+  event       String
+  payload     Json
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+}
+
+// ───────────────────────────── AI Advisor (§11) ─────────────────────────────
+
+model AdvisorConversation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dealId    String?
+  deal      Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  title     String?
+  messages  Json     @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AdvisorUsage {
+  id           String  @id @default(cuid())
+  userId       String
+  month        String // YYYY-MM
+  inputTokens  Int     @default(0)
+  outputTokens Int     @default(0)
+  costZar      Decimal @default(0) @db.Decimal(18, 4)
+
+  @@unique([userId, month])
+}
