@@ -1,8 +1,48 @@
-import { Briefcase } from 'lucide-react';
-import { ComingNext } from '@/components/shell/ComingNext';
+import { DealList } from '@/components/deals/DealList';
+import { PageHeader } from '@/components/shell/PageHeader';
+import { can } from '@/lib/auth/permissions';
+import { selectedMrr } from '@/lib/customers';
+import { prisma } from '@/lib/db';
+import { requireUser } from '@/lib/session';
+import { SCENARIO_LABEL, STAGE_LABEL, stageTone } from '@/lib/stages';
 
 export const metadata = { title: 'Deals' };
 
-export default function Page() {
-  return <ComingNext title="Deals" icon={Briefcase} step="4–6" message="Model a deal as a sale, a rental or a custom schedule, and compare them side by side." />;
+export default async function DealsPage({ searchParams }: { searchParams: Promise<{ new?: string; customer?: string }> }) {
+  const user = await requireUser();
+  const { customer } = await searchParams;
+  const viewAll = can(user.role, 'deals.viewAll');
+  const [rows, customers] = await Promise.all([
+    prisma.deal.findMany({
+      where: { isCurrentVersion: true, ...(viewAll ? {} : { ownerId: user.id }) },
+      orderBy: { updatedAt: 'desc' },
+      include: { customer: { select: { companyName: true } }, reseller: { select: { registeredName: true } }, owner: { select: { name: true } }, scenarios: { select: { selected: true, type: true, termMonths: true, results: true } } },
+    }),
+    prisma.customer.findMany({ orderBy: { companyName: 'asc' }, select: { id: true, companyName: true } }),
+  ]);
+  const deals = rows.map((d) => {
+    const s = d.scenarios.find((x) => x.selected) ?? d.scenarios[0];
+    return {
+      id: d.id,
+      reference: d.reference,
+      title: d.title,
+      customerName: d.customer?.companyName ?? d.reseller?.registeredName ?? 'No customer',
+      structure: s ? (s.type === 'SALE' ? 'Sale' : `${SCENARIO_LABEL[s.type]} ${s.termMonths}m`) : 'Not modelled',
+      stageLabel: STAGE_LABEL[d.stage],
+      stageTone: stageTone(d.stage),
+      ownerName: d.owner.name,
+      mine: d.ownerId === user.id,
+      mrr: selectedMrr(d.scenarios),
+      tcv: ((s?.results as { tcv?: number } | null)?.tcv ?? 0) as number,
+      updated: d.updatedAt.toISOString(),
+    };
+  });
+  return (
+    <>
+      <PageHeader width="max-w-4xl" title="Deals" subtitle={`${deals.length} ${deals.length === 1 ? 'deal' : 'deals'}`} />
+      <div className="mx-auto max-w-4xl">
+        <DealList deals={deals} customers={customers.map((c) => ({ id: c.id, name: c.companyName }))} canSeeAll={viewAll} preselectCustomer={customer} />
+      </div>
+    </>
+  );
 }

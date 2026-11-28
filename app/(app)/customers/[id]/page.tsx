@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { EditCustomerButton } from '@/components/catalogue/EditCustomerButton';
@@ -37,7 +38,14 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         back={{ href: '/customers', label: 'Customers' }}
         title={c.companyName}
         subtitle={missing.length ? <Badge tone="caution">Needs {missing.join(', ')} before a contract</Badge> : <Badge tone="positive">Ready for contracts</Badge>}
-        actions={can(user.role, 'customers.edit') ? <EditCustomerButton customer={data} /> : null}
+        actions={
+          <>
+            {can(user.role, 'customers.edit') ? <EditCustomerButton customer={data} /> : null}
+            <Link href={`/deals?customer=${c.id}`} className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-accent px-4 text-subhead font-semibold text-accent-text hover:bg-accent-hover">
+              New deal
+            </Link>
+          </>
+        }
       />
       <div className="mx-auto grid max-w-4xl gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div className="space-y-8">
@@ -59,14 +67,15 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <h2 className="px-4 text-footnote uppercase tracking-[0.02em] text-label-2">Deals</h2>
           <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-card">
             {c.deals.length === 0 ? (
-              <p className="px-4 py-8 text-center text-subhead text-label-2">No deals with {c.companyName} yet. Deals are created in the Deal Builder (coming in step 4).</p>
+              <p className="px-4 py-8 text-center text-subhead text-label-2">No deals with {c.companyName} yet.</p>
             ) : (
               <ul className="divide-y divide-separator">
                 {c.deals.map((d) => {
                   const s = d.scenarios.find((x) => x.selected) ?? d.scenarios[0];
                   const tcv = (s?.results as { tcv?: number } | null)?.tcv ?? 0;
                   return (
-                    <li key={d.id} className="flex items-center gap-4 px-4 py-3">
+                    <li key={d.id}>
+                      <Link href={`/deals/${d.id}`} className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-surface-2">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-body font-medium">{d.title}</span>
                         <span className="block truncate text-footnote text-label-2">
@@ -81,6 +90,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                         <span className="block text-caption text-label-2">/ month · TCV {formatRand(tcv)}</span>
                       </span>
                       <ChevronRight className="size-4 shrink-0 text-label-3" aria-hidden />
+                      </Link>
                     </li>
                   );
                 })}

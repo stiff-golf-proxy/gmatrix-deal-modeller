@@ -1,0 +1,106 @@
+import 'server-only';
+import type { DealScenario, DealLine, AdditionalCost, Deal, Prisma } from '@prisma/client';
+import { prisma } from '@/lib/db';
+import { can } from '@/lib/auth/permissions';
+import { runScenario, type ScenarioResult } from '@/lib/engine';
+import type { CurrentUser } from '@/lib/session';
+import { DEFAULT_CUSTOM, DEFAULT_FUNDER, toEngineInput, type ScenarioDraft } from './scenario';
+
+/** Stages after which a deal can no longer be edited in place. */
+export const LOCKED_STAGES = ['SENT_TO_DRAFTSMITH', 'SIGNED', 'LOST', 'LAPSED'] as const;
+
+export class DealAccessError extends Error {}
+
+export function canViewDeal(user: CurrentUser, deal: Pick<Deal, 'ownerId'>) {
+  return deal.ownerId === user.id || can(user.role, 'deals.viewAll');
+}
+
+export function canEditDeal(user: CurrentUser, deal: Pick<Deal, 'ownerId' | 'stage' | 'isCurrentVersion'>) {
+  if (!deal.isCurrentVersion || (LOCKED_STAGES as readonly string[]).includes(deal.stage)) return false;
+  return deal.ownerId === user.id || user.role === 'ADMIN' || user.role === 'MANAGEMENT';
+}
+
+const n = (v: Prisma.Decimal | number | null | undefined) => (v === null || v === undefined ? 0 : Number(v));
+
+type ScenarioRow = DealScenario & { lines: DealLine[]; additionalCosts: AdditionalCost[] };
+
+export function scenarioToDraft(s: ScenarioRow): ScenarioDraft {
+  const a = (s.assumptions ?? {}) as { billingTiming?: 'ADVANCE' | 'ARREARS'; salePaymentMonth?: number; autoName?: boolean };
+  return {
+    id: s.id,
+    name: s.name,
+    autoName: a.autoName ?? false,
+    type: s.type,
+    termMonths: s.termMonths,
+    installationFee: n(s.installationFee),
+    escalationPct: s.escalationPct,
+    platformFeeAnnual: n(s.platformFeeAnnual),
+    discountRatePct: s.discountRatePct,
+    billingTiming: a.billingTiming ?? 'ARREARS',
+    salePaymentMonth: a.salePaymentMonth ?? 0,
+    fundingType: s.fundingType,
+    funder: { ...DEFAULT_FUNDER, ...((s.funding as object) ?? {}) },
+    custom: { ...DEFAULT_CUSTOM, ...((s.custom as object) ?? {}) },
+    lines: [...s.lines]
+      .sort((x, y) => x.sortOrder - y.sortOrder)
+      .map((l) => ({ id: l.id, productId: l.productId, description: l.description, quantity: l.quantity, unitCost: n(l.unitCost), unitSalePrice: n(l.unitSalePrice), monthlyFee: n(l.monthlyFee) })),
+    additionalCosts: s.additionalCosts.map((c) => ({ id: c.id, label: c.label, amount: n(c.amount), frequency: c.frequency, basis: c.basis, classification: c.classification })),
+  };
+}
+
+/** Engine summary stored on the scenario for lists, pipeline and dashboards (no month table). */
+export function resultSummary(r: ScenarioResult) {
+  const { months: _m, customerPayments: _c, funderSchedule: _f, ...summary } = r;
+  return summary;
+}
+
+/** Write a validated draft: scenario fields, lines and costs replaced atomically, results recomputed server-side. */
+export async function writeScenario(dealId: string, d: ScenarioDraft, tx: Prisma.TransactionClient = prisma) {
+  let results: Prisma.InputJsonValue | undefined;
+  try {
+    results = resultSummary(runScenario(toEngineInput(d))) as unknown as Prisma.InputJsonValue;
+  } catch {
+    results = undefined; // invalid combination (e.g. custom without schedule) — keep the draft, no results
+  }
+  await tx.dealLine.deleteMany({ where: { scenarioId: d.id } });
+  await tx.additionalCost.deleteMany({ where: { scenarioId: d.id } });
+  await tx.dealScenario.update({
+    where: { id: d.id, dealId },
+    data: {
+      name: d.name,
+      type: d.type,
+      termMonths: d.termMonths,
+      installationFee: d.installationFee,
+      escalationPct: d.escalationPct,
+      platformFeeAnnual: d.platformFeeAnnual,
+      discountRatePct: d.discountRatePct,
+      fundingType: d.fundingType,
+      funding: d.funder,
+      custom: d.custom,
+      assumptions: { billingTiming: d.billingTiming, salePaymentMonth: d.salePaymentMonth, autoName: d.autoName },
+      results: results ?? undefined,
+      lines: { create: d.lines.map((l, i) => ({ productId: l.productId, description: l.description, quantity: l.quantity, unitCost: l.unitCost, unitSalePrice: l.unitSalePrice, monthlyFee: l.monthlyFee, sortOrder: i })) },
+      additionalCosts: { create: d.additionalCosts.map(({ label, amount, frequency, basis, classification }) => ({ label, amount, frequency, basis, classification })) },
+    },
+  });
+}
+
+export async function loadDeal(id: string) {
+  return prisma.deal.findUnique({
+    where: { id },
+    include: {
+      customer: true,
+      reseller: true,
+      owner: { select: { id: true, name: true } },
+      scenarios: { orderBy: { sortOrder: 'asc' }, include: { lines: true, additionalCosts: true } },
+    },
+  });
+}
+
+/** Next human reference: GM-2026-0003. */
+export async function nextReference(tx: Prisma.TransactionClient = prisma) {
+  const year = new Date().getFullYear();
+  const last = await tx.deal.findFirst({ where: { reference: { startsWith: `GM-${year}-` } }, orderBy: { reference: 'desc' }, select: { reference: true } });
+  const seq = last ? Number(last.reference.split('-')[2]) + 1 : 1;
+  return `GM-${year}-${String(seq).padStart(4, '0')}`;
+}
