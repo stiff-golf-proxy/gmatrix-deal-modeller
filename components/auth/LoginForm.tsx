@@ -33,7 +33,7 @@ export function LoginForm({ next }: { next?: string }) {
       }
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <input type="hidden" name="next" value={next ?? '/'} />
+        <input type="hidden" name="next" value={next ?? '/start'} />
         <div className={showTotp ? 'sr-only' : 'space-y-4'} aria-hidden={showTotp || undefined}>
           <TextField label="Email" name="email" type="email" autoComplete="username" required autoFocus tabIndex={showTotp ? -1 : undefined} />
           <TextField label="Password" name="password" type="password" autoComplete="current-password" required tabIndex={showTotp ? -1 : undefined} />

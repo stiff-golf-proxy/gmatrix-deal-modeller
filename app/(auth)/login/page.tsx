@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Sign in' };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const session = await auth();
-  if (session?.user) redirect('/');
+  if (session?.user) redirect('/start');
   const { next } = await searchParams;
   return <LoginForm next={next} />;
 }

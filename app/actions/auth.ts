@@ -25,7 +25,8 @@ export interface FormState {
   link?: string;
 }
 
-const safeNext = (n: unknown) => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') ? n : '/');
+// A missing or bare "/" destination goes to /start, which picks the landing page by role.
+const safeNext = (n: unknown) => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') && n !== '/' ? n : '/start');
 
 async function ip() {
   const h = await headers();
