@@ -307,3 +307,35 @@ export async function cloneDeal(sourceId: string, input: z.input<typeof cloneSch
     return fail(e);
   }
 }
+
+/**
+ * "Model this deal": turn a quick-add opportunity's estimates into a first rental scenario on the
+ * most-used product. The estimates stay on the record (history); modelled figures take over.
+ */
+export async function modelFromEstimate(dealId: string): Promise<ActionResult<{ draft: ScenarioDraft }>> {
+  try {
+    const { user, deal } = await editableDeal(dealId);
+    const existing = await prisma.dealScenario.count({ where: { dealId } });
+    if (existing) throw new Error('This deal is already modelled.');
+    const p = await prisma.product.findFirst({ where: { active: true }, orderBy: [{ dealLines: { _count: 'desc' } }, { name: 'asc' }] });
+    if (!p) throw new Error('Add a product to the catalogue first.');
+    const a = await getSetting('assumptions');
+    const units = deal.estUnits ?? 1;
+    const fee = deal.estMrr && units ? Number(deal.estMrr) / units : Number(p.defaultMonthlyFee);
+    const line = { ...lineFromProduct({ ...p, unitCost: Number(p.unitCost), defaultSalePrice: Number(p.defaultSalePrice), defaultMonthlyFee: Number(p.defaultMonthlyFee), defaultPlatformFee: Number(p.defaultPlatformFee) }, units), monthlyFee: fee };
+    const draft = newScenarioDraft('pending', 'RENTAL', a, { lines: [line] });
+    const s = await prisma.$transaction(async (tx) => {
+      const row = await tx.dealScenario.create({ data: { dealId, name: draft.name, type: 'RENTAL', termMonths: draft.termMonths, discountRatePct: draft.discountRatePct, selected: true, sortOrder: 0 } });
+      await writeScenario(dealId, { ...draft, id: row.id }, tx);
+      if (deal.stage === 'LEAD' || deal.stage === 'QUALIFIED') await tx.deal.update({ where: { id: dealId }, data: { stage: 'MODELLING', stageChangedAt: new Date(), stageHistory: { create: { fromStage: deal.stage, toStage: 'MODELLING', changedBy: user.id } } } });
+      return row;
+    });
+    await audit({ actorId: user.id, actorLabel: user.email, action: 'deal.modelled', entityType: 'Deal', entityId: dealId, summary: `Modelled ${deal.reference} from its estimates (${units} units at R ${fee.toFixed(2)} a month)` });
+    const fresh = await prisma.dealScenario.findUniqueOrThrow({ where: { id: s.id }, include: { lines: true, additionalCosts: true } });
+    revalidatePath(`/deals/${dealId}`);
+    revalidatePath('/pipeline');
+    return { ok: true, data: { draft: scenarioToDraft(fresh) } };
+  } catch (e) {
+    return fail(e);
+  }
+}

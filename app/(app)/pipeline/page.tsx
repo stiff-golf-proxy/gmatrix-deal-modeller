@@ -1,8 +1,20 @@
-import { KanbanSquare } from 'lucide-react';
-import { ComingNext } from '@/components/shell/ComingNext';
+import { PageHeader } from '@/components/shell/PageHeader';
+import { PipelineView } from '@/components/pipeline/PipelineView';
+import { prisma } from '@/lib/db';
+import { loadPipeline } from '@/lib/insights/pipeline';
+import { requireUser } from '@/lib/session';
 
 export const metadata = { title: 'Pipeline' };
 
-export default function Page() {
-  return <ComingNext title="Pipeline" icon={KanbanSquare} step="10" message="Every open opportunity from lead to signature, with hardware and annuity value." />;
+export default async function PipelinePage() {
+  const user = await requireUser();
+  const [data, customers] = await Promise.all([loadPipeline(user), prisma.customer.findMany({ orderBy: { companyName: 'asc' }, select: { id: true, companyName: true } })]);
+  return (
+    <>
+      <PageHeader width="max-w-7xl" title="Pipeline" subtitle={`${data.rows.length} open · ${data.viewAll ? 'everyone' : 'your deals'}`} />
+      <div className="mx-auto max-w-7xl pb-12">
+        <PipelineView data={data} customers={customers.map((c) => ({ id: c.id, name: c.companyName }))} />
+      </div>
+    </>
+  );
 }

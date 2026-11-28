@@ -33,13 +33,16 @@
   --caution: #935800;           /* 5.4:1 — awaiting approval */
   --caution-soft: rgb(196 122 0 / 0.12);
 
-  /* Brand: blue + orange. Series colours, consistent app-wide: annuity = blue, hardware = orange. */
+  /* Brand: blue + orange. Series colours, consistent app-wide: annuity = blue, hardware = orange, then
+     aqua, violet, magenta. Validated with the dataviz palette checker (CVD and contrast) in both modes;
+     never cycled — a sixth series is grey "other". */
   --series-annuity: var(--accent);
   --series-hardware: #c25700;   /* G Matrix orange, darkened to 4.5:1 on white */
   --brand-orange: #fc7300;      /* logo orange — fills and decoration only (2.8:1 on white) */
-  --series-3: #5e5ce6;
-  --series-4: #2a9d8f;
-  --series-5: #b5487a;
+  --series-3: #00a383;
+  --series-4: #6a4ce2;
+  --series-5: #d6467f;
+  --series-other: #8e8e93;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.04);
   --shadow-sheet: 0 10px 40px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.06);
@@ -68,10 +71,10 @@
     --negative-soft: rgb(255 105 97 / 0.16);
     --caution: #ffb340;
     --caution-soft: rgb(255 179 64 / 0.16);
-    --series-hardware: #ff8a2a;
-    --series-3: #7d7aff;
-    --series-4: #4cc9b8;
-    --series-5: #e277a8;
+    --series-hardware: #e07020;
+    --series-3: #00a888;
+    --series-4: #9887ef;
+    --series-5: #e24d8b;
     --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06);
     --shadow-sheet: 0 10px 40px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.08);
   }
@@ -99,10 +102,10 @@
   --negative-soft: rgb(255 105 97 / 0.16);
   --caution: #ffb340;
   --caution-soft: rgb(255 179 64 / 0.16);
-  --series-hardware: #ff8a2a;
-  --series-3: #7d7aff;
-  --series-4: #4cc9b8;
-  --series-5: #e277a8;
+  --series-hardware: #e07020;
+  --series-3: #00a888;
+  --series-4: #9887ef;
+  --series-5: #e24d8b;
   --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06);
   --shadow-sheet: 0 10px 40px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.08);
 }

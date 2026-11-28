@@ -24,8 +24,9 @@ describe('sensitivity', () => {
 });
 
 describe('series colours and CSV', () => {
-  it('sales are orange, others cycle', () => {
+  it('fixed order: sales orange, others blue → aqua → violet → magenta, then grey (never cycled)', () => {
     expect(seriesColours(['RENTAL', 'SALE', 'RENTAL'])).toEqual(['var(--series-annuity)', 'var(--series-hardware)', 'var(--series-3)']);
+    expect(seriesColours(['RENTAL', 'RENTAL', 'RENTAL', 'RENTAL', 'RENTAL', 'SALE', 'SALE']).slice(4)).toEqual(['var(--series-other)', 'var(--series-hardware)', 'var(--series-other)']);
   });
   it('exports outflows as negatives with a header', () => {
     const r = runScenario(toEngineInput(draft));

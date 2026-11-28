@@ -32,11 +32,15 @@ export function applySensitivity(d: ScenarioDraft, s: Sensitivity): ScenarioDraf
   };
 }
 
-/** Scenario colours, consistent with the design system: sales in hardware orange, others cycle. */
+/**
+ * Scenario colours in fixed order (never cycled): sales in hardware orange, others in blue, aqua,
+ * violet, magenta; anything beyond that is neutral grey, identified by its label.
+ */
 export function seriesColours(types: ScenarioDraft['type'][]): string[] {
-  const cycle = ['var(--series-annuity)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)'];
+  const order = ['var(--series-annuity)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)'];
   let i = 0;
-  return types.map((t) => (t === 'SALE' ? 'var(--series-hardware)' : cycle[i++ % cycle.length]!));
+  let sales = 0;
+  return types.map((t) => (t === 'SALE' ? (sales++ === 0 ? 'var(--series-hardware)' : 'var(--series-other)') : (order[i++] ?? 'var(--series-other)')));
 }
 
 /** Month-by-month cash flow as CSV (amounts unrounded to the cent, excl. VAT) for Excel. */

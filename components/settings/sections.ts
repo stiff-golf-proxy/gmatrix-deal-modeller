@@ -16,7 +16,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { slug: 'users', label: 'Users & Roles', icon: Users, view: 'settings.view', summary: 'Users, roles, and which resellers each salesperson manages.' },
   { slug: 'approval-rules', label: 'Approval Rules', icon: Scale, view: 'settings.view', summary: 'Margin floor, peak cash limit and contract value threshold.' },
   { slug: 'assumptions', label: 'Assumptions', icon: SlidersHorizontal, view: 'settings.view', summary: 'Default discount rate, VAT, escalation, stage probabilities and stalled-deal days.', step: '4' },
-  { slug: 'overheads', label: 'Overheads', icon: Wallet, view: 'settings.view', summary: 'Monthly overhead lines, opening annuity book and the coverage target date.', step: '10' },
+  { slug: 'overheads', label: 'Overheads', icon: Wallet, view: 'settings.view', summary: 'Monthly overhead lines, opening annuity book and the coverage target date.' },
   { slug: 'products', label: 'Products & Pricing', icon: Tag, view: 'settings.view', summary: 'Catalogue, list prices and reseller price lists.' },
   { slug: 'agreements', label: 'Agreements', icon: FileSignature, view: 'settings.view', summary: 'Agreement library, selection rules and field mapping.' },
   { slug: 'draftsmith', label: 'DraftSmith Connection', icon: Plug, view: 'settings.view', summary: 'Tenant API key, webhook secret, connection test and sync log.' },

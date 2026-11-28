@@ -3,7 +3,7 @@
 import { Check, ChevronUp, Copy, Plus, Star, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { addScenario, deleteScenario, saveScenario, selectScenario } from '@/app/actions/deals';
+import { addScenario, deleteScenario, modelFromEstimate, saveScenario, selectScenario } from '@/app/actions/deals';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
@@ -155,6 +155,34 @@ export function DealBuilder({
     });
 
   const h = result ? headline(result) : null;
+
+  if (drafts.length === 0) {
+    return (
+      <div className="rounded-[var(--radius-card)] bg-surface p-8 text-center shadow-card">
+        <h2 className="text-title-3 font-semibold">Not modelled yet</h2>
+        <p className="mx-auto mt-1.5 max-w-md text-subhead text-label-2">This opportunity only has estimates. Model it to see margin, cash flow and approval status — the estimates become a first rental scenario you can change.</p>
+        {notice ? <p role="alert" className="mt-3 text-subhead text-negative">{notice}</p> : null}
+        {editable ? (
+          <Button
+            className="mt-5"
+            loading={pending}
+            onClick={() =>
+              run(async () => {
+                const r = await modelFromEstimate(dealId);
+                if (!r.ok) return setNotice(r.error);
+                setDrafts([r.data!.draft]);
+                setActiveId(r.data!.draft.id);
+                setSelectedId(r.data!.draft.id);
+                router.refresh();
+              })
+            }
+          >
+            Model this deal
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="pb-24 lg:pb-0">

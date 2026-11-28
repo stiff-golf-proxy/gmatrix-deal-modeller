@@ -10,6 +10,7 @@ import type { ApprovalRules } from '@/lib/engine';
 import { DealBuilder } from './DealBuilder';
 import { CloneButton, StageControl, VersionHistory, type VersionRow } from './DealActions';
 import { ApprovalPanel, type ApprovalInfo } from './ApprovalPanel';
+import { PipelineDetails, type PipelineInfo } from './PipelineDetails';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -28,6 +29,8 @@ export interface DealMeta {
   stageLabel: string;
   stageTone: 'positive' | 'negative' | 'caution' | 'neutral';
   ownerName: string;
+  pipeline: PipelineInfo | null;
+  pipelineEditable: boolean;
 }
 
 export function DealWorkspace({
@@ -78,6 +81,7 @@ export function DealWorkspace({
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <VersionHistory currentVersion={version} currentId={deal.currentId} viewingId={deal.id} versions={versions} />
+            {deal.pipeline ? <PipelineDetails dealId={deal.id} info={deal.pipeline} editable={deal.pipelineEditable} /> : null}
             {editable ? <StageControl dealId={deal.id} stage={deal.stage} stageLabel={deal.stageLabel} /> : null}
             <CloneButton dealId={deal.id} title={deal.title} customerId={deal.customerId} customers={customers} />
             {['APPROVED', 'SENT_TO_DRAFTSMITH', 'SIGNED'].includes(deal.stage) ? (
@@ -120,7 +124,7 @@ export function DealWorkspace({
             Version {version} was issued to the customer on {new Date(lockedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' })}. Your next change starts version {version + 1}; version {version} stays as it was.
           </p>
         ) : null}
-        {deal.isCurrent ? (
+        {deal.isCurrent && scenarios.length > 0 ? (
           <ApprovalPanel
             dealId={deal.id}
             stage={deal.stage}

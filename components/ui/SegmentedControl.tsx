@@ -33,7 +33,7 @@ export function SegmentedControl<T extends string>({
     refs.current[next]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} className={cn('inline-flex rounded-[9px] bg-surface-2 p-0.5', className)}>
+    <div role="radiogroup" aria-label={label} className={cn('inline-grid auto-cols-fr grid-flow-col rounded-[9px] bg-surface-2 p-0.5', className)}>
       {segments.map((s, i) => {
         const active = s.value === value;
         return (
@@ -47,7 +47,7 @@ export function SegmentedControl<T extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(s.value)}
             onKeyDown={(e) => onKey(e, i)}
-            className="relative min-h-11 min-w-16 flex-1 rounded-[7px] px-3 text-subhead font-medium text-label"
+            className="relative min-h-11 min-w-16 rounded-[7px] px-3 text-subhead font-medium text-label"
           >
             {active ? (
               <motion.span

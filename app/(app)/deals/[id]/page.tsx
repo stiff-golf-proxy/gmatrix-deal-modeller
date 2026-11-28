@@ -7,6 +7,7 @@ import { can } from '@/lib/auth/permissions';
 import { requireUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
 import { STAGE_LABEL, stageTone } from '@/lib/stages';
+import { OPEN_STAGES } from '@/lib/insights/data';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,13 +22,14 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   if (!deal || !canViewDeal(user, deal)) notFound();
 
   const currentId = deal.isCurrentVersion ? deal.id : (deal.rootDealId ?? deal.id);
-  const [products, rules, versionRows, current, customers, latestApproval] = await Promise.all([
+  const [products, rules, versionRows, current, customers, latestApproval, assumptions] = await Promise.all([
     prisma.product.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
     getSetting('approvalRules'),
     listVersions(currentId),
     prisma.deal.findUnique({ where: { id: currentId }, select: { version: true } }),
     prisma.customer.findMany({ orderBy: { companyName: 'asc' }, select: { id: true, companyName: true } }),
     prisma.approval.findFirst({ where: { dealId: currentId, status: { not: 'WITHDRAWN' } }, orderBy: { requestedAt: 'desc' }, include: { decidedBy: { select: { name: true } } } }),
+    getSetting('assumptions'),
   ]);
   const requester = latestApproval ? await prisma.user.findUnique({ where: { id: latestApproval.requestedBy }, select: { name: true } }) : null;
   const versions = versionRows.map((v) => {
@@ -67,7 +69,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
         canWithdraw: deal.ownerId === user.id || can(user.role, 'deals.viewAll'),
       }}
       customers={customers.map((c) => ({ id: c.id, name: c.companyName }))}
-      deal={{ id: deal.id, stage: deal.stage, version: deal.version, versionLockedAt: deal.versionLockedAt?.toISOString() ?? null, isCurrent: deal.isCurrentVersion, currentId, currentVersion: current?.version ?? deal.version, customerId: deal.customerId, reference: deal.reference, title: deal.title, customerName: deal.customer?.companyName ?? deal.reseller?.registeredName ?? 'No customer', stageLabel: STAGE_LABEL[deal.stage], stageTone: stageTone(deal.stage), ownerName: deal.owner.name }}
+      deal={{ id: deal.id, stage: deal.stage, version: deal.version, versionLockedAt: deal.versionLockedAt?.toISOString() ?? null, isCurrent: deal.isCurrentVersion, currentId, currentVersion: current?.version ?? deal.version, customerId: deal.customerId, reference: deal.reference, title: deal.title, customerName: deal.customer?.companyName ?? deal.reseller?.registeredName ?? 'No customer', stageLabel: STAGE_LABEL[deal.stage], stageTone: stageTone(deal.stage), ownerName: deal.owner.name, pipeline: OPEN_STAGES.includes(deal.stage) && deal.isCurrentVersion ? { expectedCloseDate: deal.expectedCloseDate?.toISOString() ?? null, probabilityPct: deal.probabilityPct, stageDefaultPct: assumptions.stageProbabilities[deal.stage as keyof typeof assumptions.stageProbabilities] ?? 0, nextAction: deal.nextAction, nextActionDue: deal.nextActionDue?.toISOString() ?? null } : null, pipelineEditable: deal.ownerId === user.id || user.role !== 'SALES' }}
       scenarios={scenarios}
       selectedId={selected?.id ?? ''}
       catalogue={catalogue}

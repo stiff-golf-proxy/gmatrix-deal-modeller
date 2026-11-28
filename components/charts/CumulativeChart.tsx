@@ -39,6 +39,16 @@ export function CumulativeChart({ series, height = 300 }: { series: CashSeries[]
 
   return (
     <figure role="img" aria-label={`Cumulative cash flow by month. ${summary}.`} className="w-full">
+      {series.length > 1 ? (
+        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-footnote text-label-2" aria-hidden>
+          {series.map((s) => (
+            <li key={s.id} className="flex items-center gap-1.5">
+              <span className="h-0.5 w-4 rounded-full" style={{ background: s.colour }} />
+              {s.name}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <ResponsiveContainer width="100%" height={height}>
         <LineChart data={data} margin={{ top: 12, right: 112, bottom: 4, left: 4 }}>
           <CartesianGrid stroke="var(--separator)" vertical={false} />
