@@ -1,6 +1,7 @@
 'use client';
 
-import { AlertCircle, Check, Lock } from 'lucide-react';
+import { AlertCircle, BarChart3, Check, Lock } from 'lucide-react';
+import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { Badge } from '@/components/ui/Badge';
@@ -29,6 +30,11 @@ export function DealWorkspace({ deal, scenarios, selectedId, catalogue, rules, e
         width="max-w-6xl"
         back={{ href: '/deals', label: 'Deals' }}
         title={deal.customerName}
+        actions={
+          <Link href={`/deals/${deal.id}/compare`} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-semibold text-accent hover:bg-separator">
+            <BarChart3 className="size-4" aria-hidden /> Compare
+          </Link>
+        }
         subtitle={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>

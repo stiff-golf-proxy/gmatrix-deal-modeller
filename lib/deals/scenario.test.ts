@@ -36,6 +36,7 @@ describe('scenario drafts', () => {
     const si = toEngineInput(s);
     expect(si.funding.type).toBe('OWN_CASH');
     expect(si.platformFeeAnnual).toBe(300);
+    expect(si.lines[0]!.monthlyFee).toBe(0); // hidden on a sale, so it never counts
     // and the engine accepts both
     expect(runScenario(ri).mrr).toBe(18900);
     expect(runScenario(si).revenue.hardware).toBe(320000);

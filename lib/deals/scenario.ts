@@ -90,7 +90,9 @@ export function toEngineInput(d: ScenarioDraft): ScenarioInput {
       quantity: l.quantity,
       unitCost: l.unitCost,
       unitSalePrice: d.type === 'RENTAL' ? 0 : l.unitSalePrice,
-      monthlyFee: l.monthlyFee,
+      // A sale earns its recurring income from the platform fee only; the line's monthly fee is
+      // hidden in the Sale view, so it must not count (it is kept so switching back restores it).
+      monthlyFee: d.type === 'SALE' ? 0 : l.monthlyFee,
     })),
     installationFee: d.installationFee,
     escalationPct: d.escalationPct,
