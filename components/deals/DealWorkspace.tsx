@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle, BarChart3, Check, FileSignature, FileText, Lock } from 'lucide-react';
+import { AlertCircle, BarChart3, Building2, Check, FileSignature, FileText, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/shell/PageHeader';
@@ -29,6 +29,7 @@ export interface DealMeta {
   stageLabel: string;
   stageTone: 'positive' | 'negative' | 'caution' | 'neutral';
   ownerName: string;
+  channel: { resellerId: string; endUser: string | null; priceList: string | null } | null;
   pipeline: PipelineInfo | null;
   pipelineEditable: boolean;
 }
@@ -102,6 +103,11 @@ export function DealWorkspace({
             <span>
               {deal.title} · {deal.reference} · {deal.ownerName}
             </span>
+            {deal.channel ? (
+              <Link href={`/resellers/${deal.channel.resellerId}`} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-footnote font-medium text-label hover:text-accent">
+                <Building2 className="size-3.5 text-label-2" aria-hidden /> Reseller{deal.channel.endUser ? ` · end user ${deal.channel.endUser}` : ''}
+              </Link>
+            ) : null}
             <Badge tone={deal.stageTone}>{deal.stageLabel}</Badge>
             <SaveIndicator state={save.state} message={save.message} editable={editable} lockedReason={lockedReason} />
           </span>
@@ -134,6 +140,11 @@ export function DealWorkspace({
             canDecide={approval.canDecide}
             canWithdraw={approval.canWithdraw}
           />
+        ) : null}
+        {deal.channel && editable ? (
+          <p className="mb-6 px-1 text-footnote text-label-2">
+            {deal.channel.priceList ? `New lines use the reseller’s price list “${deal.channel.priceList}”.` : 'This reseller has no price list in force, so new lines use list prices.'} On a sale, the reseller pays a monthly service fee per unit.
+          </p>
         ) : null}
         <DealBuilder dealId={deal.id} initial={scenarios} initialSelectedId={selectedId} catalogue={catalogue} rules={rules} editable={editable} onSaveStateChange={onSave} onVersioned={onVersioned} />
       </div>

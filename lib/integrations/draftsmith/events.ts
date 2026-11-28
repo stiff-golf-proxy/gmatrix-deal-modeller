@@ -19,7 +19,7 @@ const STATUS: Record<WebhookPayload['event'], string> = {
  */
 export async function applyContractEvent(e: WebhookPayload): Promise<{ applied: boolean; note: string }> {
   const da = await prisma.dealAgreement.findFirst({ where: { draftsmithContractId: e.contractId }, include: { template: true, deal: true } });
-  if (!da) return { applied: false, note: `No agreement with contract ${e.contractId}` };
+  if (!da) return applyResellerContractEvent(e);
   const status = STATUS[e.event];
   await prisma.dealAgreement.update({ where: { id: da.id }, data: { status } });
   await prisma.draftSmithSync.updateMany({ where: { draftsmithContractId: e.contractId }, data: { lastWebhookEvent: e.event } });
@@ -46,5 +46,27 @@ export async function applyContractEvent(e: WebhookPayload): Promise<{ applied: 
     note += ' — deal marked Lapsed';
   }
   await audit({ actorLabel: 'DraftSmith', action: 'draftsmith.event', entityType: 'Deal', entityId: da.dealId, summary: `${da.deal.reference}: ${note}`, after: e });
+  return { applied: true, note };
+}
+
+/**
+ * Reseller agreements (brief §9.2): the signed contract is stored on the reseller's profile, status
+ * follows DraftSmith, and a signed agreement is recorded so the reseller's deals get order schedules
+ * rather than a duplicate reseller agreement. A prospect becomes Active when it signs.
+ */
+async function applyResellerContractEvent(e: WebhookPayload): Promise<{ applied: boolean; note: string }> {
+  const doc = await prisma.resellerDocument.findFirst({ where: { draftsmithContractId: e.contractId }, include: { reseller: true } });
+  if (!doc) return { applied: false, note: `No agreement with contract ${e.contractId}` };
+  const status = STATUS[e.event];
+  await prisma.resellerDocument.update({ where: { id: doc.id }, data: { status } });
+  let note = `${doc.fileName}: ${status}`;
+  if (status === 'signed') {
+    const signedAt = new Date(e.occurredAt);
+    const already = await prisma.partyAgreement.findFirst({ where: { draftsmithContractId: e.contractId } });
+    if (!already) await prisma.partyAgreement.create({ data: { resellerId: doc.resellerId, templateType: 'reseller_supply', draftsmithContractId: e.contractId, signedAt, expiresAt: doc.reseller.agreementEnd, status: 'signed' } });
+    await prisma.reseller.update({ where: { id: doc.resellerId }, data: { agreementStart: doc.reseller.agreementStart ?? signedAt, ...(doc.reseller.status === 'PROSPECT' ? { status: 'ACTIVE' } : {}) } });
+    if (doc.reseller.status === 'PROSPECT') note += ' — reseller now Active';
+  }
+  await audit({ actorLabel: 'DraftSmith', action: 'draftsmith.event', entityType: 'Reseller', entityId: doc.resellerId, summary: `${doc.reseller.tradingName ?? doc.reseller.registeredName}: ${note}`, after: e });
   return { applied: true, note };
 }

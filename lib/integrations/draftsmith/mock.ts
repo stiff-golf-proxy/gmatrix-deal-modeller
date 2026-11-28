@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { CreateContractRequest, CreateContractResponse, DraftSmithClient, DraftSmithTemplate, TemplateField } from './types';
 
 const f = (key: string, label: string, type: TemplateField['type'] = 'text', required = true): TemplateField => ({ key, label, type, required });
@@ -32,7 +33,9 @@ export class MockDraftSmithClient implements DraftSmithClient {
     const existing = this.contracts.get(req.idempotencyKey);
     if (existing) return existing; // idempotent, like the real API must be
     if (!MOCK_TEMPLATES.some((t) => t.id === req.templateId)) throw new Error(`Unknown template ${req.templateId}`);
-    const res: CreateContractResponse = { contractId: `mock_${this.contracts.size + 1}`, status: 'generated', url: `https://draftsmith.example/contracts/mock_${this.contracts.size + 1}` };
+    // Unique across restarts, so a simulated webhook can never hit another record's contract.
+    const id = `mock_${randomUUID().slice(0, 12)}`;
+    const res: CreateContractResponse = { contractId: id, status: 'generated', url: `https://draftsmith.example/contracts/${id}` };
     this.contracts.set(req.idempotencyKey, res);
     return res;
   }

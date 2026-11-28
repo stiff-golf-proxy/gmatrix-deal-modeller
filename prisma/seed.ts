@@ -182,6 +182,115 @@ async function main() {
       },
     });
   }
+  // ── Resellers (step 10a): two more resellers, and deals through them at reseller prices. ──
+  const ensureReseller = async (data: Prisma.ResellerCreateInput) => (await prisma.reseller.findFirst({ where: { registeredName: data.registeredName } })) ?? prisma.reseller.create({ data });
+  const secureline = await prisma.reseller.findFirstOrThrow({ where: { registeredName: 'SecureLine Distribution (Pty) Ltd' } });
+  await prisma.reseller.update({ where: { id: secureline.id }, data: { accountManagerId: secureline.accountManagerId ?? owner.id, territory: secureline.territory ?? 'Gauteng and North West', agreementStart: secureline.agreementStart ?? new Date('2026-01-01'), agreementEnd: secureline.agreementEnd ?? new Date('2028-12-31'), physicalAddress: secureline.physicalAddress ?? '44 Industria Road, Germiston, 1401' } });
+  const cableguard = await ensureReseller({
+    registeredName: 'CableGuard Solutions (Pty) Ltd',
+    tradingName: 'CableGuard',
+    registrationNo: '2019/447120/07',
+    vatNo: '4870261133',
+    bbbeeLevel: 2,
+    bbbeeExpiry: new Date(Date.now() + 25 * 86_400_000),
+    physicalAddress: '9 Harbour View, Durban, 4001',
+    region: 'KwaZulu-Natal',
+    status: 'ACTIVE',
+    territory: 'KwaZulu-Natal',
+    exclusivity: true,
+    creditTermsDays: 45,
+    creditLimit: 400000,
+    volumeTargetUnits: 400,
+    annuityTargetMrr: 30000,
+    agreementStart: new Date('2025-02-15'),
+    agreementEnd: new Date(Date.now() + 70 * 86_400_000),
+    accountManager: { connect: { id: owner.id } },
+    contacts: { create: [{ name: 'Sipho Dlamini', role: 'Director', email: 'sipho@cableguard.example', phone: '+27 31 555 0142', isDirector: true }, { name: 'Megan Pillay', role: 'Operations', email: 'ops@cableguard.example' }] },
+    priceLists: { create: { name: 'CableGuard 2026', hardwareDiscountPct: 15, effectiveFrom: new Date('2026-01-01'), items: { create: [{ productId: pro.id, monthlyServiceFee: 25 }] } } },
+    documents: { create: [{ type: 'bbbee', fileKey: 'unstored/seed-bbbee', fileName: 'CableGuard B-BBEE certificate.pdf', expiresAt: new Date(Date.now() + 25 * 86_400_000) }, { type: 'tax_clearance', fileKey: 'unstored/seed-tax', fileName: 'Tax clearance 2026.pdf', expiresAt: new Date(Date.now() + 50 * 86_400_000) }] },
+  });
+  await ensureReseller({ registeredName: 'Karoo Secure Systems CC', tradingName: 'Karoo Secure', region: 'Northern Cape', status: 'PROSPECT', notes: { create: { kind: 'meeting', body: 'Intro call: 3 mining clients around Kathu interested in rental. Send standard reseller pack.' } } });
+
+  const resellerExamples: { title: string; resellerId: string; endUser: string; stage: 'SIGNED' | 'PROPOSED'; signedAt?: Date; input: ScenarioInput; productIds: string[]; saleServiceFees: boolean }[] = [
+    {
+      title: 'SecureLine — Soweto substations (rental)',
+      resellerId: secureline.id,
+      endUser: 'City Power — Soweto depots',
+      stage: 'SIGNED',
+      signedAt: new Date('2026-08-15'),
+      input: { ...rentalInput, lines: [{ description: pro.name, quantity: 200, unitCost: 1850, monthlyFee: 150 }], installationFee: 0, escalationPct: 6, funding: { type: 'OWN_CASH' } },
+      productIds: [pro.id],
+      saleServiceFees: false,
+    },
+    {
+      title: 'CableGuard — Port of Durban (sale + service)',
+      resellerId: cableguard.id,
+      endUser: 'Transnet Port Terminals',
+      stage: 'SIGNED',
+      signedAt: new Date('2026-10-01'),
+      input: { ...saleInput, lines: [{ description: pro.name, quantity: 150, unitCost: 1850, unitSalePrice: 2720, monthlyFee: 25 }], installationFee: 0, platformFeeAnnual: 0 },
+      productIds: [pro.id],
+      saleServiceFees: true,
+    },
+    {
+      title: 'SecureLine — Ekurhuleni cable runs',
+      resellerId: secureline.id,
+      endUser: 'Ekurhuleni Metro',
+      stage: 'PROPOSED',
+      input: { ...rentalInput, lines: [{ description: lite.name, quantity: 80, unitCost: 1100, monthlyFee: 129 }], installationFee: 0, funding: { type: 'OWN_CASH' } },
+      productIds: [lite.id],
+      saleServiceFees: false,
+    },
+  ];
+  const nextReference = async () => {
+    const year = new Date().getFullYear();
+    const last = await prisma.deal.findFirst({ where: { reference: { startsWith: `GM-${year}-` } }, orderBy: { reference: 'desc' }, select: { reference: true } });
+    return `GM-${year}-${String(last ? Number(last.reference.split('-')[2]) + 1 : 1).padStart(4, '0')}`;
+  };
+  for (const ex of resellerExamples) {
+    if (await prisma.deal.findFirst({ where: { title: ex.title } })) continue;
+    const { months: _m, customerPayments: _c, funderSchedule: _f, ...summary } = runScenario(ex.input);
+    await prisma.deal.create({
+      data: {
+        reference: await nextReference(),
+        title: ex.title,
+        channel: 'RESELLER',
+        resellerId: ex.resellerId,
+        endUserReference: ex.endUser,
+        ownerId: owner.id,
+        stage: ex.stage,
+        stageChangedAt: ex.signedAt ?? new Date(),
+        contractStartDate: ex.signedAt ?? null,
+        versionLockedAt: new Date(),
+        expectedCloseDate: ex.signedAt ?? new Date('2027-02-28'),
+        scenarios: {
+          create: {
+            name: ex.input.type === 'SALE' ? 'Sale' : 'Rental 36m',
+            type: ex.input.type,
+            selected: true,
+            termMonths: ex.input.termMonths,
+            installationFee: ex.input.installationFee,
+            escalationPct: ex.input.escalationPct,
+            platformFeeAnnual: ex.input.platformFeeAnnual,
+            discountRatePct: ex.input.discountRatePct,
+            fundingType: ex.input.funding.type,
+            assumptions: { billingTiming: 'ARREARS', salePaymentMonth: 0, autoName: true, saleServiceFees: ex.saleServiceFees },
+            results: summary as unknown as Prisma.InputJsonValue,
+            lines: { create: ex.input.lines.map((l, i) => ({ productId: ex.productIds[i], description: l.description, quantity: l.quantity, unitCost: l.unitCost, unitSalePrice: l.unitSalePrice ?? 0, monthlyFee: l.monthlyFee ?? 0, sortOrder: i })) },
+            additionalCosts: { create: ex.input.additionalCosts },
+          },
+        },
+        stageHistory: {
+          create: ex.signedAt
+            ? [
+                { toStage: 'PROPOSED', changedBy: 'seed', changedAt: new Date(ex.signedAt.getTime() - 30 * 86_400_000) },
+                { fromStage: 'PROPOSED', toStage: 'SIGNED', changedBy: 'seed', changedAt: ex.signedAt },
+              ]
+            : [{ toStage: ex.stage, changedBy: 'seed' }],
+        },
+      },
+    });
+  }
   console.info('Seed complete.');
 }
 

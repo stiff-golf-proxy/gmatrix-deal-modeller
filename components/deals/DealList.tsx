@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useMemo, useState } from 'react';
 import { createDeal } from '@/app/actions/deals';
+import { EndUserField, PartyPicker } from './PartyPicker';
 import type { FormState } from '@/app/actions/auth';
 import { FormError } from '@/components/auth/AuthCard';
 import { Badge } from '@/components/ui/Badge';
@@ -60,14 +61,14 @@ const PERIODS = [
 ] as const;
 const filterCls = 'min-h-11 rounded-[var(--radius-control)] bg-surface-2 px-3 text-subhead text-label';
 
-export function DealList({ deals, customers, owners, canSeeAll, preselectCustomer }: { deals: DealRow[]; customers: { id: string; name: string }[]; owners: { id: string; name: string }[]; canSeeAll: boolean; preselectCustomer?: string }) {
+export function DealList({ deals, customers, resellers, owners, canSeeAll, preselectParty }: { deals: DealRow[]; customers: { id: string; name: string }[]; resellers: { id: string; name: string }[]; owners: { id: string; name: string }[]; canSeeAll: boolean; preselectParty?: string }) {
   const [query, setQuery] = useState('');
   const [stage, setStage] = useState('open');
   const [structure, setStructure] = useState('all');
   const [owner, setOwner] = useState('all');
   const [period, setPeriod] = useState('any');
   const [sort, setSort] = useState<'updated' | 'value' | 'customer'>('updated');
-  const [creating, setCreating] = useState(!!preselectCustomer);
+  const [creating, setCreating] = useState(!!preselectParty);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     const days = PERIODS.find((p) => p[0] === period)![2];
@@ -93,7 +94,7 @@ export function DealList({ deals, customers, owners, canSeeAll, preselectCustome
 
   const sheet = (
     <Sheet open={creating} onClose={() => setCreating(false)} title="New deal" subtitle="You can add more scenarios once it’s created.">
-      {creating ? <NewDealForm customers={customers} preselect={preselectCustomer} onCancel={() => setCreating(false)} /> : null}
+      {creating ? <NewDealForm customers={customers} resellers={resellers} preselect={preselectParty} onCancel={() => setCreating(false)} /> : null}
     </Sheet>
   );
 
@@ -200,7 +201,8 @@ export function DealList({ deals, customers, owners, canSeeAll, preselectCustome
   );
 }
 
-function NewDealForm({ customers, preselect, onCancel }: { customers: { id: string; name: string }[]; preselect?: string; onCancel: () => void }) {
+function NewDealForm({ customers, resellers, preselect, onCancel }: { customers: { id: string; name: string }[]; resellers: { id: string; name: string }[]; preselect?: string; onCancel: () => void }) {
+  const [party, setParty] = useState(preselect ?? '');
   const [state, action, pending] = useActionState<FormState & { id?: string }, FormData>(createDeal, {});
   const [type, setType] = useState<'RENTAL' | 'SALE' | 'CUSTOM'>('RENTAL');
   const router = useRouter();
@@ -208,7 +210,7 @@ function NewDealForm({ customers, preselect, onCancel }: { customers: { id: stri
     if (state.ok && state.id) router.push(`/deals/${state.id}`);
   }, [state, router]);
   const e = state.fieldErrors ?? {};
-  if (customers.length === 0)
+  if (customers.length === 0 && resellers.length === 0)
     return (
       <div className="space-y-4">
         <p className="text-subhead">Add the customer first, then come back to model the deal.</p>
@@ -219,22 +221,8 @@ function NewDealForm({ customers, preselect, onCancel }: { customers: { id: stri
     );
   return (
     <form onSubmit={submitKeepingValues(action)} className="space-y-5" noValidate>
-      <div className="space-y-1.5">
-        <label htmlFor="customerId" className="block px-1 text-footnote font-medium text-label-2">
-          Customer
-        </label>
-        <select id="customerId" name="customerId" defaultValue={preselect ?? ''} aria-invalid={e.customerId ? true : undefined} className="min-h-11 w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3 text-body">
-          <option value="" disabled>
-            Choose a customer
-          </option>
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        {e.customerId ? <p role="alert" className="px-1 text-footnote text-negative">{e.customerId}</p> : null}
-      </div>
+      <PartyPicker id="party" name="party" value={party} onChange={setParty} customers={customers} resellers={resellers} error={e.party} />
+      {party.startsWith('r:') ? <EndUserField name="endUserReference" /> : null}
       <TextField label="Short title" name="title" placeholder="e.g. Depot trackers, phase 1" error={e.title} autoComplete="off" />
       <div className="space-y-1.5">
         <span className="block px-1 text-footnote font-medium text-label-2">Start with</span>

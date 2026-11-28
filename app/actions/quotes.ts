@@ -165,6 +165,7 @@ export async function confirmDocument(docId: string, input: z.input<typeof confi
           return { productId: p?.id ?? null, description: p?.name ?? l.description.slice(0, 160), quantity: Math.round(l.quantity), unitCost: p ? Number(p.unitCost) : 0, unitSalePrice: ex(l.unitPrice), monthlyFee: ex(l.monthlyFee) };
         }),
       additionalCosts: [],
+      saleServiceFees: false,
     };
     const target = STAGE_FOR_DOC[e.documentType];
     const changes: string[] = [];
@@ -178,7 +179,7 @@ export async function confirmDocument(docId: string, input: z.input<typeof confi
       const sortOrder = deal.scenarios.length;
       await prisma.$transaction(async (tx) => {
         const s = await tx.dealScenario.create({ data: { dealId, name: 'From document', type, termMonths: draftBase.termMonths, discountRatePct: draftBase.discountRatePct, sortOrder } });
-        const draft = { ...draftBase, id: s.id, name: `${autoScenarioName(draftBase)} (${e.documentType === 'PURCHASE_ORDER' ? 'PO' : 'revised'})`.slice(0, 60), autoName: false };
+        const draft = { ...draftBase, saleServiceFees: deal.channel === 'RESELLER', id: s.id, name: `${autoScenarioName(draftBase)} (${e.documentType === 'PURCHASE_ORDER' ? 'PO' : 'revised'})`.slice(0, 60), autoName: false };
         await writeScenario(dealId, draft, tx);
         await tx.dealScenario.updateMany({ where: { dealId }, data: { selected: false } });
         await tx.dealScenario.update({ where: { id: s.id }, data: { selected: true } });

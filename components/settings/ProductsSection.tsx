@@ -10,7 +10,7 @@ export async function ProductsSection() {
   return (
     <div className="space-y-8">
       <SectionHeader title="Products & Pricing" summary="Catalogue, list prices and reseller price lists." />
-      <Group footer="List prices are edited in the catalogue. Reseller price lists arrive with reseller management (step 10a).">
+      <Group footer="List prices are edited in the catalogue. Each reseller’s price list is on their profile under Resellers.">
         <Link href="/products" className="block hover:bg-surface-2">
           <Row label="Product catalogue" value={`${active} active${inactive ? ` · ${inactive} inactive` : ''} ›`} />
         </Link>

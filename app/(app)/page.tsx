@@ -52,6 +52,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           target={cov.target ? cov.target.slice(0, 7) : null}
           opening={cov.opening ? { monthly: Number(cov.opening.monthlyContribution), status: cov.opening.status, basis: cov.opening.basisNote } : null}
           canEdit={can(user.role, 'overheads.edit')}
+          byChannel={cov.byChannel}
         />
       </div>
     </>

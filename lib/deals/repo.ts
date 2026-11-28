@@ -25,7 +25,7 @@ const n = (v: Prisma.Decimal | number | null | undefined) => (v === null || v ==
 type ScenarioRow = DealScenario & { lines: DealLine[]; additionalCosts: AdditionalCost[] };
 
 export function scenarioToDraft(s: ScenarioRow): ScenarioDraft {
-  const a = (s.assumptions ?? {}) as { billingTiming?: 'ADVANCE' | 'ARREARS'; salePaymentMonth?: number; autoName?: boolean };
+  const a = (s.assumptions ?? {}) as { billingTiming?: 'ADVANCE' | 'ARREARS'; salePaymentMonth?: number; autoName?: boolean; saleServiceFees?: boolean };
   return {
     id: s.id,
     name: s.name,
@@ -45,6 +45,7 @@ export function scenarioToDraft(s: ScenarioRow): ScenarioDraft {
       .sort((x, y) => x.sortOrder - y.sortOrder)
       .map((l) => ({ id: l.id, productId: l.productId, description: l.description, quantity: l.quantity, unitCost: n(l.unitCost), unitSalePrice: n(l.unitSalePrice), monthlyFee: n(l.monthlyFee) })),
     additionalCosts: s.additionalCosts.map((c) => ({ id: c.id, label: c.label, amount: n(c.amount), frequency: c.frequency, basis: c.basis, classification: c.classification })),
+    saleServiceFees: a.saleServiceFees ?? false,
   };
 }
 
@@ -77,7 +78,7 @@ export async function writeScenario(dealId: string, d: ScenarioDraft, tx: Prisma
       fundingType: d.fundingType,
       funding: d.funder,
       custom: d.custom,
-      assumptions: { billingTiming: d.billingTiming, salePaymentMonth: d.salePaymentMonth, autoName: d.autoName },
+      assumptions: { billingTiming: d.billingTiming, salePaymentMonth: d.salePaymentMonth, autoName: d.autoName, saleServiceFees: d.saleServiceFees },
       results: results ?? undefined,
       lines: { create: d.lines.map((l, i) => ({ productId: l.productId, description: l.description, quantity: l.quantity, unitCost: l.unitCost, unitSalePrice: l.unitSalePrice, monthlyFee: l.monthlyFee, sortOrder: i })) },
       additionalCosts: { create: d.additionalCosts.map(({ label, amount, frequency, basis, classification }) => ({ label, amount, frequency, basis, classification })) },

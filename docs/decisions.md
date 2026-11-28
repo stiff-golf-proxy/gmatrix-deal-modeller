@@ -10,10 +10,20 @@ This is a record of decisions made with the product owner. When a decision affec
 | 2026-11-28 | **Landing page:** Sales lands on the Pipeline. Admin and Management land on Overview (Overhead Coverage). A deep link is still honoured after login. | `app/(app)/start/page.tsx` |
 | 2026-11-28 | **Deal Builder:** two panes (inputs and live results) on desktop and iPad landscape. On iPad portrait and phones, results sit in a bottom bar that expands into a sheet. | build step 4 |
 | 2026-11-28 | **Proposal ROI:** the customer-ROI section appears only when the customer's theft-cost figures have been entered. Otherwise it is omitted. | build step 7 |
+| 2026-11-28 | **Reseller sale deals** bill a per-product monthly service fee, billed monthly as annuity (not the yearly platform fee). | `lib/deals/scenario.ts`, engine-assumptions #19 |
+| 2026-11-28 | **Reseller discount %** applies to hardware only. Monthly fees come from the reseller's rate, else list. | `lib/resellers/pricing.ts`, #20 |
+| 2026-11-28 | **League table basis** is bookings (deals signed in the period, full contract value), matching Portfolio. | `lib/resellers/performance.ts`, R1 |
+
+## Resellers (build step 10a)
+
+- **Access:** Admin and Management see every reseller. Sales see only the resellers they are account manager for, and can only put deals through those. A salesperson who adds a reseller becomes its account manager; only Admin or Management reassign.
+- **On a reseller deal** the reseller is the customer: the party picker on New deal and New opportunity lists customers and resellers together. The end user is optional and plays no part in pricing or the contract.
+- **Reseller agreement:** generated in DraftSmith from the profile (corporate details, director as signatory, territory, credit terms, price list). Required fields must be filled first. When it is signed, the reseller is recorded as having a reseller agreement (so its deals get order schedules, not a duplicate) and a Prospect becomes Active. The renewal prompt appears 90 days before the agreement end date.
+- **Document reminders** show on the register and profile at 60 and 30 days before expiry. Emailed reminders need a scheduled job, which comes with production hardening (step 12).
 
 ## Open
 
-- Finance to confirm the calculation rules in `engine-assumptions.md`, especially #1, #6, #8 and #14.
+- Finance to confirm the calculation rules in `engine-assumptions.md`, especially #1, #6, #8, #14 and the custom-deal part of #20.
 
 ## Versioning (build step 6)
 

@@ -26,6 +26,18 @@ Finance should confirm or correct each item before deals are modelled for real.
 | 16 | **TCV** | Equals total revenue over the term, excluding VAT. | `scenario.ts` |
 | 17 | **Overhead-coverage contribution** | Recurring fees, less monthly direct costs, less funder repayments (rentals only). Annual platform fees are spread over the months they cover. | `annuityContribution` |
 | 18 | **Customer ROI** | Savings start in month 1. The customer's payback is the first month their cumulative saving covers their cumulative payments, including any upfront amount. | `customer.ts` |
+| 19 | **Reseller sale: monthly service fee** *(decided 2026-11-28)* | On a reseller deal a sale bills each line's monthly service fee every month (escalating like any monthly fee), counted as Annuity. The yearly platform fee starts at zero on reseller deals so the reseller isn't charged twice; a direct sale is unchanged. | `scenario.ts` (`saleServiceFees`) |
+| 20 | **Reseller price pre-fill** *(decided 2026-11-28)* | Hardware: the reseller's item price, else list less the price list's hardware discount %, else list. Rental fee: the reseller's rental rate, else the list monthly fee — the discount never applies to monthly fees. Sale and custom service fee: the reseller's service fee, else the list platform fee ÷ 12. *Using the service fee on custom (instalment) reseller deals is our assumption — finance to confirm.* Pre-fills only: deals keep the prices they were modelled with. | `lib/resellers/pricing.ts` |
+
+## Reseller performance (league table)
+
+| # | Topic | What the app does | Where |
+|---|---|---|---|
+| R1 | **Basis** *(decided 2026-11-28)* | Bookings: deals signed in the period, at full contract value (hardware + annuity over the term), split into Hardware and Annuity. Same basis as the Portfolio dashboard. | `lib/resellers/performance.ts` |
+| R2 | **Win rate** | Of the deals that reached Proposed (or later) and were won or lost in the period, the share that signed. | same |
+| R3 | **Targets** | Volume: units on deals signed in the last 12 months against the annual unit target. Annuity: monthly recurring revenue in force today (signed, started, within term, not lapsed) against the MRR target. | same |
+| R4 | **Flags** | Below target (either target under 100%); annuity share falling (more than 5 points below the previous equal-length period); no activity on any deal for 90 days (active resellers only). | same |
+| R5 | **Units** | "Sold" counts units on sale and custom deals; "on annuity" counts units on rental deals. | same |
 
 ## Placeholders that are not engine logic
 

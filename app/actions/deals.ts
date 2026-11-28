@@ -8,6 +8,8 @@ import { audit } from '@/lib/audit';
 import { prisma } from '@/lib/db';
 import { canEditDeal, ensureDraftVersion, ISSUED_STAGES, loadDeal, nextReference, scenarioToDraft, writeScenario } from '@/lib/deals/repo';
 import { autoScenarioName, fillMissingPrices, lineFromProduct, newScenarioDraft, scenarioDraftSchema, type ScenarioDraft, type ScenarioType } from '@/lib/deals/scenario';
+import { channelScenarioDefaults, loadCatalogue } from '@/lib/deals/catalogue';
+import { parseParty, resellerName, resellerScope } from '@/lib/resellers/access';
 import { requirePermission, requireUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
 import type { FormState } from './auth';
@@ -38,37 +40,50 @@ const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: 
 
 const createSchema = z.object({
   title: z.string().trim().min(2, 'Give the deal a short title.').max(120),
-  customerId: z.string({ error: 'Choose a customer.' }).min(1, 'Choose a customer.'),
+  party: z.string({ error: 'Choose a customer or reseller.' }).min(3, 'Choose a customer or reseller.'),
+  endUserReference: z.string().trim().max(160).optional(),
   type: z.enum(['RENTAL', 'SALE', 'CUSTOM']),
 });
+
+/** Resolve the party picker to a customer (direct) or a reseller the user may sell through (brief §9.3). */
+async function resolveParty(user: { id: string; role: 'ADMIN' | 'MANAGEMENT' | 'SALES' }, v: string) {
+  const p = parseParty(v);
+  if (!p) return null;
+  if (p.customerId) {
+    const c = await prisma.customer.findUnique({ where: { id: p.customerId } });
+    return c ? { ...p, name: c.companyName } : null;
+  }
+  const r = await prisma.reseller.findFirst({ where: { id: p.resellerId!, ...resellerScope(user), status: { not: 'TERMINATED' } } });
+  return r ? { ...p, name: resellerName(r) } : null;
+}
 
 export async function createDeal(_prev: FormState & { id?: string }, form: FormData): Promise<FormState & { id?: string }> {
   const user = await requirePermission('deals.create');
   const parsed = createSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fieldErrors: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])) };
-  const { title, customerId, type } = parsed.data;
-  const customer = await prisma.customer.findUnique({ where: { id: customerId } });
-  if (!customer) return { fieldErrors: { customerId: 'Choose a customer.' } };
+  const { title, party, type } = parsed.data;
+  const who = await resolveParty(user, party);
+  if (!who) return { fieldErrors: { party: 'Choose a customer or reseller.' } };
+  const endUserReference = who.channel === 'RESELLER' ? parsed.data.endUserReference || null : null;
   const a = await getSetting('assumptions');
 
   // A sensible starting point: the main tracker at 1 unit, so results appear immediately.
   const first = await prisma.product.findFirst({ where: { active: true }, orderBy: [{ dealLines: { _count: 'desc' } }, { name: 'asc' }] });
-  const draft = newScenarioDraft('pending', type, a, {
-    lines: first ? [lineFromProduct({ ...first, unitCost: Number(first.unitCost), defaultSalePrice: Number(first.defaultSalePrice), defaultMonthlyFee: Number(first.defaultMonthlyFee), defaultPlatformFee: Number(first.defaultPlatformFee) }, 1)] : [],
-  });
+  const { catalogue } = first ? await loadCatalogue({ resellerId: who.resellerId, productIds: [first.id] }) : { catalogue: [] };
+  const draft = newScenarioDraft('pending', type, a, { ...channelScenarioDefaults(who.channel), lines: catalogue[0] ? [lineFromProduct(catalogue[0], 1, type)] : [] });
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const deal = await prisma.$transaction(async (tx) => {
         const reference = await nextReference(tx);
         const d = await tx.deal.create({
-          data: { reference, title, customerId, ownerId: user.id, stage: 'MODELLING', stageHistory: { create: { toStage: 'MODELLING', changedBy: user.id } } },
+          data: { reference, title, customerId: who.customerId, resellerId: who.resellerId, channel: who.channel, endUserReference, ownerId: user.id, stage: 'MODELLING', stageHistory: { create: { toStage: 'MODELLING', changedBy: user.id } } },
         });
         const s = await tx.dealScenario.create({ data: { dealId: d.id, name: draft.name, type, termMonths: draft.termMonths, discountRatePct: draft.discountRatePct, selected: true, sortOrder: 0 } });
         await writeScenario(d.id, { ...draft, id: s.id }, tx);
         return d;
       });
-      await audit({ actorId: user.id, actorLabel: user.email, action: 'deal.created', entityType: 'Deal', entityId: deal.id, summary: `Created ${deal.reference} — ${title} for ${customer.companyName}` });
+      await audit({ actorId: user.id, actorLabel: user.email, action: 'deal.created', entityType: 'Deal', entityId: deal.id, summary: `Created ${deal.reference} — ${title} for ${who.name}${who.channel === 'RESELLER' ? ' (reseller)' : ''}` });
       revalidatePath('/deals');
       return { ok: true, id: deal.id };
     } catch (e) {
@@ -115,11 +130,10 @@ export async function addScenario(dealId: string, opts: { type: ScenarioType; fr
     const from = source ? scenarioToDraft(source) : undefined;
     const a = await getSetting('assumptions');
     const tempId = randomUUID();
-    let draft = opts.duplicate && from ? { ...from, id: tempId, lines: from.lines.map(({ id: _i, ...l }) => l), additionalCosts: from.additionalCosts.map(({ id: _i, ...c }) => c) } : newScenarioDraft(tempId, opts.type, a, from ? { lines: from.lines, additionalCosts: from.additionalCosts, installationFee: from.installationFee, termMonths: from.termMonths } : undefined);
+    let draft = opts.duplicate && from ? { ...from, id: tempId, lines: from.lines.map(({ id: _i, ...l }) => l), additionalCosts: from.additionalCosts.map(({ id: _i, ...c }) => c) } : newScenarioDraft(tempId, opts.type, a, { ...channelScenarioDefaults(deal.channel), ...(from ? { lines: from.lines, additionalCosts: from.additionalCosts, installationFee: from.installationFee, termMonths: from.termMonths } : {}) });
     if (opts.duplicate) draft = { ...draft, autoName: false, name: `${draft.name} (copy)`.slice(0, 60) };
     else {
-      const products = await prisma.product.findMany({ where: { id: { in: draft.lines.map((l) => l.productId).filter((x): x is string => !!x) } } });
-      const catalogue = products.map((p) => ({ id: p.id, name: p.name, sku: p.sku, unitCost: Number(p.unitCost), defaultSalePrice: Number(p.defaultSalePrice), defaultMonthlyFee: Number(p.defaultMonthlyFee), defaultPlatformFee: Number(p.defaultPlatformFee) }));
+      const { catalogue } = await loadCatalogue({ resellerId: deal.channel === 'RESELLER' ? deal.resellerId : null, productIds: draft.lines.map((l) => l.productId).filter((x): x is string => !!x) });
       draft = { ...draft, lines: fillMissingPrices(draft.lines, draft.type, catalogue) };
     }
 
@@ -321,9 +335,10 @@ export async function modelFromEstimate(dealId: string): Promise<ActionResult<{ 
     if (!p) throw new Error('Add a product to the catalogue first.');
     const a = await getSetting('assumptions');
     const units = deal.estUnits ?? 1;
-    const fee = deal.estMrr && units ? Number(deal.estMrr) / units : Number(p.defaultMonthlyFee);
-    const line = { ...lineFromProduct({ ...p, unitCost: Number(p.unitCost), defaultSalePrice: Number(p.defaultSalePrice), defaultMonthlyFee: Number(p.defaultMonthlyFee), defaultPlatformFee: Number(p.defaultPlatformFee) }, units), monthlyFee: fee };
-    const draft = newScenarioDraft('pending', 'RENTAL', a, { lines: [line] });
+    const { catalogue } = await loadCatalogue({ resellerId: deal.channel === 'RESELLER' ? deal.resellerId : null, productIds: [p.id] });
+    const fee = deal.estMrr && units ? Number(deal.estMrr) / units : catalogue[0]!.defaultMonthlyFee;
+    const line = { ...lineFromProduct(catalogue[0]!, units, 'RENTAL'), monthlyFee: fee };
+    const draft = newScenarioDraft('pending', 'RENTAL', a, { ...channelScenarioDefaults(deal.channel), lines: [line] });
     const s = await prisma.$transaction(async (tx) => {
       const row = await tx.dealScenario.create({ data: { dealId, name: draft.name, type: 'RENTAL', termMonths: draft.termMonths, discountRatePct: draft.discountRatePct, selected: true, sortOrder: 0 } });
       await writeScenario(dealId, { ...draft, id: row.id }, tx);

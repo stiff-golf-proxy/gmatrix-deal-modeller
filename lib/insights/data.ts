@@ -98,7 +98,7 @@ export async function loadCoverage(today = new Date()) {
     target: coverageSetting.targetDate ? coverageSetting.targetDate.slice(0, 7) : null,
   });
   // Each signed deal's share of the book today (for reseller contribution, step 10a).
-  const byChannel = new Map<string, { label: string; amount: number }>();
+  const byChannel = new Map<string, { key: string; label: string; amount: number }>();
   for (const i of signed) {
     const s = signedStreams.find((x) => x.id === i.deal.id)!;
     const idx = (() => {
@@ -107,8 +107,8 @@ export async function loadCoverage(today = new Date()) {
       return yb * 12 + mb - (ya * 12 + ma);
     })();
     const amount = s.endedFrom && todayKey >= s.endedFrom ? 0 : (s.contribution[idx] ?? 0);
-    const prev = byChannel.get(i.channelKey) ?? { label: i.channelLabel, amount: 0 };
-    byChannel.set(i.channelKey, { label: prev.label, amount: prev.amount + amount });
+    const prev = byChannel.get(i.channelKey) ?? { key: i.channelKey, label: i.channelLabel, amount: 0 };
+    byChannel.set(i.channelKey, { key: i.channelKey, label: prev.label, amount: prev.amount + amount });
   }
   return { result, opening, overheadRows, target: coverageSetting.targetDate, signedCount: signed.filter((s) => s.deal.stage === 'SIGNED').length, byChannel: [...byChannel.values()] };
 }

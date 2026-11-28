@@ -17,6 +17,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
 import { formatPercent, formatRand, formatRandCompact } from '@/lib/format';
 import type { PipelineData, PipelineRow } from '@/lib/insights/pipeline';
+import { EndUserField, PartyPicker } from '@/components/deals/PartyPicker';
 import { ForecastChart } from './ForecastChart';
 
 const BOARD_STAGES = ['LEAD', 'QUALIFIED', 'MODELLING', 'PROPOSED', 'NEGOTIATION', 'AWAITING_APPROVAL', 'APPROVED', 'SENT_TO_DRAFTSMITH'] as const;
@@ -33,7 +34,7 @@ const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateStri
 const dateLabel = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }) : '—');
 const selCls = 'min-h-11 rounded-[var(--radius-control)] bg-surface-2 px-3 text-subhead text-label';
 
-export function PipelineView({ data, customers }: { data: PipelineData; customers: { id: string; name: string }[] }) {
+export function PipelineView({ data, customers, resellers }: { data: PipelineData; customers: { id: string; name: string }[]; resellers: { id: string; name: string }[] }) {
   const [view, setView] = useState<'board' | 'list' | 'forecast'>('board');
   const [rows, setRows] = useState(data.rows);
   const [notice, setNotice] = useState<string | null>(null);
@@ -109,7 +110,7 @@ export function PipelineView({ data, customers }: { data: PipelineData; customer
         }}
       />
       <Sheet open={adding} onClose={() => setAdding(false)} title="New opportunity" subtitle="A few estimates are enough. Model it properly later.">
-        {adding ? <QuickAdd customers={customers} onDone={(id) => router.push(`/deals/${id}`)} /> : null}
+        {adding ? <QuickAdd customers={customers} resellers={resellers} onDone={(id) => router.push(`/deals/${id}`)} /> : null}
       </Sheet>
     </div>
   );
@@ -504,8 +505,9 @@ function LostSheet({ row, onClose, onDone }: { row: PipelineRow | null; onClose:
   );
 }
 
-function QuickAdd({ customers, onDone }: { customers: { id: string; name: string }[]; onDone: (id: string) => void }) {
-  const [customerId, setCustomerId] = useState<string>(customers[0]?.id ?? '');
+function QuickAdd({ customers, resellers, onDone }: { customers: { id: string; name: string }[]; resellers: { id: string; name: string }[]; onDone: (id: string) => void }) {
+  const [party, setParty] = useState<string>(customers[0] ? `c:${customers[0].id}` : '');
+  const [endUser, setEndUser] = useState('');
   const [newName, setNewName] = useState('');
   const [units, setUnits] = useState(0);
   const [hw, setHw] = useState(0);
@@ -516,19 +518,10 @@ function QuickAdd({ customers, onDone }: { customers: { id: string; name: string
   const [pending, start] = useTransition();
   return (
     <div className="space-y-5">
-      <div>
-        <label htmlFor="qa-customer" className="mb-1 block px-1 text-footnote font-medium text-label-2">
-          Customer
-        </label>
-        <select id="qa-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="min-h-11 w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3 text-body">
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-          <option value="">A new customer…</option>
-        </select>
-        {!customerId ? <input aria-label="New customer name" placeholder="Company name" value={newName} onChange={(e) => setNewName(e.target.value)} className="mt-2 min-h-11 w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3 text-body" /> : null}
+      <div className="space-y-2">
+        <PartyPicker id="qa-party" value={party} onChange={setParty} customers={customers} resellers={resellers} allowNew />
+        {!party ? <input aria-label="New customer name" placeholder="Company name" value={newName} onChange={(e) => setNewName(e.target.value)} className="min-h-11 w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3 text-body" /> : null}
+        {party.startsWith('r:') ? <EndUserField value={endUser} onChange={setEndUser} /> : null}
       </div>
       <div className="grid grid-cols-3 gap-3">
         <NumberField label="Units" integer value={units} onChange={setUnits} />
@@ -561,7 +554,7 @@ function QuickAdd({ customers, onDone }: { customers: { id: string; name: string
         loading={pending}
         onClick={() =>
           start(async () => {
-            const r = await quickAddOpportunity({ customerId: customerId || null, newCustomerName: newName, title: '', estUnits: units, estHardwareValue: hw, estMrr: mrr, expectedCloseDate: close, stage });
+            const r = await quickAddOpportunity({ party: party || null, endUserReference: endUser, newCustomerName: newName, title: '', estUnits: units, estHardwareValue: hw, estMrr: mrr, expectedCloseDate: close, stage });
             if (!r.ok) return setError(r.error);
             onDone(r.data.id);
           })

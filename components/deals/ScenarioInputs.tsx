@@ -30,10 +30,11 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable }: { draf
   const removeLine = (i: number) => update((s) => ({ lines: s.lines.filter((_, j) => j !== i) }));
   const addLine = (productId: string) => {
     const p = catalogue.find((x) => x.id === productId);
-    if (p) update((s) => ({ lines: [...s.lines, lineFromProduct(p, 1)] }));
+    if (p) update((s) => ({ lines: [...s.lines, lineFromProduct(p, 1, s.type)] }));
   };
   const setCost = (i: number, patch: Partial<AdditionalCostDraft>) => update((s) => ({ additionalCosts: s.additionalCosts.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
   const units = d.lines.reduce((s, l) => s + l.quantity, 0);
+  const svc = d.saleServiceFees; // reseller sale: monthly service fee per line
   const isCustomTerm = !(TERMS as readonly number[]).includes(d.termMonths);
   const monthlyCosts = d.additionalCosts.filter((c) => c.frequency === 'MONTHLY').reduce((s, c) => s + (c.basis === 'PER_UNIT' ? c.amount * units : c.amount), 0);
 
@@ -53,7 +54,7 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable }: { draf
         className="w-full sm:w-auto"
       />
 
-      <Section title="Products" footer={d.type === 'SALE' ? 'Price is per unit, once off.' : d.type === 'RENTAL' ? 'Monthly fee is per unit and includes the platform, support and device replacement.' : 'Price is paid on the schedule below; the monthly fee is the ongoing service.'}>
+      <Section title="Products" footer={d.type === 'SALE' ? (svc ? 'Price is per unit, once off. The reseller also pays the service fee per unit every month.' : 'Price is per unit, once off.') : d.type === 'RENTAL' ? 'Monthly fee is per unit and includes the platform, support and device replacement.' : 'Price is paid on the schedule below; the monthly fee is the ongoing service.'}>
         {d.lines.map((l, i) => {
           const cat = catalogue.find((p) => p.id === l.productId);
           const costChanged = cat && Math.abs(cat.unitCost - l.unitCost) > 0.004;
@@ -64,7 +65,7 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable }: { draf
                   <div className="truncate text-body font-medium">{l.description}</div>
                   <div className="text-footnote text-label-2">
                     {cat?.sku ?? 'Custom line'} · {formatRand(l.quantity * (d.type === 'SALE' ? l.unitSalePrice : l.monthlyFee))}
-                    {d.type === 'SALE' ? '' : ' / month'}
+                    {d.type === 'SALE' ? (svc && l.monthlyFee ? ` + ${formatRand(l.quantity * l.monthlyFee)} / month` : '') : ' / month'}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -74,7 +75,7 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable }: { draf
                   </button>
                 </div>
               </div>
-              <div className={cn('grid gap-3', d.type === 'CUSTOM' ? 'grid-cols-3' : 'grid-cols-2')}>
+              <div className={cn('grid gap-3', d.type === 'CUSTOM' || (d.type === 'SALE' && svc) ? 'grid-cols-3' : 'grid-cols-2')}>
                 <NumberField
                   label="Unit cost"
                   prefix="R"
@@ -83,7 +84,7 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable }: { draf
                   hint={costChanged ? `Catalogue ${formatRand(cat.unitCost)}` : undefined}
                 />
                 {d.type !== 'RENTAL' ? <NumberField label={d.type === 'SALE' ? 'Sale price' : 'Hardware price'} prefix="R" value={l.unitSalePrice} onChange={(unitSalePrice) => setLine(i, { unitSalePrice })} /> : null}
-                {d.type !== 'SALE' ? <NumberField label="Monthly fee" prefix="R" value={l.monthlyFee} onChange={(monthlyFee) => setLine(i, { monthlyFee })} /> : null}
+                {d.type !== 'SALE' || svc ? <NumberField label={d.type === 'RENTAL' ? 'Monthly fee' : 'Service fee / month'} prefix="R" value={l.monthlyFee} onChange={(monthlyFee) => setLine(i, { monthlyFee })} /> : null}
               </div>
             </div>
           );

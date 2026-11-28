@@ -62,6 +62,8 @@ export const scenarioDraftSchema = z.object({
   custom: customSchema,
   lines: z.array(lineSchema).max(50),
   additionalCosts: z.array(additionalCostSchema).max(50),
+  /** Reseller deals: a sale bills each line's monthly service fee every month (decision 2026-11-28). */
+  saleServiceFees: z.boolean().default(false),
 });
 
 export type LineDraft = z.infer<typeof lineSchema>;
@@ -90,9 +92,10 @@ export function toEngineInput(d: ScenarioDraft): ScenarioInput {
       quantity: l.quantity,
       unitCost: l.unitCost,
       unitSalePrice: d.type === 'RENTAL' ? 0 : l.unitSalePrice,
-      // A sale earns its recurring income from the platform fee only; the line's monthly fee is
+      // A direct sale earns its recurring income from the platform fee only; the line's monthly fee is
       // hidden in the Sale view, so it must not count (it is kept so switching back restores it).
-      monthlyFee: d.type === 'SALE' ? 0 : l.monthlyFee,
+      // A reseller sale bills the line's monthly service fee instead.
+      monthlyFee: d.type === 'SALE' && !d.saleServiceFees ? 0 : l.monthlyFee,
     })),
     installationFee: d.installationFee,
     escalationPct: d.escalationPct,
@@ -114,11 +117,18 @@ export interface CatalogueProduct {
   defaultSalePrice: number;
   defaultMonthlyFee: number;
   defaultPlatformFee: number;
+  /** Reseller deals only: monthly service fee per unit on a sale or custom deal. */
+  defaultServiceFee?: number;
 }
 
 /** A new line from the catalogue: cost is snapshotted, prices pre-filled from list (or reseller) price. */
-export function lineFromProduct(p: CatalogueProduct, quantity = 1): LineDraft {
-  return { productId: p.id, description: p.name, quantity, unitCost: p.unitCost, unitSalePrice: p.defaultSalePrice, monthlyFee: p.defaultMonthlyFee };
+export function lineFromProduct(p: CatalogueProduct, quantity = 1, type?: ScenarioType): LineDraft {
+  return { productId: p.id, description: p.name, quantity, unitCost: p.unitCost, unitSalePrice: p.defaultSalePrice, monthlyFee: monthlyDefault(p, type) };
+}
+
+/** The monthly fee a line starts with: on reseller deals a sale or custom deal uses the service fee. */
+function monthlyDefault(p: CatalogueProduct, type?: ScenarioType): number {
+  return p.defaultServiceFee !== undefined && type && type !== 'RENTAL' ? p.defaultServiceFee : p.defaultMonthlyFee;
 }
 
 /** A fresh scenario of the given type, carrying lines over from another scenario when provided. */
@@ -145,6 +155,7 @@ export function newScenarioDraft(
     custom: DEFAULT_CUSTOM,
     lines: [],
     additionalCosts: [],
+    saleServiceFees: false,
     ...from,
   };
   const draft = { ...base, id, type, lines: (from?.lines ?? []).map(({ id: _id, ...l }) => l), additionalCosts: (from?.additionalCosts ?? []).map(({ id: _id, ...c }) => c) };
@@ -160,6 +171,17 @@ export function fillMissingPrices(lines: LineDraft[], type: ScenarioType, catalo
   return lines.map((l) => {
     const p = catalogue.find((c) => c.id === l.productId);
     if (!p) return l;
+    if (p.defaultServiceFee !== undefined) {
+      // Reseller deal: rental rate on rentals, service fee on sales and custom. Swap a fee that was
+      // pre-filled for the other structure; keep one the user typed.
+      const want = monthlyDefault(p, type);
+      const other = type === 'RENTAL' ? p.defaultServiceFee : p.defaultMonthlyFee;
+      return {
+        ...l,
+        unitSalePrice: type !== 'RENTAL' && l.unitSalePrice === 0 ? p.defaultSalePrice : l.unitSalePrice,
+        monthlyFee: l.monthlyFee === 0 || l.monthlyFee === other ? want : l.monthlyFee,
+      };
+    }
     return {
       ...l,
       unitSalePrice: type !== 'RENTAL' && l.unitSalePrice === 0 ? p.defaultSalePrice : l.unitSalePrice,

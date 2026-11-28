@@ -8,6 +8,7 @@ import { requireUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
 import { STAGE_LABEL, stageTone } from '@/lib/stages';
 import { OPEN_STAGES } from '@/lib/insights/data';
+import { loadCatalogue } from '@/lib/deals/catalogue';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,8 +23,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
   if (!deal || !canViewDeal(user, deal)) notFound();
 
   const currentId = deal.isCurrentVersion ? deal.id : (deal.rootDealId ?? deal.id);
-  const [products, rules, versionRows, current, customers, latestApproval, assumptions] = await Promise.all([
-    prisma.product.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
+  const [rules, versionRows, current, customers, latestApproval, assumptions] = await Promise.all([
     getSetting('approvalRules'),
     listVersions(currentId),
     prisma.deal.findUnique({ where: { id: currentId }, select: { version: true } }),
@@ -36,7 +36,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
     const s = v.scenarios.find((x) => x.selected) ?? v.scenarios[0];
     return { id: v.id, version: v.version, stageLabel: STAGE_LABEL[v.stage], issuedAt: v.versionLockedAt?.toISOString() ?? null, changedAt: v.createdAt.toISOString(), scenarioName: s?.name ?? '—', mrr: selectedMrr(v.scenarios), tcv: ((s?.results as { tcv?: number } | null)?.tcv ?? 0) as number };
   });
-  const catalogue = products.map((p) => ({ id: p.id, name: p.name, sku: p.sku, unitCost: Number(p.unitCost), defaultSalePrice: Number(p.defaultSalePrice), defaultMonthlyFee: Number(p.defaultMonthlyFee), defaultPlatformFee: Number(p.defaultPlatformFee) }));
+  const { catalogue, priceList } = await loadCatalogue({ resellerId: deal.channel === 'RESELLER' ? deal.resellerId : null, activeOnly: true });
   const scenarios = deal.scenarios.map(scenarioToDraft);
   const selected = deal.scenarios.find((s) => s.selected) ?? deal.scenarios[0];
   const editable = canEditDeal(user, deal);
@@ -69,7 +69,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
         canWithdraw: deal.ownerId === user.id || can(user.role, 'deals.viewAll'),
       }}
       customers={customers.map((c) => ({ id: c.id, name: c.companyName }))}
-      deal={{ id: deal.id, stage: deal.stage, version: deal.version, versionLockedAt: deal.versionLockedAt?.toISOString() ?? null, isCurrent: deal.isCurrentVersion, currentId, currentVersion: current?.version ?? deal.version, customerId: deal.customerId, reference: deal.reference, title: deal.title, customerName: deal.customer?.companyName ?? deal.reseller?.registeredName ?? 'No customer', stageLabel: STAGE_LABEL[deal.stage], stageTone: stageTone(deal.stage), ownerName: deal.owner.name, pipeline: OPEN_STAGES.includes(deal.stage) && deal.isCurrentVersion ? { expectedCloseDate: deal.expectedCloseDate?.toISOString() ?? null, probabilityPct: deal.probabilityPct, stageDefaultPct: assumptions.stageProbabilities[deal.stage as keyof typeof assumptions.stageProbabilities] ?? 0, nextAction: deal.nextAction, nextActionDue: deal.nextActionDue?.toISOString() ?? null } : null, pipelineEditable: deal.ownerId === user.id || user.role !== 'SALES' }}
+      deal={{ id: deal.id, stage: deal.stage, version: deal.version, versionLockedAt: deal.versionLockedAt?.toISOString() ?? null, isCurrent: deal.isCurrentVersion, currentId, currentVersion: current?.version ?? deal.version, customerId: deal.customerId, reference: deal.reference, title: deal.title, customerName: deal.customer?.companyName ?? (deal.reseller ? (deal.reseller.tradingName ?? deal.reseller.registeredName) : 'No customer'), channel: deal.reseller ? { resellerId: deal.reseller.id, endUser: deal.endUserReference, priceList: priceList?.name ?? null } : null, stageLabel: STAGE_LABEL[deal.stage], stageTone: stageTone(deal.stage), ownerName: deal.owner.name, pipeline: OPEN_STAGES.includes(deal.stage) && deal.isCurrentVersion ? { expectedCloseDate: deal.expectedCloseDate?.toISOString() ?? null, probabilityPct: deal.probabilityPct, stageDefaultPct: assumptions.stageProbabilities[deal.stage as keyof typeof assumptions.stageProbabilities] ?? 0, nextAction: deal.nextAction, nextActionDue: deal.nextActionDue?.toISOString() ?? null } : null, pipelineEditable: deal.ownerId === user.id || user.role !== 'SALES' }}
       scenarios={scenarios}
       selectedId={selected?.id ?? ''}
       catalogue={catalogue}

@@ -42,6 +42,7 @@ export function SegmentedControl<T extends string>({
             ref={(el) => {
               refs.current[i] = el;
             }}
+            type="button"
             role="radio"
             aria-checked={active}
             tabIndex={active ? 0 : -1}

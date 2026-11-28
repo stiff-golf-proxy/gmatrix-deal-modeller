@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 /**
@@ -10,11 +10,14 @@ import { createPortal } from 'react-dom';
  * happens in sheets, not full-page navigations (brief §12.3). Esc and the backdrop close it;
  * focus moves into the sheet and returns to the opener afterwards.
  */
+const noopSubscribe = () => () => {};
+
 export function Sheet({ open, onClose, title, subtitle, children, footer }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const reduce = useReducedMotion();
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   useEffect(() => {
     if (!open) return;
@@ -47,7 +50,8 @@ export function Sheet({ open, onClose, title, subtitle, children, footer }: { op
     };
   }, [open, onClose]);
 
-  if (typeof document === 'undefined') return null;
+  // Portals need the document; render nothing on the server and during hydration, then mount.
+  if (!mounted) return null;
   const spring = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 40 };
   // Slide from the right on tablet/desktop, from the bottom on phones.
   const wide = window.matchMedia('(min-width: 640px)').matches;

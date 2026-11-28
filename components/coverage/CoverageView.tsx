@@ -9,7 +9,7 @@ import { Gauge } from './Gauge';
 
 const label = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-ZA', { month: 'short', year: '2-digit', timeZone: 'UTC' });
 
-export function CoverageView({ c, today, opening, target, canEdit }: { c: CoverageResult; today: string; opening: { monthly: number; status: 'ESTIMATE' | 'CONFIRMED'; basis: string | null } | null; target: string | null; canEdit: boolean }) {
+export function CoverageView({ c, today, opening, target, canEdit, byChannel = [] }: { c: CoverageResult; today: string; opening: { monthly: number; status: 'ESTIMATE' | 'CONFIRMED'; basis: string | null } | null; target: string | null; canEdit: boolean; byChannel?: { key: string; label: string; amount: number }[] }) {
   const cur = c.current;
   if (cur.overheads <= 0) {
     return (
@@ -100,7 +100,34 @@ export function CoverageView({ c, today, opening, target, canEdit }: { c: Covera
           </div>
         </details>
       </section>
+      <BookSources byChannel={byChannel} opening={opening?.monthly ?? 0} />
     </div>
+  );
+}
+
+/** Where today's annuity contribution comes from: Direct, each reseller and the opening book (brief §9.4). */
+function BookSources({ byChannel, opening }: { byChannel: { key: string; label: string; amount: number }[]; opening: number }) {
+  const rows = [...byChannel.filter((b) => b.amount > 0).sort((a, b) => (a.key === 'direct' ? -1 : b.key === 'direct' ? 1 : b.amount - a.amount)), ...(opening > 0 ? [{ key: 'opening', label: 'Opening book (before this system)', amount: opening }] : [])];
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+  if (!total) return null;
+  return (
+    <section className="rounded-[var(--radius-card)] bg-surface p-5 shadow-card">
+      <h2 className="text-headline font-semibold">Where the annuity book comes from</h2>
+      <p className="mb-4 text-footnote text-label-2">Each channel’s monthly contribution towards overheads today.</p>
+      <ul className="space-y-3">
+        {rows.map((r) => (
+          <li key={r.key} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 sm:grid-cols-[minmax(0,14rem)_1fr_auto]">
+            <span className="truncate text-subhead">{r.key === 'direct' || r.key === 'opening' ? r.label : <Link href={`/resellers/${r.key}`} className="hover:text-accent">{r.label}</Link>}</span>
+            <span className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+              <span className={r.key === 'opening' ? 'block h-full rounded-full bg-[var(--series-other)]' : 'block h-full rounded-full bg-[var(--series-annuity)]'} style={{ width: `${(r.amount / total) * 100}%` }} />
+            </span>
+            <span className="num text-right text-subhead">
+              {formatRand(r.amount)} <span className="text-label-2">· {formatPercent(r.amount / total, 0)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

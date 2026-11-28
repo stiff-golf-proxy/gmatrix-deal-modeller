@@ -27,7 +27,7 @@ export interface CreateContractRequest {
   packReference: string;
   /** dealId:version:templateId — DraftSmith must treat a repeat as the same request. */
   idempotencyKey: string;
-  externalReference: { dealId: string; dealVersion: number };
+  externalReference: { dealId: string; dealVersion: number } | { resellerId: string };
   fields: Record<string, unknown>;
   /** Special conditions passed through as schedule items, flagged for legal review. */
   legalReviewItems: string[];
@@ -46,7 +46,7 @@ export interface WebhookPayload {
   event: ContractEvent;
   occurredAt: string;
   contractId: string;
-  externalReference?: { dealId: string; dealVersion: number };
+  externalReference?: { dealId: string; dealVersion: number } | { resellerId: string };
 }
 
 export interface DraftSmithClient {

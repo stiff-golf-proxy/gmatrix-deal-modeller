@@ -67,6 +67,7 @@ Response `201` (or `200` for a replayed idempotency key):
 ```
 
 - Agreements that share a `packReference` should appear together as one pack in DraftSmith.
+- A **Reseller Supply Agreement** generated from a reseller's profile (not from a deal) sends `externalReference: { "resellerId": "…" }` instead of a deal reference, with `Idempotency-Key: reseller:<resellerId>:<templateId>:<initial|renewal>-<date>`. Its webhook events update the agreement on the reseller's profile.
 - `legalReviewItems` are special conditions from the quote. DraftSmith flags them for legal review instead of accepting them silently.
 - On `4xx` the Deal Modeller does not retry. On `429` and `5xx` it retries with exponential backoff (0.5 s, 1 s, 2 s).
 
