@@ -40,6 +40,6 @@ See `docs/advisor.md`. In short: same server actions as the UI; every figure fro
 ## Approvals (build step 8)
 
 - **Submitting a deal:** the owner submits the ★ scenario. If it is within every rule it is approved straight away, with an "approved automatically" record. If it breaks any rule, it waits in *Awaiting approval* and Management is emailed.
-- **Who decides:** only Management approves or sends back, and sending back needs a comment. **Nobody can approve their own deal.** Admin can view approvals but can't decide them.
+- **Who decides:** Admin and Management approve or send back, and sending back needs a comment. **Nobody approves a deal they own, submitted or edited.** (Originally Management only; Admin added on 30 Nov 2026 at the owner's request.)
 - **Scope of an approval:** an approval covers the version that was approved. Editing the deal afterwards starts a new version, withdraws the approval and returns the deal to *Negotiation*. The owner can also withdraw a pending request.
 - **Defaults:** the default rules (35% margin floor, R 500 000 peak cash, R 2 000 000 contract value) are placeholders for Admin to replace in **Settings → Approval Rules**.

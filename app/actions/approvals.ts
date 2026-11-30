@@ -39,7 +39,7 @@ export async function submitForApproval(dealId: string, note?: string): Promise<
       ]);
       await audit({ actorId: user.id, actorLabel: user.email, action: 'approval.auto_approved', entityType: 'Deal', entityId: dealId, summary: `${deal.reference} v${deal.version} is within all limits — approved automatically` });
       revalidatePath(`/deals/${dealId}`);
-      return { ok: true, message: 'Within all limits, so no Management approval is needed. The deal is approved.' };
+      return { ok: true, message: 'Within all limits, so no approval is needed. The deal is approved.' };
     }
 
     const approval = await prisma.$transaction(async (tx) => {
@@ -49,8 +49,8 @@ export async function submitForApproval(dealId: string, note?: string): Promise<
     });
     await audit({ actorId: user.id, actorLabel: user.email, action: 'approval.requested', entityType: 'Deal', entityId: dealId, summary: `Requested approval for ${deal.reference} v${deal.version}: ${check.reasons.map((r) => ({ MARGIN_FLOOR: 'margin below floor', PEAK_CASH: 'peak cash over limit', TCV_THRESHOLD: 'contract value over threshold' })[r.rule]).join(', ')}`, after: { approvalId: approval.id, reasons: check.reasons } });
 
-    // Tell Management (best effort — the request stands even if email fails).
-    const managers = await prisma.user.findMany({ where: { role: 'MANAGEMENT', active: true }, select: { email: true, name: true } });
+    // Tell the approvers, Admin and Management (best effort — the request stands even if email fails).
+    const managers = await prisma.user.findMany({ where: { role: { in: ['ADMIN', 'MANAGEMENT'] }, active: true, id: { not: user.id } }, select: { email: true, name: true } });
     const customer = deal.customer?.companyName ?? deal.reseller?.registeredName ?? 'a customer';
     await Promise.allSettled(
       managers.map((m) =>

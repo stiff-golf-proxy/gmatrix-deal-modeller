@@ -319,7 +319,7 @@ export const TOOLS: AdvisorTool[] = [
   tool({
     name: 'get_approval_rules',
     kind: 'read',
-    description: 'The approval limits. A deal outside any limit needs Management approval — explain the route, never a way around it.',
+    description: 'The approval limits. A deal outside any limit needs Admin or Management approval — explain the route, never a way around it.',
     schema: z.object({}),
     run: async () => ({ ok: true, rules: await getSetting('approvalRules'), whoApproves: 'Management. Nobody approves their own deal.' }),
   }),

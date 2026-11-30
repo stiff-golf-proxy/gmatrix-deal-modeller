@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { can } from './permissions';
 
 describe('permissions', () => {
-  it('only Management approves deals — not Admin, not Sales', () => {
+  it('Admin and Management approve deals — not Sales', () => {
     expect(can('MANAGEMENT', 'deals.approve')).toBe(true);
-    expect(can('ADMIN', 'deals.approve')).toBe(false);
+    expect(can('ADMIN', 'deals.approve')).toBe(true);
     expect(can('SALES', 'deals.approve')).toBe(false);
   });
   it('only Admin edits settings; Management can view them', () => {

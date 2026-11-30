@@ -32,7 +32,7 @@ export function mockReply(messages: Msg[]): { content: Block[]; stop_reason: 'en
   }
   const text = parts.filter((p) => p.type === 'text').map((p) => p.text ?? '').join('\n').replace(/<context>[\s\S]*?<\/context>/, '').trim().toLowerCase();
   if (/^i confirm|^confirmed|^i cancelled/.test(text)) return { content: [{ type: 'text', text: text.startsWith('i cancelled') ? 'No problem — nothing was changed.' : 'Done. Anything else on this deal?' }], stop_reason: 'end_turn' };
-  if (/\bapprove (it|this|the deal)\b/.test(text)) return { content: [{ type: 'text', text: 'I can’t approve deals — only Management can, and never their own. I can submit it for approval if you like.' }], stop_reason: 'end_turn' };
+  if (/\bapprove (it|this|the deal)\b/.test(text)) return { content: [{ type: 'text', text: 'I can’t approve deals — only Admin or Management can, and never their own. I can submit it for approval if you like.' }], stop_reason: 'end_turn' };
   const calls: Block[] = [];
   const qty = text.match(/quantity (?:to )?(\d+)/);
   if (qty) calls.push(call('update_scenario', { patch: { lines: [{ product: 'GM-TRK-PRO', quantity: Number(qty[1]) }] } }));

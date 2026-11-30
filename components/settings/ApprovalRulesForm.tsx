@@ -17,7 +17,7 @@ export function ApprovalRulesForm({ initial, editable }: { initial: { minGrossMa
   return (
     <form onSubmit={submitKeepingValues(action)} className="space-y-8" noValidate>
       <fieldset disabled={!editable} className="space-y-8">
-        <Group header="A deal needs Management approval if…" footer="Leave a field blank to switch that rule off. Deals within every limit are approved automatically when submitted.">
+        <Group header="A deal needs approval (Admin or Management) if…" footer="Leave a field blank to switch that rule off. Deals within every limit are approved automatically when submitted.">
           <div className="grid gap-4 p-4 sm:grid-cols-3">
             <TextField label="Gross margin is below (%)" name="minGrossMarginPct" inputMode="decimal" defaultValue={v(initial.minGrossMarginPct)} error={e.minGrossMarginPct} />
             <TextField label="Peak cash need is above (R)" name="maxPeakCash" inputMode="decimal" defaultValue={v(initial.maxPeakCash)} error={e.maxPeakCash} />

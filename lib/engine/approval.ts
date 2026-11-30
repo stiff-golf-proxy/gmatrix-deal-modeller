@@ -1,4 +1,4 @@
-/** Approval rules (§3): a deal needs Management approval if it breaches any configured limit. */
+/** Approval rules (§3): a deal needs Admin or Management approval if it breaches any configured limit. */
 
 import type { ScenarioResult } from './types';
 

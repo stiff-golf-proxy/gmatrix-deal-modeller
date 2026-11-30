@@ -72,7 +72,7 @@ export function ResultsPanel({ result, error, rules, className }: { result: Scen
 
       {approval.required ? (
         <div className="space-y-1.5 rounded-[var(--radius-control)] bg-caution-soft p-3">
-          <Badge tone="caution">Needs Management approval</Badge>
+          <Badge tone="caution">Needs approval</Badge>
           <ul className="space-y-0.5 text-footnote text-label">
             {approval.reasons.map((r) => (
               <li key={r.rule}>

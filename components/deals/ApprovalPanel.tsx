@@ -52,7 +52,7 @@ export function ApprovalPanel({ dealId, stage, version, latest, canSubmit, canDe
         <div className="flex items-start gap-2">
           <Clock className="mt-0.5 size-5 shrink-0 text-caution" aria-hidden />
           <div className="min-w-0">
-            <h2 className="text-headline font-semibold">Waiting for Management approval</h2>
+            <h2 className="text-headline font-semibold">Waiting for approval</h2>
             <p className="text-footnote text-label-2">
               Version {current.version} · requested by {current.requestedBy} · {when(current.requestedAt)}
             </p>

@@ -125,7 +125,7 @@ export async function prepareAgreementPack(dealId: string, user: CurrentUser) {
   const approvedThisVersion = deal.stage === 'APPROVED' ? await prisma.approval.findFirst({ where: { dealId: deal.id, dealVersion: deal.version, status: 'APPROVED' } }) : null;
   const blockers = [
     ...(deal.stage === 'APPROVED' && !approvedThisVersion ? ['This version has no approval on record. Submit it for approval again.'] : []),
-    ...(deal.stage !== 'APPROVED' ? [deal.stage === 'AWAITING_APPROVAL' ? 'Waiting for Management approval.' : 'Submit the deal for approval first (deals within every limit are approved immediately).'] : []),
+    ...(deal.stage !== 'APPROVED' ? [deal.stage === 'AWAITING_APPROVAL' ? 'Waiting for approval.' : 'Submit the deal for approval first (deals within every limit are approved immediately).'] : []),
     ...(pack.length === 0 ? ['No agreements selected. Add at least one, or ask an Admin to add a rule that covers this deal.'] : []),
     ...(missing.length ? [`${missing.length} required field${missing.length === 1 ? ' is' : 's are'} empty.`] : []),
   ];

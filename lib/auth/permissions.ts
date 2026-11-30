@@ -8,7 +8,7 @@ export type Role = 'ADMIN' | 'MANAGEMENT' | 'SALES';
 export const PERMISSIONS = {
   'deals.create': ['ADMIN', 'MANAGEMENT', 'SALES'],
   'deals.viewAll': ['ADMIN', 'MANAGEMENT'],
-  'deals.approve': ['MANAGEMENT'],
+  'deals.approve': ['ADMIN', 'MANAGEMENT'],
   'deals.pushToDraftSmith': ['ADMIN', 'MANAGEMENT', 'SALES'], // still gated by approval rules
   'resellers.viewAll': ['ADMIN', 'MANAGEMENT'],
   'products.edit': ['ADMIN'],
