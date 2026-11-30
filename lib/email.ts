@@ -17,6 +17,11 @@ interface Mail {
   html?: string;
 }
 
+/** True only when a real provider is configured — `log` prints to the server log and reaches nobody. */
+export function emailDelivers(): boolean {
+  return process.env.EMAIL_PROVIDER === 'resend' || process.env.EMAIL_PROVIDER === 'postmark';
+}
+
 export async function sendEmail(mail: Mail): Promise<void> {
   const provider = process.env.EMAIL_PROVIDER;
   const from = process.env.EMAIL_FROM ?? 'G Matrix <no-reply@example.com>';

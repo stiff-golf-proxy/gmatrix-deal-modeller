@@ -3,6 +3,7 @@ import { can, ROLE_LABEL } from '@/lib/auth/permissions';
 import { requirePermission } from '@/lib/session';
 import { Badge } from '@/components/ui/Badge';
 import { Group } from '@/components/ui/Grouped';
+import { emailDelivers } from '@/lib/email';
 import { SectionHeader } from './SectionHeader';
 import { InviteForm, UserRowControls } from './UsersClient';
 
@@ -10,13 +11,21 @@ export async function UsersSection() {
   const me = await requirePermission('settings.view');
   const editable = can(me.role, 'users.manage');
   const users = await prisma.user.findMany({ orderBy: [{ active: 'desc' }, { name: 'asc' }], select: { id: true, name: true, email: true, role: true, active: true, passwordHash: true, totpEnabled: true, lastLoginAt: true, _count: { select: { resellersManaged: true } } } });
+  const emailConnected = emailDelivers();
   return (
     <div className="space-y-8">
-      <SectionHeader title="Users & Roles" summary="There’s no public sign-up. Invite people by email; they set their own password." />
+      <SectionHeader
+        title="Users & Roles"
+        summary={
+          emailConnected
+            ? 'There’s no public sign-up. Invite people by email; they set their own password.'
+            : 'There’s no public sign-up. Email isn’t connected yet, so adding someone gives you a single-use setup link to send them yourself. They set their own password.'
+        }
+      />
       {editable ? (
-        <Group header="Invite someone">
+        <Group header={emailConnected ? 'Invite someone' : 'Add someone'}>
           <div className="p-4">
-            <InviteForm />
+            <InviteForm emailConnected={emailConnected} />
           </div>
         </Group>
       ) : null}
@@ -34,7 +43,7 @@ export async function UsersSection() {
                 {u._count.resellersManaged ? ` · manages ${u._count.resellersManaged} reseller${u._count.resellersManaged === 1 ? '' : 's'}` : ''}
               </div>
             </div>
-            {editable ? <UserRowControls id={u.id} role={u.role} active={u.active} isSelf={u.id === me.id} /> : <span className="text-subhead text-label-2">{ROLE_LABEL[u.role]}</span>}
+            {editable ? <UserRowControls id={u.id} role={u.role} active={u.active} isSelf={u.id === me.id} hasPassword={!!u.passwordHash} /> : <span className="text-subhead text-label-2">{ROLE_LABEL[u.role]}</span>}
           </div>
         ))}
       </Group>

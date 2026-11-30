@@ -10,7 +10,7 @@ import type { NextAuthConfig } from 'next-auth';
 // actual idle timeout (Settings → Security) and a 7-day absolute cap are enforced server-side in auth.ts.
 const idleHours = 24;
 
-export const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password', '/invite', '/api/health', '/api/webhooks/draftsmith', '/api/auth', '/api/cron'];
+export const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password', '/invite', '/api/health', '/api/webhooks/draftsmith', '/api/auth', '/api/cron', '/api/admin/import'];
 
 export const isPublicPath = (pathname: string) => PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
