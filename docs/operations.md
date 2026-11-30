@@ -9,11 +9,19 @@ How the Deal Modeller runs on Railway, and what to do when something goes wrong.
 | Purpose | Testing every change before it goes live | The live system |
 | Deploys | Every push to `main` | Every push to `main` |
 | Data | Sample data (`SEED_SAMPLE_DATA=true`) | Real data only |
-| Email | `EMAIL_PROVIDER=log` (links printed to the deploy log) | `EMAIL_PROVIDER=resend` |
+| Email | `EMAIL_PROVIDER=log` (links printed to the deploy log) | `log` for now; switch to `resend` when wanted |
 | DraftSmith | Mock, with *Simulate signed* (`DRAFTSMITH_ALLOW_MOCK=true`) | Mock is refused; sending waits until `DRAFTSMITH_MODE=live` |
 | Advisor | Needs `ANTHROPIC_API_KEY` | Needs `ANTHROPIC_API_KEY` |
 
-Each environment has its own **web** service, **Postgres** database, **files** bucket and **cron** function. Nothing is shared between them, and each has its own secrets (`AUTH_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`, `DRAFTSMITH_WEBHOOK_SECRET`).
+Each environment has its own web service, Postgres database, bucket and cron function. Nothing is shared between them, and each has its own secrets (`AUTH_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`, `DRAFTSMITH_WEBHOOK_SECRET`).
+
+| | Staging | Production |
+|---|---|---|
+| Web service | `web`, https://web-staging-fe3f6616.up.railway.app | `web-prod`, https://web-prod-production-3dc84e5e.up.railway.app |
+| Database | `Postgres` | `Postgres--mo4` |
+| Bucket | `files` | `files-prod` (ams) |
+| Cron function | `cron` | `cron-prod` |
+| Region | europe-west4 (Amsterdam) | europe-west4 (Amsterdam) |
 
 ## Scheduled jobs
 
@@ -65,6 +73,8 @@ Migrations are forward-only and additive (new tables and columns with defaults),
 The next push to `main` deploys over the rollback. To keep a rollback in place while a fix is prepared, revert the bad commit on `main`.
 
 ## Going live (production checklist)
+
+Production went live on 30 November 2026 with these steps:
 
 1. **Create the environment.** In the Railway dashboard, go to **New Environment**, name it `production`, and choose **empty** (don't duplicate staging).
 2. **Add the services.** In production, add:
