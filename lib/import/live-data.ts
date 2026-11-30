@@ -1,7 +1,7 @@
-import "server-only";
-import { z } from "zod";
-import { audit } from "@/lib/audit";
-import { prisma } from "@/lib/db";
+import 'server-only';
+import { z } from 'zod';
+import { audit } from '@/lib/audit';
+import { prisma } from '@/lib/db';
 
 /**
  * One-off loading of real business data (pipeline, order book, overheads, opening book, catalogue)
@@ -46,7 +46,7 @@ export const importSchema = z.object({
     .object({
       monthlyContribution: money,
       asAt: date,
-      status: z.enum(["ESTIMATE", "CONFIRMED"]),
+      status: z.enum(['ESTIMATE', 'CONFIRMED']),
       basisNote: z.string().max(500),
     })
     .optional(),
@@ -65,14 +65,7 @@ export const importSchema = z.object({
         key: z.string().min(2).max(60),
         customer: z.string().min(2).max(160),
         title: z.string().min(2).max(120),
-        stage: z.enum([
-          "LEAD",
-          "QUALIFIED",
-          "MODELLING",
-          "PROPOSED",
-          "NEGOTIATION",
-          "SIGNED",
-        ]),
+        stage: z.enum(['LEAD', 'QUALIFIED', 'MODELLING', 'PROPOSED', 'NEGOTIATION', 'SIGNED']),
         probabilityPct: z.number().min(0).max(100).nullable(),
         estUnits: z.number().int().min(0).nullable(),
         estHardwareValue: money.nullable(),
@@ -95,18 +88,18 @@ async function nextReference() {
   const year = new Date().getFullYear();
   const last = await prisma.deal.findFirst({
     where: { reference: { startsWith: `GM-${year}-` } },
-    orderBy: { reference: "desc" },
+    orderBy: { reference: 'desc' },
     select: { reference: true },
   });
-  return `GM-${year}-${String(last ? Number(last.reference.split("-")[2]) + 1 : 1).padStart(4, "0")}`;
+  return `GM-${year}-${String(last ? Number(last.reference.split('-')[2]) + 1 : 1).padStart(4, '0')}`;
 }
 
 export async function applyImport(p: ImportPayload) {
   const owner = await prisma.user.findFirst({
-    where: { role: "ADMIN", active: true },
-    orderBy: { createdAt: "asc" },
+    where: { role: 'ADMIN', active: true },
+    orderBy: { createdAt: 'asc' },
   });
-  if (!owner) throw new Error("No active Admin to own the imported deals.");
+  if (!owner) throw new Error('No active Admin to own the imported deals.');
   const out = {
     products: 0,
     deactivated: 0,
@@ -164,7 +157,7 @@ export async function applyImport(p: ImportPayload) {
   }
   if (p.openingBook) {
     const existing = await prisma.openingAnnuityBook.findFirst({
-      orderBy: { updatedAt: "desc" },
+      orderBy: { updatedAt: 'desc' },
     });
     const data = {
       monthlyContribution: p.openingBook.monthlyContribution,
@@ -184,7 +177,7 @@ export async function applyImport(p: ImportPayload) {
   const customerId = new Map<string, string>();
   for (const c of p.customers) {
     const found = await prisma.customer.findFirst({
-      where: { companyName: { equals: c.companyName, mode: "insensitive" } },
+      where: { companyName: { equals: c.companyName, mode: 'insensitive' } },
     });
     const row = found ?? (await prisma.customer.create({ data: c }));
     if (!found) out.customers++;
@@ -196,11 +189,10 @@ export async function applyImport(p: ImportPayload) {
       customerId.get(x.customer.toLowerCase()) ??
       (
         await prisma.customer.findFirst({
-          where: { companyName: { equals: x.customer, mode: "insensitive" } },
+          where: { companyName: { equals: x.customer, mode: 'insensitive' } },
         })
       )?.id;
-    if (!cid)
-      throw new Error(`Customer “${x.customer}” is not in the payload.`);
+    if (!cid) throw new Error(`Customer “${x.customer}” is not in the payload.`);
     const data = {
       title: x.title,
       customerId: cid,
@@ -227,15 +219,11 @@ export async function applyImport(p: ImportPayload) {
           ...data,
           reference: await nextReference(),
           ownerId: owner.id,
-          versionLockedAt: ["PROPOSED", "NEGOTIATION", "SIGNED"].includes(
-            x.stage,
-          )
-            ? new Date()
-            : null,
+          versionLockedAt: ['PROPOSED', 'NEGOTIATION', 'SIGNED'].includes(x.stage) ? new Date() : null,
           stageHistory: {
             create: {
               toStage: x.stage,
-              changedBy: "import",
+              changedBy: 'import',
               changedAt: d(x.stageChangedAt),
             },
           },
@@ -245,8 +233,8 @@ export async function applyImport(p: ImportPayload) {
     }
   }
   await audit({
-    actorLabel: "data import",
-    action: "data.imported",
+    actorLabel: 'data import',
+    action: 'data.imported',
     summary: `Imported live data from ${p.source}: ${out.dealsCreated} deals created, ${out.dealsUpdated} updated, ${out.customers} customers, ${out.overheads} overhead lines, ${out.products} products`,
     after: out,
   });
