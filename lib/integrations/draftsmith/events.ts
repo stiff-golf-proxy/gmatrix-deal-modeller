@@ -24,7 +24,7 @@ export async function applyContractEvent(e: WebhookPayload): Promise<{ applied: 
   await prisma.dealAgreement.update({ where: { id: da.id }, data: { status } });
   await prisma.draftSmithSync.updateMany({ where: { draftsmithContractId: e.contractId }, data: { lastWebhookEvent: e.event } });
 
-  if (status === 'signed' && ['msa', 'reseller_supply'].includes(da.template.type)) {
+  if (status === 'signed' && ['msa', 'reseller_supply'].includes(da.template.type) && !(await prisma.partyAgreement.findFirst({ where: { draftsmithContractId: e.contractId } }))) {
     await prisma.partyAgreement.create({
       data: { customerId: da.deal.customerId, resellerId: da.deal.resellerId, templateType: da.template.type, draftsmithContractId: e.contractId, signedAt: new Date(e.occurredAt), status: 'signed' },
     });

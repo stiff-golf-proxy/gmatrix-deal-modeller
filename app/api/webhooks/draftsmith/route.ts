@@ -19,9 +19,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
   if (!payload.id || !payload.event || !payload.contractId) return NextResponse.json({ error: 'Missing id, event or contractId' }, { status: 400 });
-  const existing = await prisma.webhookEvent.findUnique({ where: { id: payload.id } });
-  if (existing?.processedAt) return NextResponse.json({ received: true, duplicate: true });
-  await prisma.webhookEvent.upsert({ where: { id: payload.id }, create: { id: payload.id, event: payload.event, payload: JSON.parse(raw) }, update: {} });
+  // Claim the event atomically: of two concurrent deliveries only one insert succeeds. An event that was
+  // claimed but never finished (e.g. a crash) may be retried after five minutes.
+  try {
+    await prisma.webhookEvent.create({ data: { id: payload.id, event: payload.event, payload: JSON.parse(raw) } });
+  } catch {
+    const existing = await prisma.webhookEvent.findUnique({ where: { id: payload.id } });
+    if (!existing || existing.processedAt) return NextResponse.json({ received: true, duplicate: true });
+    const stale = await prisma.webhookEvent.updateMany({ where: { id: payload.id, processedAt: null, receivedAt: { lt: new Date(Date.now() - 5 * 60_000) } }, data: { receivedAt: new Date() } });
+    if (stale.count === 0) return NextResponse.json({ received: true, duplicate: true, inProgress: true });
+  }
   const r = await applyContractEvent(payload);
   await prisma.webhookEvent.update({ where: { id: payload.id }, data: { processedAt: new Date() } });
   return NextResponse.json({ received: true, ...r });

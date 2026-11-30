@@ -8,6 +8,15 @@ let instance: DraftSmithClient | null = null;
 
 export const draftsmithMode = () => (process.env.DRAFTSMITH_MODE === 'live' ? 'live' : 'mock');
 
+/**
+ * Mock DraftSmith (fake contracts and the "Simulate signed" buttons) is for staging and local work
+ * only. It needs DRAFTSMITH_ALLOW_MOCK=true outside development, so production can never mark a
+ * contract signed — or send a pack — without the real DraftSmith.
+ */
+export const mockAllowed = () => draftsmithMode() === 'mock' && (process.env.NODE_ENV !== 'production' || process.env.DRAFTSMITH_ALLOW_MOCK === 'true');
+export const draftsmithAvailable = () => draftsmithMode() === 'live' || mockAllowed();
+export const NOT_CONNECTED = 'DraftSmith isn’t connected yet. An Admin needs to set it up (Settings → DraftSmith Connection) before agreements can be sent.';
+
 /** DRAFTSMITH_MODE=mock (default) or live (needs DRAFTSMITH_BASE_URL and DRAFTSMITH_API_KEY). */
 export function draftsmith(): DraftSmithClient {
   if (instance) return instance;

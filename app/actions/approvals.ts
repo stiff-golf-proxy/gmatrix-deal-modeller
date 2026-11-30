@@ -79,7 +79,12 @@ export async function decideApproval(approvalId: string, input: z.input<typeof d
     if (decision === 'REJECTED' && !comment) throw new Error('Add a short comment so the owner knows what to change.');
     const a = await prisma.approval.findUnique({ where: { id: approvalId }, include: { deal: { include: { owner: { select: { email: true, name: true } }, customer: { select: { companyName: true } } } } } });
     if (!a || a.status !== 'PENDING') throw new Error('This approval has already been decided or withdrawn.');
-    if (a.deal.ownerId === user.id) throw new Error('You can’t approve your own deal. Ask another member of Management.');
+    if (a.deal.ownerId === user.id || a.requestedBy === user.id) throw new Error('You can’t approve a deal you own or submitted. Ask another member of Management.');
+    // Nor one whose current version you edited: the approver must be independent of the terms.
+    const versionStart = (await prisma.auditLog.findFirst({ where: { action: 'deal.versioned', entityId: a.dealId }, orderBy: { at: 'desc' }, select: { at: true } }))?.at ?? a.deal.createdAt;
+    const scenarioIds = (await prisma.dealScenario.findMany({ where: { dealId: a.dealId }, select: { id: true } })).map((x) => x.id);
+    const edited = await prisma.auditLog.findFirst({ where: { actorId: user.id, at: { gte: versionStart }, action: { in: ['scenario.updated', 'scenario.created', 'scenario.deleted', 'deal.cloned'] }, entityId: { in: [a.dealId, ...scenarioIds] } } });
+    if (edited) throw new Error('You edited this version of the deal, so another member of Management must approve it.');
     if (a.dealVersion !== a.deal.version) throw new Error('The deal has changed since this was submitted.');
     const now = new Date();
     const claimed = await prisma.approval.updateMany({ where: { id: approvalId, status: 'PENDING' }, data: { status: decision, decidedById: user.id, decidedAt: now, comment: comment || a.comment } });

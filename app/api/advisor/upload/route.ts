@@ -1,8 +1,9 @@
 import { uploadDocument } from '@/app/actions/quotes';
-import { auth } from '@/auth';
+import { apiUser } from '@/lib/session';
 
 /** Document upload for scripted clients (the advisor test cases); the panel calls the same action directly. */
 export async function POST(req: Request) {
-  if (!(await auth())?.user?.id) return Response.json({ ok: false, error: 'Sign in first.' }, { status: 401 });
+  const { error } = await apiUser();
+  if (error) return error;
   return Response.json(await uploadDocument(await req.formData()));
 }

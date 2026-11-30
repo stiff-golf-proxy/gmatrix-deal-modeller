@@ -2,12 +2,14 @@ import NextAuth, { CredentialsSignin } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { headers } from 'next/headers';
 import { z } from 'zod';
+import { clientIp as ipFrom } from './lib/client-ip';
 import { authConfig } from './auth.config';
 import { audit } from './lib/audit';
 import { decrypt } from './lib/crypto';
 import { prisma } from './lib/db';
+import { getSetting } from './lib/settings';
 import { burnVerify, verifyPassword } from './lib/auth/password';
-import { verifyTotp } from './lib/auth/totp';
+import { totpStep } from './lib/auth/totp';
 import { LOCKOUT_MINUTES, LOCKOUT_THRESHOLD, rateLimit } from './lib/rate-limit';
 
 class InvalidLogin extends CredentialsSignin {
@@ -33,8 +35,7 @@ const credentialsSchema = z.object({
 });
 
 async function clientIp(): Promise<string | null> {
-  const h = await headers();
-  return h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? h.get('x-real-ip') ?? null;
+  return ipFrom(await headers());
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -83,15 +84,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           throw lock ? new LockedOut() : new InvalidLogin();
         }
 
+        let totpLastStep = user.totpLastStep;
         if (user.totpEnabled && user.totpSecretEnc) {
           if (!totp) throw new TotpRequired();
-          if (!verifyTotp(decrypt(user.totpSecretEnc), totp, user.email)) {
-            await audit({ actorId: user.id, actorLabel: user.email, action: 'auth.login.totp_failed', summary: 'Incorrect authenticator code', ip });
-            throw new TotpInvalid();
+          const step = totpStep(decrypt(user.totpSecretEnc), totp, user.email);
+          // Wrong or replayed codes count towards the same lockout as wrong passwords.
+          if (step === null || (user.totpLastStep !== null && step <= user.totpLastStep)) {
+            const failed = user.failedLoginCount + 1;
+            const lock = failed >= LOCKOUT_THRESHOLD;
+            await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: lock ? 0 : failed, lockedUntil: lock ? new Date(Date.now() + LOCKOUT_MINUTES * 60_000) : null } });
+            await audit({ actorId: user.id, actorLabel: user.email, action: lock ? 'auth.lockout' : 'auth.login.totp_failed', summary: lock ? `Account locked for ${LOCKOUT_MINUTES} minutes after ${LOCKOUT_THRESHOLD} failed attempts` : step === null ? 'Incorrect authenticator code' : 'Authenticator code already used', ip });
+            throw lock ? new LockedOut() : new TotpInvalid();
           }
+          totpLastStep = step;
         }
 
-        await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() } });
+        await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date(), totpLastStep } });
         await audit({ actorId: user.id, actorLabel: user.email, action: 'auth.login', summary: 'Signed in', ip });
         return { id: user.id, email: user.email, name: user.name, role: user.role, sessionVersion: user.sessionVersion, totpEnabled: user.totpEnabled };
       },
@@ -105,8 +113,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = user.role;
         token.sv = user.sessionVersion ?? 0;
         token.totpEnabled = user.totpEnabled ?? false;
+        token.authAt = Math.floor(Date.now() / 1000);
         return token;
       }
+      // Idle timeout from Settings → Security: the token is re-issued at most every 5 minutes while the
+      // user is active, so its issued-at time tracks the last activity. Plus a 7-day absolute lifetime.
+      const now = Math.floor(Date.now() / 1000);
+      const idleHours = (await getSetting('security')).sessionIdleHours;
+      if (typeof token.iat === 'number' && now - token.iat > idleHours * 3600 + 300) return null;
+      if (typeof token.authAt === 'number' && now - token.authAt > 7 * 24 * 3600) return null;
       // Every server-side session read re-checks the account: deactivated users, role changes and
       // "sign out of all devices" (sessionVersion bump) take effect immediately.
       if (!token.sub) return null;

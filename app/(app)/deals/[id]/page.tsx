@@ -12,8 +12,9 @@ import { loadCatalogue } from '@/lib/deals/catalogue';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const d = await prisma.deal.findUnique({ where: { id }, select: { reference: true, customer: { select: { companyName: true } } } });
-  return { title: d ? `${d.customer?.companyName ?? 'Deal'} · ${d.reference}` : 'Deal' };
+  const user = await requireUser();
+  const d = await prisma.deal.findUnique({ where: { id }, select: { reference: true, ownerId: true, customer: { select: { companyName: true } } } });
+  return { title: d && canViewDeal(user, d) ? `${d.customer?.companyName ?? 'Deal'} · ${d.reference}` : 'Deal' };
 }
 
 export default async function DealPage({ params }: { params: Promise<{ id: string }> }) {
@@ -66,7 +67,7 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
               comment: latestApproval.comment,
             }
           : null,
-        canDecide: can(user.role, 'deals.approve') && deal.ownerId !== user.id,
+        canDecide: can(user.role, 'deals.approve') && deal.ownerId !== user.id && latestApproval?.requestedBy !== user.id,
         canWithdraw: deal.ownerId === user.id || can(user.role, 'deals.viewAll'),
       }}
       customers={customers.map((c) => ({ id: c.id, name: c.companyName }))}

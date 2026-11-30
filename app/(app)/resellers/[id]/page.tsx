@@ -4,7 +4,7 @@ import { can } from '@/lib/auth/permissions';
 import { prisma } from '@/lib/db';
 import { loadInsights } from '@/lib/insights/data';
 import { loadResellerPerformance } from '@/lib/insights/resellers';
-import { draftsmithMode } from '@/lib/integrations/draftsmith';
+import { mockAllowed } from '@/lib/integrations/draftsmith';
 import { canEditReseller, resellerName, resellerScope } from '@/lib/resellers/access';
 import { agreementState, expiryState } from '@/lib/resellers/agreement';
 import { loadAgreementDraft } from '@/lib/resellers/agreement-data';
@@ -16,7 +16,8 @@ const TABS = ['performance', 'details', 'prices', 'documents', 'deals', 'notes']
 export type ProfileTab = (typeof TABS)[number];
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const r = await prisma.reseller.findUnique({ where: { id: (await params).id }, select: { registeredName: true, tradingName: true } });
+  const user = await requireUser();
+  const r = await prisma.reseller.findFirst({ where: { id: (await params).id, ...resellerScope(user) }, select: { registeredName: true, tradingName: true } });
   return { title: r ? resellerName(r) : 'Reseller' };
 }
 
@@ -61,7 +62,7 @@ export default async function ResellerPage({ params, searchParams }: { params: P
       editable={editable}
       canAssign={can(user.role, 'resellers.viewAll')}
       canSendToDraftSmith={can(user.role, 'deals.pushToDraftSmith') && editable}
-      mockDraftSmith={draftsmithMode() === 'mock'}
+      mockDraftSmith={mockAllowed()}
       reseller={{
         id: r.id,
         name: resellerName(r),

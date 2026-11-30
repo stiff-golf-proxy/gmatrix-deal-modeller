@@ -6,9 +6,11 @@ import type { NextAuthConfig } from 'next-auth';
  * the server-side `auth()` (auth.ts) re-validates the user against the database on every request.
  */
 
-const idleHours = Number(process.env.SESSION_IDLE_HOURS ?? 8);
+// The cookie lives at most 24 h without activity (the longest timeout Admin can choose); the Admin's
+// actual idle timeout (Settings → Security) and a 7-day absolute cap are enforced server-side in auth.ts.
+const idleHours = 24;
 
-export const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password', '/invite', '/api/health', '/api/webhooks/draftsmith', '/api/auth'];
+export const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password', '/invite', '/api/health', '/api/webhooks/draftsmith', '/api/auth', '/api/cron'];
 
 export const isPublicPath = (pathname: string) => PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 

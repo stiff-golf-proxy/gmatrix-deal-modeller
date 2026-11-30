@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import { apiUser } from '@/lib/session';
 import { prisma } from '@/lib/db';
 import { resellerScope } from '@/lib/resellers/access';
 import { signedDownloadUrl } from '@/lib/storage';
 
 /** Download a reseller document: permission check first, then a five-minute signed URL (brief §13.1). */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string; docId: string }> }) {
-  const session = await auth();
-  const user = session?.user;
-  if (!user?.id || !user.role) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
+  const { user, error } = await apiUser();
+  if (error) return error;
   const { id, docId } = await params;
   const reseller = await prisma.reseller.findFirst({ where: { id, ...resellerScope({ id: user.id, role: user.role }) } });
   if (!reseller) return NextResponse.json({ error: 'Not found.' }, { status: 404 });

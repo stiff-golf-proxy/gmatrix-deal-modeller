@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/shell/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FileSignature } from 'lucide-react';
 import { prepareAgreementPack } from '@/lib/agreements/prepare';
-import { draftsmithMode } from '@/lib/integrations/draftsmith';
+import { draftsmithMode, mockAllowed } from '@/lib/integrations/draftsmith';
 import { requireUser } from '@/lib/session';
 
 export const metadata = { title: 'Convert to Agreement' };
@@ -45,7 +45,7 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
             ruleTemplates,
             templates: p.templates,
             alreadySent: p.alreadySent,
-            mock: draftsmithMode() === 'mock',
+            mock: mockAllowed(),
             canSend: p.deal.ownerId === user.id || user.role !== 'SALES',
           }}
         />

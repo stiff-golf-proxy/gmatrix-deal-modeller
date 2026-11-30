@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { audit } from '@/lib/audit';
 import { can } from '@/lib/auth/permissions';
 import { prisma } from '@/lib/db';
-import { draftsmith, draftsmithMode, withRetry } from '@/lib/integrations/draftsmith';
+import { draftsmith, draftsmithAvailable, draftsmithMode, mockAllowed, NOT_CONNECTED, withRetry } from '@/lib/integrations/draftsmith';
 import { applyContractEvent } from '@/lib/integrations/draftsmith/events';
 import { canEditReseller, resellerName } from '@/lib/resellers/access';
 import { loadAgreementDraft } from '@/lib/resellers/agreement-data';
@@ -232,6 +232,7 @@ export async function addResellerNote(resellerId: string, input: z.input<typeof 
 export async function sendResellerAgreement(resellerId: string, renewal: boolean): Promise<Result> {
   try {
     const user = await requirePermission('deals.pushToDraftSmith');
+    if (!draftsmithAvailable()) throw new Error(NOT_CONNECTED);
     await editable(user, resellerId);
     const { r, template, fields } = await loadAgreementDraft(resellerId);
     if (!r) throw new Error('Reseller not found.');
@@ -258,7 +259,7 @@ export async function sendResellerAgreement(resellerId: string, renewal: boolean
 export async function simulateResellerAgreementEvent(resellerId: string, event: 'contract.sent' | 'contract.signed'): Promise<Result> {
   try {
     const user = await requireUser();
-    if (draftsmithMode() !== 'mock') throw new Error('Only available while DraftSmith is in mock mode.');
+    if (!mockAllowed()) throw new Error('Only available while DraftSmith is in mock mode on staging.');
     await editable(user, resellerId);
     const docs = await prisma.resellerDocument.findMany({ where: { resellerId, draftsmithContractId: { not: null }, status: { notIn: ['signed', 'expired'] } } });
     if (!docs.length) throw new Error('No open agreement in DraftSmith.');

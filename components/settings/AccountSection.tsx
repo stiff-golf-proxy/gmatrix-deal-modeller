@@ -9,7 +9,7 @@ import { SectionHeader } from './SectionHeader';
 import { TwoFactorPanel } from './TwoFactorPanel';
 
 export async function AccountSection({ required }: { required?: boolean }) {
-  const user = await requireUser();
+  const user = await requireUser({ allowWithout2fa: true });
   const security = await getSetting('security');
   const mandatory = security.require2faForAdminAndManagement && user.role !== 'SALES';
   return (

@@ -66,6 +66,7 @@ async function applyUndo(step: UndoStep): Promise<string | null> {
 export async function undoAdvisor(input: { actionId?: string; conversationId?: string; turnId?: string }): Promise<Result<{ undone: string[]; dealIds: string[] }>> {
   try {
     const user = await requireUser();
+    if (!input.actionId && !(input.conversationId && input.turnId)) return { ok: false, error: 'Say which change to undo.' };
     const actions = await prisma.advisorAction.findMany({
       where: { userId: user.id, status: 'applied', undo: { not: undefined }, ...(input.actionId ? { id: input.actionId } : { conversationId: input.conversationId, turnId: input.turnId }) },
       orderBy: { createdAt: 'desc' },

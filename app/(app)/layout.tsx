@@ -10,7 +10,7 @@ import { requireUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+  const user = await requireUser({ allowWithout2fa: true });
   const security = await getSetting('security');
   const path = (await headers()).get('x-pathname') ?? '';
   // Admin can make 2FA mandatory for Admin and Management (brief §13.1).

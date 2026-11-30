@@ -1,6 +1,6 @@
 import { renderToBuffer } from '@react-pdf/renderer';
 import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import { apiUser } from '@/lib/session';
 import { ProposalPdf } from '@/components/proposal/ProposalPdf';
 import { audit } from '@/lib/audit';
 import { prisma } from '@/lib/db';
@@ -12,10 +12,8 @@ export const dynamic = 'force-dynamic';
 
 /** The branded proposal PDF. Permission-checked; a copy is kept on the deal when storage is configured. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
-  const u = session.user;
-  const user = { id: u.id, email: u.email ?? '', name: u.name ?? '', role: u.role, totpEnabled: u.totpEnabled };
+  const { user, error } = await apiUser();
+  if (error) return error;
   const { id } = await params;
   const p = await loadProposal(id, user);
   if (!p) return NextResponse.json({ error: 'Not found' }, { status: 404 });

@@ -19,7 +19,7 @@ export default async function SettingsSectionPage({ params, searchParams }: { pa
   const [{ section }, { required, q, category, page, tab, testDeal, template }] = await Promise.all([params, searchParams]);
   const meta = SETTINGS_SECTIONS.find((s) => s.slug === section);
   if (!meta) notFound();
-  const user = await requireUser();
+  const user = await requireUser({ allowWithout2fa: section === 'account' });
   if (meta.view && !can(user.role, meta.view)) notFound();
 
   if (section === 'account') return <AccountSection required={required === '2fa'} />;

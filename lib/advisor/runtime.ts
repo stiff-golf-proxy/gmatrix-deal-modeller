@@ -20,6 +20,8 @@ export interface Stored {
 }
 
 const MAX_STEPS = 10;
+/** The only tools in Customer mode: nothing about overheads, limits, other deals or other customers. */
+export const CUSTOMER_MODE_TOOLS = new Set(['get_deal', 'list_products', 'run_scenario', 'compare_scenarios']);
 const MAX_API_MESSAGES = 160;
 
 export class AdvisorUnavailable extends Error {}
@@ -92,10 +94,12 @@ export async function runTurn(opts: { user: CurrentUser; conversationId?: string
   const ctxInfo = await describeScreen(user, screen);
   let convo = opts.conversationId ? await prisma.advisorConversation.findFirst({ where: { id: opts.conversationId, userId: user.id } }) : null;
   if (opts.conversationId && !convo) throw new AdvisorUnavailable('That conversation no longer exists. Start a new one.');
+  // Never carry an internal conversation onto the customer's screen, or the other way round.
+  if (convo && convo.customerMode !== isCustomerMode(screen)) throw new AdvisorUnavailable(isCustomerMode(screen) ? 'Start a new conversation for the customer presentation — earlier conversations stay private.' : 'That conversation was held in Customer mode. Start a new one here.');
   if (!convo) {
     const first = (opts.text ?? 'Conversation').replace(/\s+/g, ' ').trim();
     convo = await prisma.advisorConversation.create({
-      data: { userId: user.id, dealId: ctxInfo.dealId, title: first.length > 70 ? `${first.slice(0, 67)}…` : first, model: settings.model, systemPrompt: buildSystemPrompt({ businessContext: settings.businessContext, userName: user.name, role: user.role.toLowerCase() }), messages: { api: [], ui: [] } },
+      data: { userId: user.id, dealId: ctxInfo.dealId, customerMode: isCustomerMode(screen), title: first.length > 70 ? `${first.slice(0, 67)}…` : first, model: settings.model, systemPrompt: buildSystemPrompt({ businessContext: settings.businessContext, userName: user.name, role: user.role.toLowerCase() }), messages: { api: [], ui: [] } },
     });
   }
   const stored = readStored(convo.messages);
@@ -181,6 +185,9 @@ export async function runTurn(opts: { user: CurrentUser; conversationId?: string
         let isError = false;
         if (!t) {
           content = JSON.stringify({ ok: false, error: `Unknown tool ${u.name}.` });
+          isError = true;
+        } else if (ctx.customerMode && !CUSTOMER_MODE_TOOLS.has(u.name)) {
+          content = JSON.stringify({ ok: false, error: 'Not available in Customer mode — the customer may be watching. Offer to follow up after the meeting.' });
           isError = true;
         } else {
           // Inputs stream eagerly and aren't validated by the API, so validate every one here.

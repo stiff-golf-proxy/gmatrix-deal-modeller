@@ -5,10 +5,10 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { audit } from '@/lib/audit';
 import { prepareAgreementPack, setupJson, type AgreementSetup } from '@/lib/agreements/prepare';
-import { DEFAULT_FIELD_MAP } from '@/lib/agreements/fields';
 import { prisma } from '@/lib/db';
+import { syncTemplatesCore } from '@/lib/agreements/sync';
 import { canEditDeal } from '@/lib/deals/repo';
-import { draftsmith, draftsmithMode, withRetry } from '@/lib/integrations/draftsmith';
+import { draftsmith, draftsmithAvailable, draftsmithMode, mockAllowed, NOT_CONNECTED, withRetry } from '@/lib/integrations/draftsmith';
 import { applyContractEvent } from '@/lib/integrations/draftsmith/events';
 import { requirePermission, requireUser } from '@/lib/session';
 
@@ -46,6 +46,7 @@ export async function saveAgreementSetup(dealId: string, input: z.input<typeof s
 export async function sendToDraftSmith(dealId: string): Promise<Result> {
   try {
     const user = await requirePermission('deals.pushToDraftSmith');
+    if (!draftsmithAvailable()) throw new Error(NOT_CONNECTED);
     const prepared = await prepareAgreementPack(dealId, user);
     if (!prepared || 'error' in prepared) throw new Error(prepared && 'error' in prepared ? prepared.error : 'Deal not found.');
     const { deal, pack, blockers, setup, summary } = prepared;
@@ -119,7 +120,7 @@ export async function sendToDraftSmith(dealId: string): Promise<Result> {
 export async function simulateContractEvent(dealId: string, event: 'contract.sent' | 'contract.viewed' | 'contract.signed'): Promise<Result> {
   try {
     const user = await requireUser();
-    if (draftsmithMode() !== 'mock') throw new Error('Only available while DraftSmith is in mock mode.');
+    if (!mockAllowed()) throw new Error('Only available while DraftSmith is in mock mode on staging.');
     const deal = await prisma.deal.findUnique({ where: { id: dealId } });
     if (!deal || (deal.ownerId !== user.id && user.role === 'SALES')) throw new Error('Not allowed.');
     const agreements = await prisma.dealAgreement.findMany({ where: { dealId, dealVersion: deal.version, draftsmithContractId: { not: null } } });
@@ -141,23 +142,10 @@ export async function simulateContractEvent(dealId: string, event: 'contract.sen
 export async function syncTemplates(): Promise<Result> {
   try {
     const admin = await requirePermission('settings.edit');
-    const { value: templates } = await withRetry(() => draftsmith().listTemplates());
-    let added = 0;
-    let updated = 0;
-    for (const t of templates) {
-      const existing = await prisma.agreementTemplate.findUnique({ where: { draftsmithTemplateId: t.id } });
-      if (existing) {
-        await prisma.agreementTemplate.update({ where: { id: existing.id }, data: { name: t.name, type: t.type, status: t.status, fieldSchema: t.fields as unknown as Prisma.InputJsonValue, lastSyncedAt: new Date() } });
-        updated++;
-      } else {
-        const fieldMap = Object.fromEntries(t.fields.filter((f) => DEFAULT_FIELD_MAP[f.key]).map((f) => [f.key, DEFAULT_FIELD_MAP[f.key]!]));
-        await prisma.agreementTemplate.create({ data: { draftsmithTemplateId: t.id, name: t.name, type: t.type, status: t.status, fieldSchema: t.fields as unknown as Prisma.InputJsonValue, fieldMap, lastSyncedAt: new Date() } });
-        added++;
-      }
-    }
-    await audit({ actorId: admin.id, actorLabel: admin.email, action: 'settings.agreements.synced', summary: `Synced ${templates.length} templates from DraftSmith (${added} new, ${updated} updated)` });
+    const { total, added, updated } = await syncTemplatesCore();
+    await audit({ actorId: admin.id, actorLabel: admin.email, action: 'settings.agreements.synced', summary: `Synced ${total} templates from DraftSmith (${added} new, ${updated} updated)` });
     revalidatePath('/settings/agreements');
-    return { ok: true, message: `Synced ${templates.length} templates — ${added} new, ${updated} updated.` };
+    return { ok: true, message: `Synced ${total} templates — ${added} new, ${updated} updated.` };
   } catch (e) {
     return fail(e);
   }

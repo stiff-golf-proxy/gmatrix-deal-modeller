@@ -5,8 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { audit } from '@/lib/audit';
+import { can } from '@/lib/auth/permissions';
 import { prisma } from '@/lib/db';
-import { canEditDeal, nextReference, writeScenario } from '@/lib/deals/repo';
+import { canEditDeal, ensureDraftVersion, nextReference, writeScenario } from '@/lib/deals/repo';
 import { autoScenarioName, DEFAULT_CUSTOM, DEFAULT_FUNDER, type ScenarioDraft } from '@/lib/deals/scenario';
 import { normaliseCompany, sanityCheck } from '@/lib/quotes/checks';
 import { ExtractionUnavailable, extractWithClaude } from '@/lib/quotes/extract';
@@ -78,10 +79,12 @@ export async function uploadDocument(form: FormData): Promise<Result<{ docId: st
       (name.length > 3 && customers.find((c) => normaliseCompany(c.companyName).includes(name) || name.includes(normaliseCompany(c.companyName)))) ||
       null;
     const openStages = { notIn: ['SIGNED', 'LOST', 'LAPSED', 'SENT_TO_DRAFTSMITH'] as DealStage[] };
+    // Only match deals this user can see, so a document can't reveal someone else's deal.
+    const visible = can(user.role, 'deals.viewAll') ? {} : { ownerId: user.id };
     const deal = extraction.existingDealReference
-      ? await prisma.deal.findFirst({ where: { reference: extraction.existingDealReference, isCurrentVersion: true, stage: openStages } })
+      ? await prisma.deal.findFirst({ where: { reference: extraction.existingDealReference, isCurrentVersion: true, stage: openStages, ...visible } })
       : customer
-        ? await prisma.deal.findFirst({ where: { customerId: customer.id, isCurrentVersion: true, stage: { notIn: ['SIGNED', 'LOST', 'LAPSED', 'SENT_TO_DRAFTSMITH'] } }, orderBy: { updatedAt: 'desc' } })
+        ? await prisma.deal.findFirst({ where: { customerId: customer.id, isCurrentVersion: true, stage: openStages, ...visible }, orderBy: { updatedAt: 'desc' } })
         : null;
 
     let fileKey = `unstored/${randomUUID()}`;
@@ -176,7 +179,15 @@ export async function confirmDocument(docId: string, input: z.input<typeof confi
       if (!deal || !deal.isCurrentVersion) return { ok: false, error: 'That opportunity no longer exists.' };
       // A signed, sent or closed deal is never changed by a document; that needs a new opportunity.
       if (!canEditDeal(user, deal)) return { ok: false, error: 'That opportunity is locked (sent, signed or closed) or isn’t yours. Create a new opportunity instead.' };
-      const sortOrder = deal.scenarios.length;
+      // A document changes the terms like a manual edit does: archive an issued version and withdraw any
+      // pending or granted approval first, so approved terms can never be swapped underneath it.
+      const v = await prisma.$transaction((tx) => ensureDraftVersion(dealId, tx));
+      if (v.versioned) changes.push(`started version ${v.version}`);
+      const current = await prisma.deal.findUniqueOrThrow({ where: { id: dealId }, include: { scenarios: true } });
+      if (current.stage !== deal.stage) changes.push(`approval withdrawn (${deal.stage.toLowerCase().replace('_', ' ')} → ${current.stage.toLowerCase()})`);
+      deal.stage = current.stage;
+      deal.versionLockedAt = current.versionLockedAt;
+      const sortOrder = current.scenarios.length;
       await prisma.$transaction(async (tx) => {
         const s = await tx.dealScenario.create({ data: { dealId, name: 'From document', type, termMonths: draftBase.termMonths, discountRatePct: draftBase.discountRatePct, sortOrder } });
         const draft = { ...draftBase, saleServiceFees: deal.channel === 'RESELLER', id: s.id, name: `${autoScenarioName(draftBase)} (${e.documentType === 'PURCHASE_ORDER' ? 'PO' : 'revised'})`.slice(0, 60), autoName: false };

@@ -7,7 +7,7 @@ G Matrix's internal deal-structuring and business management system. Sales and m
 - produce branded customer proposals
 - push approved deals into G Matrix's DraftSmith tenant to generate the contract
 
-**Status:** build steps 1–9 are complete (DraftSmith running on its mock until the live API is confirmed). That covers the scaffold, auth, roles, schema, the calculation engine, the product catalogue, customers, the Deal Builder, scenario comparison and the deal library with versions and cloning, customer proposals (ROI, TCO, PDF, Customer mode), the approval workflow with audit log, quote intelligence and Convert to Agreement. Staging runs on Railway and deploys from `main`.
+**Status:** all build steps (1–12) are complete. DraftSmith runs on its mock until the live API is confirmed, and the AI Advisor needs `ANTHROPIC_API_KEY`. Staging and production run on Railway and deploy from `main`. Day-to-day operations — environments, scheduled jobs, backups, restore and rollback — are in [`docs/operations.md`](docs/operations.md).
 
 ## Stack
 
@@ -64,8 +64,11 @@ npm run lint
 - Passwords are hashed with Argon2id (OWASP parameters) and must be at least 12 characters. They are checked against a list of common passwords, and against Have I Been Pwned when `PASSWORD_BREACH_CHECK=hibp` (k-anonymity). Passwords are never logged or emailed.
 - Reset links are single-use and expire after 30 minutes. A reset signs out every other session.
 - Five failed sign-ins lock the account for 15 minutes. A per-IP rate limit sits in front of that. Every attempt is written to the audit log.
-- Sessions use HTTP-only, SameSite cookies, with a rolling inactivity timeout (`SESSION_IDLE_HOURS`, default 8). Every server request re-validates the user, so deactivation, role changes and **Sign out of all devices** take effect immediately.
-- Optional TOTP 2FA is available. An Admin can make it mandatory for Admin and Management in **Settings → Security**. TOTP seeds are encrypted at rest with AES-256-GCM (`ENCRYPTION_KEY`).
+- Sessions use HTTP-only, Secure, SameSite cookies. The inactivity timeout is set by Admin in **Settings → Security** (default 8 hours, up to 24) and every session ends after 7 days regardless. Every server request re-validates the user, so deactivation, role changes and **Sign out of all devices** take effect immediately.
+- Optional TOTP 2FA is available. An Admin can make it mandatory for Admin and Management in **Settings → Security**; it is then enforced on every page, server action and API route, not just the navigation. Wrong or replayed codes count towards the lockout. TOTP seeds are encrypted at rest with AES-256-GCM (`ENCRYPTION_KEY`).
+- Approvals cover one version: changing an approved deal (by hand, by the advisor or from a document) withdraws the approval, and DraftSmith only receives a version with an approval on record. Nobody approves a deal they own, submitted or edited.
+- Security headers include a Content-Security-Policy (no third-party origins), HSTS and `frame-ancestors 'none'`.
+- Scheduled jobs call `/api/cron` with `CRON_SECRET`; the mock DraftSmith (fake contracts, *Simulate signed*) is refused outside development unless `DRAFTSMITH_ALLOW_MOCK=true` (staging only).
 
 ## Deploying to Railway (first time)
 
@@ -78,26 +81,20 @@ npm run lint
 3. **Add services** in each environment:
    - **PostgreSQL**
    - **Bucket**
-   - later, a **cron** service for reminders, stalled-deal flags, template sync and coverage snapshots
+   - a **cron** Railway Function that calls `/api/cron` daily (see `docs/operations.md`)
 4. **Set variables** on the web service, following `.env.example`. Use references for the database and bucket:
    - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
    - `APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}`
    - bucket credentials from the Bucket service
-   - `AUTH_SECRET`, `ENCRYPTION_KEY`, `EMAIL_PROVIDER` and `EMAIL_API_KEY`
-5. **Deploy.** The pre-deploy step runs `prisma migrate deploy && npm run bootstrap`. To create the first Admin, set `ADMIN_EMAIL` and `ADMIN_NAME` on the web service before the first deploy. Bootstrap then creates the Admin while no users exist yet, and prints a single-use invite link in the deploy log. On staging, set `SEED_SAMPLE_DATA=true` to load the sample catalogue and example deals.
+   - `AUTH_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`, `EMAIL_PROVIDER`, `EMAIL_API_KEY` and `EMAIL_FROM`
+5. **Deploy.** The pre-deploy step runs `prisma migrate deploy && npm run bootstrap`. To create the first Admin, set `ADMIN_EMAIL` and `ADMIN_NAME` on the web service before the first deploy. Bootstrap then creates the Admin while no users exist yet, and prints a single-use invite link in the deploy log. On staging, set `SEED_SAMPLE_DATA=true` to load the sample catalogue and example deals. On production, `SEED_CATALOGUE=true` loads only the sample catalogue, agreement library and selection rules (edit them to your real prices); remove it after go-live.
 
    > Railway doesn't apply `railway.json` to services created through its API. If the pre-deploy command or health check is missing, set them on the service. Use **Settings → Deploy**, or the Railway MCP `update-service` tool.
 6. **Production backups.** On the production Postgres service, open *Backups* and enable scheduled backups.
 
-### Rolling back
+### Rolling back and restoring
 
-In Railway, open the service's **Deployments** tab, choose a previous successful deployment and select **Redeploy**.
-
-Migrations are forward-only. If a release included a migration, deploy a fix-forward migration instead of rolling the database back. Use Railway's backup restore only for data loss.
-
-### Restoring a backup
-
-On the Postgres service, open *Backups*, pick the snapshot and select *Restore*. This restores into the same service. Redeploy the web service afterwards.
+See [`docs/operations.md`](docs/operations.md) — rollback (tested), backups and the restore procedure.
 
 ## CI
 
@@ -105,7 +102,7 @@ On every pull request and every push to `main`, GitHub Actions runs:
 
 - lint
 - type-check
-- unit tests
+- unit tests (engine, auth, integrations, advisor guardrails, jobs)
 - `prisma migrate deploy` against a fresh Postgres
 - the seed
 - a production build

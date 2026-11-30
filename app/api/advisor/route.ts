@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { auth } from '@/auth';
+import { apiUser } from '@/lib/session';
 import { AdvisorUnavailable, runTurn } from '@/lib/advisor/runtime';
 import type { AdvisorEvent } from '@/lib/advisor/types';
 import { rateLimit } from '@/lib/rate-limit';
@@ -18,14 +18,12 @@ const bodySchema = z.object({
 
 /** The advisor chat (brief §11.5): server-only, streamed to the panel as server-sent events. */
 export async function POST(req: Request) {
-  const session = await auth();
-  const u = session?.user;
-  if (!u?.id || !u.role) return Response.json({ error: 'Sign in first.' }, { status: 401 });
+  const { user, error } = await apiUser();
+  if (error) return error;
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'Bad request.' }, { status: 400 });
   // Per-user brake: 30 messages per 10 minutes.
-  const rl = rateLimit(`advisor:${u.id}`, 30, 10 * 60_000);
-  const user = { id: u.id, email: u.email ?? '', name: u.name ?? u.email ?? 'You', role: u.role, totpEnabled: u.totpEnabled };
+  const rl = rateLimit(`advisor:${user.id}`, 30, 10 * 60_000);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({

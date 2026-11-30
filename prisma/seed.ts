@@ -36,36 +36,6 @@ async function main() {
   const pro = await prisma.product.findUniqueOrThrow({ where: { sku: 'GM-TRK-PRO' } });
   const lite = await prisma.product.findUniqueOrThrow({ where: { sku: 'GM-TRK-LITE' } });
 
-  const ensureCustomer = async (data: Prisma.CustomerCreateInput) =>
-    (await prisma.customer.findFirst({ where: { companyName: data.companyName } })) ?? prisma.customer.create({ data });
-  const acme = await ensureCustomer({ companyName: 'Acme Mining (Pty) Ltd', registrationNo: '2011/004512/07', vatNo: '4120256789', contactPerson: 'Thandi Mokoena', email: 'procurement@acme-mining.example', phone: '+27 11 555 0101', physicalAddress: '12 Shaft Road, Rustenburg, 0299' });
-  const metro = await ensureCustomer({ companyName: 'Metro Rail Services', registrationNo: '2005/118230/07', contactPerson: 'Johan Pretorius', email: 'assets@metrorail.example', phone: '+27 21 555 0199', physicalAddress: '1 Station Square, Cape Town, 8001' });
-
-  if (!(await prisma.reseller.findFirst({ where: { registeredName: 'SecureLine Distribution (Pty) Ltd' } }))) {
-    await prisma.reseller.create({
-      data: {
-        registeredName: 'SecureLine Distribution (Pty) Ltd',
-        tradingName: 'SecureLine',
-        registrationNo: '2016/220114/07',
-        region: 'Gauteng',
-        status: 'ACTIVE',
-        creditTermsDays: 30,
-        creditLimit: 750000,
-        volumeTargetUnits: 600,
-        annuityTargetMrr: 60000,
-        contacts: { create: [{ name: 'Priya Naidoo', role: 'Managing Director', email: 'priya@secureline.example', isDirector: true }] },
-        priceLists: {
-          create: {
-            name: 'Standard wholesale 2026',
-            hardwareDiscountPct: 20,
-            effectiveFrom: new Date('2026-01-01'),
-            items: { create: [{ productId: pro.id, wholesalePrice: 2560, monthlyServiceFee: 95, monthlyRentalFee: 150 }] },
-          },
-        },
-      },
-    });
-  }
-
   // Agreement library (mock tenant) + starter selection rules (brief §3.1 examples).
   for (const t of MOCK_TEMPLATES) {
     await prisma.agreementTemplate.upsert({
@@ -93,6 +63,44 @@ async function main() {
     if (await prisma.agreementRule.findFirst({ where: { ruleKey: r.ruleKey, current: true } })) continue;
     await prisma.agreementRule.create({
       data: { ruleKey: r.ruleKey, priority: r.priority, description: r.description, conditions: r.conditions as Prisma.InputJsonValue, templateIds: await Promise.all(r.templates.map(tpl)), mode: r.mode ?? 'include', createdBy: 'seed' },
+    });
+  }
+
+
+  // Production starts with the catalogue, agreement library and rules only (SEED_CATALOGUE_ONLY=true).
+  // Everything below is sample data for staging and local development.
+  if (process.env.SEED_CATALOGUE_ONLY === 'true') {
+    console.info('Seed complete (catalogue, agreement library and rules only).');
+    return;
+  }
+
+  const ensureCustomer = async (data: Prisma.CustomerCreateInput) =>
+    (await prisma.customer.findFirst({ where: { companyName: data.companyName } })) ?? prisma.customer.create({ data });
+  const acme = await ensureCustomer({ companyName: 'Acme Mining (Pty) Ltd', registrationNo: '2011/004512/07', vatNo: '4120256789', contactPerson: 'Thandi Mokoena', email: 'procurement@acme-mining.example', phone: '+27 11 555 0101', physicalAddress: '12 Shaft Road, Rustenburg, 0299' });
+  const metro = await ensureCustomer({ companyName: 'Metro Rail Services', registrationNo: '2005/118230/07', contactPerson: 'Johan Pretorius', email: 'assets@metrorail.example', phone: '+27 21 555 0199', physicalAddress: '1 Station Square, Cape Town, 8001' });
+
+  if (!(await prisma.reseller.findFirst({ where: { registeredName: 'SecureLine Distribution (Pty) Ltd' } }))) {
+    await prisma.reseller.create({
+      data: {
+        registeredName: 'SecureLine Distribution (Pty) Ltd',
+        tradingName: 'SecureLine',
+        registrationNo: '2016/220114/07',
+        region: 'Gauteng',
+        status: 'ACTIVE',
+        creditTermsDays: 30,
+        creditLimit: 750000,
+        volumeTargetUnits: 600,
+        annuityTargetMrr: 60000,
+        contacts: { create: [{ name: 'Priya Naidoo', role: 'Managing Director', email: 'priya@secureline.example', isDirector: true }] },
+        priceLists: {
+          create: {
+            name: 'Standard wholesale 2026',
+            hardwareDiscountPct: 20,
+            effectiveFrom: new Date('2026-01-01'),
+            items: { create: [{ productId: pro.id, wholesalePrice: 2560, monthlyServiceFee: 95, monthlyRentalFee: 150 }] },
+          },
+        },
+      },
     });
   }
 

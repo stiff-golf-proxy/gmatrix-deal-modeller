@@ -91,7 +91,7 @@ export function AdvisorPanel({ customerMode = false }: { customerMode?: boolean 
     const onOpen = (e: Event) => {
       const d = (e as CustomEvent<{ conversationId?: string; prompt?: string }>).detail ?? {};
       show();
-      if (d.conversationId) void openConversation(d.conversationId);
+      if (d.conversationId && !customerMode) void openConversation(d.conversationId);
       if (d.prompt) setDraft(d.prompt);
     };
     const onScenario = (e: Event) => setScenarioId((e as CustomEvent<{ scenarioId: string | null }>).detail.scenarioId);
@@ -103,7 +103,7 @@ export function AdvisorPanel({ customerMode = false }: { customerMode?: boolean 
       window.removeEventListener('advisor:open', onOpen);
       window.removeEventListener('advisor:scenario', onScenario);
     };
-  }, [open, show, hide, openConversation]);
+  }, [open, show, hide, openConversation, customerMode]);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
@@ -239,9 +239,11 @@ export function AdvisorPanel({ customerMode = false }: { customerMode?: boolean 
                 <div className="truncate text-subhead font-semibold">{view === 'history' ? 'Conversations' : (title ?? 'Business Advisor')}</div>
                 {customerMode ? <div className="text-caption text-caution">Customer mode — internal figures hidden</div> : null}
               </div>
-              <button type="button" onClick={showHistory} aria-label="Conversation history" className="flex size-11 items-center justify-center rounded-full text-label-2 hover:bg-surface-2">
-                <History className="size-[18px]" aria-hidden />
-              </button>
+              {!customerMode ? (
+                <button type="button" onClick={showHistory} aria-label="Conversation history" className="flex size-11 items-center justify-center rounded-full text-label-2 hover:bg-surface-2">
+                  <History className="size-[18px]" aria-hidden />
+                </button>
+              ) : null}
               <button type="button" onClick={newChat} aria-label="New conversation" className="flex size-11 items-center justify-center rounded-full text-label-2 hover:bg-surface-2">
                 <Plus className="size-[18px]" aria-hidden />
               </button>

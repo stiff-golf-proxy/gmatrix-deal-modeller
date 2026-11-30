@@ -3,6 +3,7 @@
 import { AuthError } from 'next-auth';
 import { headers } from 'next/headers';
 import { z } from 'zod';
+import { clientIp } from '@/lib/client-ip';
 import { signIn, signOut } from '@/auth';
 import { audit } from '@/lib/audit';
 import { decrypt, encrypt } from '@/lib/crypto';
@@ -30,7 +31,7 @@ const safeNext = (n: unknown) => (typeof n === 'string' && n.startsWith('/') && 
 
 async function ip() {
   const h = await headers();
-  return h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
+  return clientIp(h);
 }
 
 // ───────────── Sign in / out ─────────────
@@ -67,7 +68,7 @@ export async function logout() {
 }
 
 export async function signOutEverywhere() {
-  const user = await requireUser();
+  const user = await requireUser({ allowWithout2fa: true });
   await prisma.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
   await audit({ actorId: user.id, actorLabel: user.email, action: 'auth.sign_out_all', summary: 'Signed out of all devices' });
   await signOut({ redirectTo: '/login' });
@@ -169,8 +170,13 @@ export async function inviteUser(_prev: FormState, form: FormData): Promise<Form
   return { ok: true, message: `Invite sent to ${email}.` };
 }
 
-export async function updateUser(userId: string, patch: { role?: 'ADMIN' | 'MANAGEMENT' | 'SALES'; active?: boolean }) {
+const userPatchSchema = z.object({ role: z.enum(['ADMIN', 'MANAGEMENT', 'SALES']).optional(), active: z.boolean().optional() }).strict();
+
+export async function updateUser(userId: string, input: { role?: 'ADMIN' | 'MANAGEMENT' | 'SALES'; active?: boolean }) {
   const admin = await requirePermission('users.manage');
+  const parsed = userPatchSchema.safeParse(input);
+  if (!parsed.success) return { error: 'Only role and active status can be changed here.' };
+  const patch = parsed.data;
   if (userId === admin.id && (patch.active === false || (patch.role && patch.role !== 'ADMIN'))) {
     return { error: 'You can’t remove your own Admin access. Ask another Admin.' };
   }
@@ -183,7 +189,10 @@ export async function updateUser(userId: string, patch: { role?: 'ADMIN' | 'MANA
 // ───────────── Two-factor (TOTP) ─────────────
 
 export async function startTotpEnrolment(): Promise<{ qrDataUrl: string; secret: string }> {
-  const user = await requireUser();
+  const user = await requireUser({ allowWithout2fa: true });
+  // Replacing a working authenticator needs the password and current code (Turn off first).
+  const current = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { totpEnabled: true } });
+  if (current.totpEnabled) throw new Error('Two-factor authentication is already on. Turn it off with your password and current code first.');
   const secret = newTotpSecret();
   await prisma.user.update({ where: { id: user.id }, data: { totpSecretEnc: encrypt(secret), totpEnabled: false } });
   const { qrDataUrl } = await totpEnrolment(secret, user.email);
@@ -191,7 +200,7 @@ export async function startTotpEnrolment(): Promise<{ qrDataUrl: string; secret:
 }
 
 export async function confirmTotpEnrolment(_prev: FormState, form: FormData): Promise<FormState> {
-  const user = await requireUser();
+  const user = await requireUser({ allowWithout2fa: true });
   const u = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
   if (!u.totpSecretEnc) return { error: 'Start set-up again.' };
   if (!verifyTotp(decrypt(u.totpSecretEnc), String(form.get('code') ?? ''), u.email)) return { fieldErrors: { code: 'That code didn’t match. Enter the current 6-digit code.' } };
@@ -201,7 +210,7 @@ export async function confirmTotpEnrolment(_prev: FormState, form: FormData): Pr
 }
 
 export async function disableTotp(_prev: FormState, form: FormData): Promise<FormState> {
-  const user = await requireUser();
+  const user = await requireUser({ allowWithout2fa: true });
   const u = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
   const security = await getSetting('security');
   if (security.require2faForAdminAndManagement && u.role !== 'SALES') return { error: 'Two-factor authentication is required for your role.' };

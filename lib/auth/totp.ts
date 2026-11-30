@@ -17,6 +17,14 @@ export async function totpEnrolment(secretBase32: string, email: string) {
 }
 
 /** Accepts the current code and one step either side for clock drift. */
+/** The 30-second time step a valid code belongs to (for replay protection), or null if invalid. */
+export function totpStep(secretBase32: string, code: string, email = 'user', now = Date.now()): number | null {
+  const clean = code.replace(/\s/g, '');
+  if (!/^\d{6}$/.test(clean)) return null;
+  const delta = totpFor(secretBase32, email).validate({ token: clean, window: 1, timestamp: now });
+  return delta === null ? null : Math.floor(now / 30_000) + delta;
+}
+
 export function verifyTotp(secretBase32: string, code: string, email = 'user'): boolean {
   const clean = code.replace(/\s/g, '');
   if (!/^\d{6}$/.test(clean)) return false;

@@ -2,8 +2,9 @@
  * Runs after migrations on every deploy (Railway pre-deploy). Safe to repeat:
  *  1. If there are no users yet and ADMIN_EMAIL / ADMIN_NAME are set, creates the first Admin and
  *     prints a single-use invite link (7 days) to the deploy log. Never runs again once anyone exists.
- *  2. If SEED_SAMPLE_DATA=true, runs the idempotent seed (sample catalogue, example deals). Leave it
- *     unset in production.
+ *  2. Seeds idempotently: SEED_SAMPLE_DATA=true loads the full sample set (staging); SEED_CATALOGUE=true
+ *     loads only the sample catalogue, agreement library and selection rules (production go-live).
+ *     Existing records are never overwritten.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -28,6 +29,7 @@ async function main() {
   }
   await prisma.$disconnect();
   if (process.env.SEED_SAMPLE_DATA === 'true') execFileSync('npx', ['tsx', 'prisma/seed.ts'], { stdio: 'inherit' });
+  else if (process.env.SEED_CATALOGUE === 'true') execFileSync('npx', ['tsx', 'prisma/seed.ts'], { stdio: 'inherit', env: { ...process.env, SEED_CATALOGUE_ONLY: 'true' } });
 }
 
 main().catch((e) => {

@@ -6,7 +6,7 @@ import { requireUser } from '@/lib/session';
 export const metadata = { title: 'Settings' };
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+  const user = await requireUser({ allowWithout2fa: true });
   const visible = SETTINGS_SECTIONS.filter((s) => !s.view || can(user.role, s.view)).map((s) => s.slug);
   return (
     <div className="mx-auto flex max-w-6xl gap-8 pt-6">

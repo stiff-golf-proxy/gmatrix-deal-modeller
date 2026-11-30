@@ -5,6 +5,7 @@ vi.mock('@/auth', () => ({ auth: async () => null, signIn: async () => undefined
 vi.mock('@/lib/session', () => ({ requireUser: async () => { throw new Error('no session'); }, requirePermission: async () => { throw new Error('no session'); } }));
 import { TOOL_DEFINITIONS, TOOLS, toolByName } from './tools';
 import { buildSystemPrompt } from './prompt';
+import { CUSTOMER_MODE_TOOLS } from './runtime';
 
 describe('advisor toolset guardrails (brief §11.3)', () => {
   it('has exactly the reviewed toolset: nothing that approves, sends to DraftSmith, deletes, or changes prices, assumptions, limits or users', () => {
@@ -34,6 +35,10 @@ describe('advisor toolset guardrails (brief §11.3)', () => {
     expect(toolByName.get('update_scenario')!.schema.safeParse({ patch: { lines: [{ product: 'pro', quantity: -5 }] } }).success).toBe(false);
     expect(toolByName.get('update_opportunity')!.schema.safeParse({ stage: 'SIGNED' }).success).toBe(false);
     expect(toolByName.get('add_additional_cost')!.schema.safeParse({ label: 'SIM', amount: 35, frequency: 'MONTHLY', basis: 'PER_UNIT', classification: 'ANNUITY' }).success).toBe(true);
+  });
+  it('Customer mode only offers read tools that are redacted for the customer', () => {
+    expect([...CUSTOMER_MODE_TOOLS].sort()).toEqual(['compare_scenarios', 'get_deal', 'list_products', 'run_scenario']);
+    for (const n of CUSTOMER_MODE_TOOLS) expect(toolByName.get(n)!.kind).toBe('read');
   });
   it('the system prompt carries the non-negotiables', () => {
     const p = buildSystemPrompt({ businessContext: 'X', userName: 'Sam', role: 'sales' });

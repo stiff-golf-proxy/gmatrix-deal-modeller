@@ -34,6 +34,8 @@ model User {
   // TOTP secret encrypted with ENCRYPTION_KEY (AES-256-GCM); null until enrolled and confirmed.
   totpSecretEnc    String?
   totpEnabled      Boolean   @default(false)
+  /// Last accepted TOTP time step: a code can't be replayed within its window.
+  totpLastStep     Int?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -583,6 +585,8 @@ model AdvisorConversation {
   /// Frozen when the conversation starts: the API ties thinking to an unchanged system prompt and tool list.
   systemPrompt String?
   model        String?
+  /// Started on the customer presentation screen: internal tools and figures are never available in it.
+  customerMode Boolean  @default(false)
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   actions      AdvisorAction[]
@@ -620,4 +624,11 @@ model AdvisorUsage {
   costZar         Decimal @default(0) @db.Decimal(18, 4)
 
   @@unique([userId, month])
+}
+
+/// One row per reminder or digest already emailed, so a scheduled job never sends the same one twice.
+model ReminderSent {
+  key    String   @id // e.g. doc:<id>:30, renewal:<resellerId>:<end>, digest:<userId>:<monday>
+  sentAt DateTime @default(now())
+  to     String
 }
