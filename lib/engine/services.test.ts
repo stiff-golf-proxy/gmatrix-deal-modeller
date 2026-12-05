@@ -179,6 +179,23 @@ describe('phased rollout', () => {
       expect(early.warnings.join(' ')).toMatch(/before month 0/);
     });
 
+    it('times the subscription on its own', () => {
+      const rental: ScenarioInput = { ...base, type: 'RENTAL', lines: base.lines.map((l) => ({ ...l, unitSalePrice: 0 })), services: [], rollout: { waves: [{ month: 2, pct: 50 }, { month: 8, pct: 50 }], activationLagMonths: 1 } };
+      const sub = { description: 'Per cylinder', quantity: 60_000, monthlyRate: 16.5 };
+      const withWaves = runScenario({ ...rental, subscription: sub });
+      // Default: half the fee from each wave's go-live (months 3 and 9), billed in arrears.
+      expect(withWaves.months[4]!.inflowAnnuity).toBeCloseTo(990_000 * 0.5, 4);
+      expect(withWaves.months[10]!.inflowAnnuity).toBeCloseTo(990_000, 4);
+      // All billed from the first go-live (e.g. a minimum commitment), and the same a month earlier.
+      const first = runScenario({ ...rental, subscription: { ...sub, rolloutTiming: { mode: 'FIRST', leadMonths: 0 } } });
+      expect(first.months[4]!.inflowAnnuity).toBeCloseTo(990_000, 4);
+      expect(first.revenue.total).toBeCloseTo(35_640_000, 2);
+      const later = runScenario({ ...rental, subscription: { ...sub, rolloutTiming: { mode: 'WAVES', leadMonths: -3 } } });
+      expect(later.months[4]!.inflowAnnuity).toBe(0);
+      expect(later.months[7]!.inflowAnnuity).toBeCloseTo(990_000 * 0.5, 4);
+      expect(later.horizonMonths).toBe(withWaves.horizonMonths + 3);
+    });
+
     it('ignores line timing without a rollout', () => {
       const r = runScenario({ ...base, lines: base.lines.map((l) => ({ ...l, rolloutTiming: { mode: 'WAVES' as const, leadMonths: -6 } })) });
       expect(r.months[0]!.outflowHardwarePurchase).toBeCloseTo(runScenario(base).costs.hardware, 4);

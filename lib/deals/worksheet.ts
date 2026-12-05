@@ -87,7 +87,8 @@ export function worksheetIssues(d: ScenarioDraft): string[] {
     else if (Math.abs(waves - 100) > 0.01) issues.push(`Rollout waves add up to ${round2(waves)}%, not 100%.`);
     if (d.type === 'CUSTOM') issues.push('On a custom schedule the rollout phases costs and recurring charges; the hardware payment plan still starts at month 0.');
     const first = Math.min(...d.rollout.waves.filter((w) => w.pct > 0).map((w) => w.month));
-    const early = [...d.lines, ...d.services].filter((it) => it.timing && it.timing.leadMonths > first).map((it) => it.description);
+    const timed = [...d.lines, ...d.services.filter((sv) => !sv.tbc), ...(hasSubscription(d) ? [{ description: d.subscription.label, timing: d.subscription.timing }] : [])];
+    const early = timed.filter((it) => it.timing && it.timing.leadMonths > first).map((it) => it.description);
     if (early.length && Number.isFinite(first)) issues.push(`${early.join(', ')} ${early.length === 1 ? 'is' : 'are'} set to go in before month 0; ordered at month 0 instead. Move the first wave later to show the lead time.`);
   }
   const supplier = d.supplierSchedule.reduce((t, m) => t + m.pct, 0);
@@ -343,7 +344,7 @@ export function rolloutTimeline(d: ScenarioDraft): WaveRow[] {
 export interface StagedRow {
   key: string;
   label: string;
-  kind: 'Hardware' | 'Service';
+  kind: 'Hardware' | 'Service' | 'Subscription';
   timing: RolloutTimingDraft;
   /** First order and go-live month, as the engine places them (never before month 0). */
   orderMonth: number;
@@ -367,7 +368,13 @@ export function stagedItems(d: ScenarioDraft): StagedRow[] {
   return [
     ...d.lines.flatMap((l, i) => (l.quantity > 0 ? row(l.key ?? `line-${i}`, l.description, 'Hardware', l.timing) : [])),
     ...d.services.flatMap((sv) => (sv.quantity > 0 && !sv.tbc ? row(sv.key, sv.description, 'Service', sv.timing) : [])),
+    ...(hasSubscription(d) ? row('subscription', d.subscription.label, 'Subscription', d.subscription.timing) : []),
   ];
+}
+
+/** A rental with its all-in subscription switched on and counting units. */
+export function hasSubscription(d: ScenarioDraft): boolean {
+  return d.type === 'RENTAL' && d.subscription.enabled && d.subscription.quantity > 0;
 }
 
 export interface RolloutComparison {

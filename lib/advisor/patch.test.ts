@@ -91,4 +91,9 @@ describe('advisor result summary', () => {
     expect('timing' in draft.rollout).toBe(false);
     expect(() => applyScenarioPatch(d, { rollout: { timing: [{ item: 'Nope', mode: 'FIRST', leadMonths: 0 }] } }, cat)).toThrow(/Nope/);
   });
+  it('sets the subscription’s rollout timing', () => {
+    const d = { ...base(), type: 'RENTAL' as const, subscription: { enabled: true, label: 'Per cylinder', qty: { mode: 'FIXED' as const }, quantity: 100, monthlyRate: 10 } };
+    const { draft } = applyScenarioPatch(d, { rollout: { timing: [{ item: 'subscription', mode: 'FIRST', leadMonths: 0 }] } }, cat);
+    expect(draft.subscription.timing).toEqual({ mode: 'FIRST', leadMonths: 0 });
+  });
 });

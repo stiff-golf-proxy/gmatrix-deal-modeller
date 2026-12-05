@@ -113,6 +113,7 @@ export const subscriptionSchema = z.object({
   qty: qtyRuleSchema,
   quantity: z.number().int().min(0).max(10_000_000),
   monthlyRate: num(0, 1e7),
+  timing: rolloutTimingSchema.optional(),
 });
 
 export const additionalCostSchema = z.object({
@@ -227,7 +228,7 @@ export function toEngineInput(d: ScenarioDraft): ScenarioInput {
     services: d.services.filter((s) => !s.tbc).map((s) => ({ description: s.description, quantity: s.quantity, kind: s.kind, period: s.period, unitCost: s.unitCost, unitPrice: s.unitPrice, rolloutTiming: s.timing })),
     capitalSchedule: d.type === 'SALE' && d.capitalSchedule.length ? d.capitalSchedule : undefined,
     supplierSchedule: d.supplierSchedule.length ? d.supplierSchedule : undefined,
-    subscription: d.type === 'RENTAL' && d.subscription.enabled ? { description: d.subscription.label, quantity: d.subscription.quantity, monthlyRate: d.subscription.monthlyRate } : undefined,
+    subscription: d.type === 'RENTAL' && d.subscription.enabled ? { description: d.subscription.label, quantity: d.subscription.quantity, monthlyRate: d.subscription.monthlyRate, rolloutTiming: d.subscription.timing } : undefined,
     costEscalationPct: d.costEscalationPct,
     rollout: d.rollout.enabled && d.rollout.waves.length ? { waves: d.rollout.waves.map(({ month, pct }) => ({ month, pct })), activationLagMonths: d.rollout.activationLagMonths } : undefined,
   };
