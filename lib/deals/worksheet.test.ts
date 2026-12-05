@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runScenario } from '@/lib/engine';
 import { newScenarioDraft, scenarioDraftSchema, toEngineInput, type LineDraft, type ScenarioDraft, type ServiceDraft } from './scenario';
-import { costSheet, fxSensitivity, priceFromMargin, resolveDraft, scaleBands, solveSubscriptionRate, worksheetIssues } from './worksheet';
+import { compareRollout, rolloutPreset, rolloutTimeline, costSheet, fxSensitivity, priceFromMargin, resolveDraft, scaleBands, solveSubscriptionRate, worksheetIssues } from './worksheet';
 
 /**
  * The smart cylinder tracking deal as it would be entered: dollar costs, a sizing footprint
@@ -166,5 +166,38 @@ describe('issues', () => {
     expect(issues.some((i) => i.includes('50%'))).toBe(true);
     // The quantity is kept rather than zeroed.
     expect(resolveDraft(broken).lines.find((l) => l.key === 'rlv')!.quantity).toBe(600);
+  });
+});
+
+describe('phased rollout', () => {
+  const phased = () => {
+    const d = cylinderDeal('RENTAL');
+    return resolveDraft({ ...d, subscription: { enabled: true, label: 'Per cylinder', qty: { mode: 'DRIVER', driver: 'cyl', per: 1 }, quantity: 0, monthlyRate: 16.5 }, rollout: { enabled: true, activationLagMonths: 2, waves: rolloutPreset('PILOT_WAVES') } });
+  };
+
+  it('presets always add up to 100%', () => {
+    for (const w of [rolloutPreset('PILOT_WAVES'), rolloutPreset('EVEN', { waves: 3, months: 12 }), rolloutPreset('EVEN', { waves: 7, months: 18 })]) expect(w.reduce((t, x) => t + x.pct, 0)).toBeCloseTo(100, 6);
+    expect(rolloutPreset('EVEN', { waves: 3, months: 12 }).map((w) => w.month)).toEqual([0, 6, 12]);
+  });
+
+  it('lays out devices and capital per wave', () => {
+    const t = rolloutTimeline(phased());
+    expect(t.map((w) => w.label)).toEqual(['Pilot', 'Wave 1', 'Wave 2', 'Wave 3']);
+    expect(t[0]).toMatchObject({ orderMonth: 2, liveMonth: 4, devices: Math.round(61_182 * 0.05) });
+    expect(t.at(-1)!.cumulativeDevices).toBeCloseTo(61_182, -1);
+    expect(t.reduce((s, w) => s + w.capital, 0)).toBeCloseTo(16_588_440, 2);
+  });
+
+  it('shows what phasing does to the cash need, with the same revenue', () => {
+    const c = compareRollout(phased())!;
+    expect(c.phased.peakCashRequirement).toBeLessThan(c.allAtOnce.peakCashRequirement);
+    expect(c.phased.horizonMonths).toBe(14 + 2 + 36);
+    expect(runScenario(toEngineInput(phased())).revenue.total).toBeCloseTo(35_640_000, 2);
+    expect(compareRollout({ ...phased(), rollout: { ...phased().rollout, enabled: false } })).toBeNull();
+  });
+
+  it('flags waves that do not add up', () => {
+    const d = phased();
+    expect(worksheetIssues({ ...d, rollout: { ...d.rollout, waves: [{ label: 'A', month: 0, pct: 60 }] } }).some((i) => i.includes('60%'))).toBe(true);
   });
 });

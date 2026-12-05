@@ -17,6 +17,7 @@ export const DEFAULT_WORKSHEET = { fxRate: 18, landedFactor: 1, targetMarginPct:
   drivers: { key: string; label: string; value: number }[];
   bands: { driver: string | null; rows: { value: number; marginPct: number }[] };
 };
+export const DEFAULT_ROLLOUT = { enabled: false, activationLagMonths: 2, waves: [] } as { enabled: boolean; activationLagMonths: number; waves: { label: string; month: number; pct: number }[] };
 export const DEFAULT_SUBSCRIPTION = { enabled: false, label: 'Subscription', qty: { mode: 'FIXED' as const }, quantity: 0, monthlyRate: 0 };
 
 // ── Worksheet rules (see lib/deals/worksheet.ts) ──
@@ -93,6 +94,13 @@ export const worksheetSchema = z.object({
 
 export const milestoneSchema = z.object({ month: z.number().int().min(0).max(120), pct: num(0, 100) });
 
+/** Phased deployment: waves of the whole deal, each ordered in a month and live `activationLagMonths` later. */
+export const rolloutSchema = z.object({
+  enabled: z.boolean(),
+  activationLagMonths: z.number().int().min(0).max(24),
+  waves: z.array(z.object({ label: z.string().trim().max(40), month: z.number().int().min(0).max(120), pct: num(0, 100) })).max(24),
+});
+
 export const subscriptionSchema = z.object({
   enabled: z.boolean(),
   label: z.string().trim().min(1).max(60),
@@ -156,6 +164,7 @@ export const scenarioDraftSchema = z.object({
   subscription: subscriptionSchema.default(() => ({ ...DEFAULT_SUBSCRIPTION })),
   /** Annual increase on recurring service costs, %. */
   costEscalationPct: num(0, 50).default(0),
+  rollout: rolloutSchema.default(() => ({ ...DEFAULT_ROLLOUT })),
 });
 
 export type QtyRule = z.infer<typeof qtyRuleSchema>;
@@ -166,6 +175,7 @@ export type DriverDraft = z.infer<typeof driverSchema>;
 export type WorksheetDraft = z.infer<typeof worksheetSchema>;
 export type Milestone = z.infer<typeof milestoneSchema>;
 export type SubscriptionDraft = z.infer<typeof subscriptionSchema>;
+export type RolloutDraft = z.infer<typeof rolloutSchema>;
 
 export type LineDraft = z.infer<typeof lineSchema>;
 export type AdditionalCostDraft = z.infer<typeof additionalCostSchema>;
@@ -212,6 +222,7 @@ export function toEngineInput(d: ScenarioDraft): ScenarioInput {
     supplierSchedule: d.supplierSchedule.length ? d.supplierSchedule : undefined,
     subscription: d.type === 'RENTAL' && d.subscription.enabled ? { description: d.subscription.label, quantity: d.subscription.quantity, monthlyRate: d.subscription.monthlyRate } : undefined,
     costEscalationPct: d.costEscalationPct,
+    rollout: d.rollout.enabled && d.rollout.waves.length ? { waves: d.rollout.waves.map(({ month, pct }) => ({ month, pct })), activationLagMonths: d.rollout.activationLagMonths } : undefined,
   };
 }
 
@@ -268,6 +279,7 @@ export function newScenarioDraft(
     supplierSchedule: [],
     subscription: { ...DEFAULT_SUBSCRIPTION },
     costEscalationPct: 0,
+    rollout: { ...DEFAULT_ROLLOUT },
     ...from,
   };
   const draft = { ...base, id, type, lines: (from?.lines ?? []).map(({ id: _id, ...l }) => l), additionalCosts: (from?.additionalCosts ?? []).map(({ id: _id, ...c }) => c) };

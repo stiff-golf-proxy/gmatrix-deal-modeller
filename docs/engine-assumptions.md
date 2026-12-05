@@ -38,6 +38,11 @@ Finance should confirm or correct each item before deals are modelled for real.
 | 28 | **Cost & margin sheet** | Programme totals are capital + recurring × years at today's prices — no escalation, no timing — to match the internal cost sheets. NPV, IRR, payback and peak cash come from the engine and do include timing. Items marked *quoted later* are listed but left out of every figure. | `costSheet` |
 | 29 | **Volume bands** | Each band sets one sizing count and the target margin. Lines priced from the target margin re-price; lines with their own margin, set prices or fixed quantities hold. | `scaleBands` |
 | 30 | **Exchange-rate risk** | Selling prices are frozen at today's values and dollar costs re-converted at ±5% and ±10%. No pass-through clause is modelled. | `fxSensitivity` |
+| 31 | **Phased rollout** | Each wave is a share of *every* quantity (all lines and services roll out at the same pace). A wave's hardware is bought, invoiced to the customer (sale milestones) and funded from its order month; go-live is order month + the lag. Commissioning, recurring services, monthly fees, the subscription, the platform fee and per-unit costs start at go-live. | `rollout` in `runScenario` |
+| 32 | **Term per wave** | Every wave runs the full term from its own go-live, so term totals (revenue, cost, margin) are unchanged; only timing moves. The last billing month is the last go-live + term. Escalation counts anniversaries from each wave's own go-live. | same |
+| 33 | **Not phased** | The installation fee and per-deal additional costs fall in month 0. A custom instalment plan (deposit + instalments) stays on the whole contract and is not split by wave. | same |
+| 34 | **Funder per wave** | With funder finance, each wave is drawn down at its order month with its own amortisation schedule; the schedules are summed. | same |
+| 35 | **Phased vs all at once** | The Rollout panel re-runs the engine without the rollout to show the difference in peak cash, NPV, IRR and payback. | `compareRollout` |
 
 ## Reseller performance (league table)
 

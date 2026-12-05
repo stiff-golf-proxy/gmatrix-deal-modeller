@@ -10,8 +10,8 @@
  * gross profit per line, capital vs recurring, programme totals, volume bands and exchange-rate risk.
  */
 
-import { runScenario } from '@/lib/engine';
-import { toEngineInput, type CostSource, type LineDraft, type PriceRule, type QtyRule, type ScenarioDraft, type ServiceDraft } from './scenario';
+import { runScenario, type ScenarioResult } from '@/lib/engine';
+import { toEngineInput, type RolloutDraft, type CostSource, type LineDraft, type PriceRule, type QtyRule, type ScenarioDraft, type ServiceDraft } from './scenario';
 
 export const newKey = () => Math.random().toString(36).slice(2, 10);
 
@@ -81,6 +81,12 @@ export function worksheetIssues(d: ScenarioDraft): string[] {
   }
   const capital = d.capitalSchedule.reduce((t, m) => t + m.pct, 0);
   if (d.type === 'SALE' && d.capitalSchedule.length && Math.abs(capital - 100) > 0.01) issues.push(`Customer payment milestones add up to ${round2(capital)}%, not 100%.`);
+  if (d.rollout.enabled) {
+    const waves = d.rollout.waves.reduce((t, w) => t + w.pct, 0);
+    if (!d.rollout.waves.length) issues.push('The rollout is switched on but has no waves, so everything is treated as deployed at once.');
+    else if (Math.abs(waves - 100) > 0.01) issues.push(`Rollout waves add up to ${round2(waves)}%, not 100%.`);
+    if (d.type === 'CUSTOM') issues.push('On a custom schedule the rollout phases costs and recurring charges; the hardware payment plan still starts at month 0.');
+  }
   const supplier = d.supplierSchedule.reduce((t, m) => t + m.pct, 0);
   if (d.supplierSchedule.length && Math.abs(supplier - 100) > 0.01) issues.push(`Supplier payments add up to ${round2(supplier)}%, not 100%.`);
   return issues;
@@ -296,4 +302,65 @@ export function newService(kind: ServiceDraft['kind'], d: ScenarioDraft): Servic
 
 export function newCustomLine(d: ScenarioDraft): LineDraft {
   return { productId: null, key: newKey(), description: 'New device', quantity: 1, unitCost: 0, unitSalePrice: 0, monthlyFee: 0, qty: { mode: 'FIXED' }, cost: { currency: 'ZAR', usd: 0, landed: true }, price: d.worksheet.targetMarginPct > 0 ? { mode: 'MARGIN', marginPct: null } : { mode: 'MANUAL' } };
+}
+
+// ───────────── Phased rollout ─────────────
+
+export interface WaveRow {
+  label: string;
+  orderMonth: number;
+  liveMonth: number;
+  pct: number;
+  devices: number;
+  cumulativeDevices: number;
+  /** Capital-route value of the wave (hardware + once-off services). */
+  capital: number;
+}
+
+/** What each wave deploys, by device count and capital value. */
+export function rolloutTimeline(d: ScenarioDraft): WaveRow[] {
+  if (!d.rollout.enabled) return [];
+  const sheet = costSheet(d);
+  let cum = 0;
+  return [...d.rollout.waves]
+    .map((w, i) => ({ w, i }))
+    .sort((a, b) => a.w.month - b.w.month || a.i - b.i)
+    .map(({ w, i }) => {
+      const devices = Math.round((sheet.devices * w.pct) / 100);
+      cum += devices;
+      return { label: w.label || `Wave ${i + 1}`, orderMonth: w.month, liveMonth: w.month + d.rollout.activationLagMonths, pct: w.pct, devices, cumulativeDevices: cum, capital: (sheet.capital.sell * w.pct) / 100 };
+    });
+}
+
+export interface RolloutComparison {
+  phased: Pick<ScenarioResult, 'peakCashRequirement' | 'peakCashMonth' | 'npv' | 'irr' | 'paybackMonth' | 'horizonMonths'>;
+  allAtOnce: RolloutComparison['phased'];
+}
+
+/** The same scenario with and without its rollout — what phasing does to cash, NPV and payback. */
+export function compareRollout(d: ScenarioDraft): RolloutComparison | null {
+  if (!d.rollout.enabled || !d.rollout.waves.length) return null;
+  const pick = (r: ScenarioResult) => ({ peakCashRequirement: r.peakCashRequirement, peakCashMonth: r.peakCashMonth, npv: r.npv, irr: r.irr, paybackMonth: r.paybackMonth, horizonMonths: r.horizonMonths });
+  try {
+    return { phased: pick(runScenario(toEngineInput(d))), allAtOnce: pick(runScenario(toEngineInput({ ...d, rollout: { ...d.rollout, enabled: false } }))) };
+  } catch {
+    return null;
+  }
+}
+
+/** Starting points for the waves. */
+export function rolloutPreset(kind: 'PILOT_WAVES' | 'EVEN', opts: { months?: number; waves?: number } = {}): RolloutDraft['waves'] {
+  if (kind === 'PILOT_WAVES') {
+    // Survey and design, a small pilot, then regional waves — the shape of a typical national programme.
+    return [
+      { label: 'Pilot', month: 2, pct: 5 },
+      { label: 'Wave 1', month: 6, pct: 30 },
+      { label: 'Wave 2', month: 10, pct: 35 },
+      { label: 'Wave 3', month: 14, pct: 30 },
+    ];
+  }
+  const n = Math.max(1, Math.min(24, Math.round(opts.waves ?? 4)));
+  const span = Math.max(0, Math.round(opts.months ?? 12));
+  const base = Math.floor((100 / n) * 100) / 100;
+  return Array.from({ length: n }, (_, i) => ({ label: `Wave ${i + 1}`, month: n === 1 ? 0 : Math.round((span * i) / (n - 1)), pct: i === n - 1 ? round2(100 - base * (n - 1)) : base }));
 }

@@ -95,3 +95,48 @@ describe('services and programme pricing', () => {
     expect(r.months[0]!.inflowHardware).toBeCloseTo(16_588_440, 2);
   });
 });
+
+describe('phased rollout', () => {
+  const rollout = { waves: [{ month: 0, pct: 10 }, { month: 6, pct: 40 }, { month: 12, pct: 50 }], activationLagMonths: 2 };
+
+  it('keeps term totals but moves them in time, each wave running the full term from go-live', () => {
+    const flat = runScenario(base);
+    const r = runScenario({ ...base, rollout });
+    expect(r.revenue.total).toBeCloseTo(flat.revenue.total, 2);
+    expect(r.costs.total).toBeCloseTo(flat.costs.total, 2);
+    expect(r.horizonMonths).toBe(12 + 2 + 36);
+    // Hardware is bought per wave at its order month.
+    expect(r.months[0]!.outflowHardwarePurchase).toBeCloseTo(flat.costs.hardware * 0.1, 4);
+    expect(r.months[6]!.outflowHardwarePurchase).toBeCloseTo(flat.costs.hardware * 0.4, 4);
+    // Commissioning and the first year of recurring charges fall at go-live.
+    expect(r.months[2]!.outflowServices).toBeCloseTo((3_303_828 + 3_402_324) * 0.1, 2);
+    expect(r.months[2]!.inflowAnnuity).toBeCloseTo(5_670_540 * 0.1, 2);
+    expect(r.months[0]!.inflowAnnuity).toBe(0);
+  });
+
+  it('applies customer and supplier milestones from each wave’s order month', () => {
+    const r = runScenario({ ...base, rollout, capitalSchedule: [{ month: 0, pct: 50 }, { month: 2, pct: 50 }], supplierSchedule: [{ month: 1, pct: 100 }] });
+    expect(r.months[6]!.inflowHardware).toBeCloseTo(16_588_440 * 0.4 * 0.5, 2);
+    expect(r.months[8]!.inflowHardware).toBeCloseTo(16_588_440 * 0.4 * 0.5, 2);
+    expect(r.months[7]!.outflowHardwarePurchase).toBeCloseTo(r.costs.hardware * 0.4, 4);
+  });
+
+  it('cuts the cash a subscription needs up front', () => {
+    const rental: ScenarioInput = { ...base, type: 'RENTAL', lines: base.lines.map((l) => ({ ...l, unitSalePrice: 0 })), subscription: { description: 'Per cylinder', quantity: 60_000, monthlyRate: 16.5 } };
+    const flat = runScenario(rental);
+    const phased = runScenario({ ...rental, rollout });
+    expect(phased.peakCashRequirement).toBeLessThan(flat.peakCashRequirement * 0.8);
+    expect(phased.revenue.total).toBeCloseTo(35_640_000, 2);
+  });
+
+  it('draws funder finance per wave', () => {
+    const funded = runScenario({ ...base, type: 'RENTAL', funding: { type: 'FUNDER', fundedPct: 100, depositPct: 0, annualRatePct: 12, termMonths: 24, balloonPct: 0, upfrontFee: 0 }, rollout: { waves: [{ month: 0, pct: 50 }, { month: 12, pct: 50 }], activationLagMonths: 0 } });
+    expect(funded.funderSchedule![0]!.month).toBe(1);
+    expect(funded.funderSchedule!.at(-1)!.month).toBe(36);
+    expect(funded.months[0]!.outflowHardwarePurchase).toBe(0);
+  });
+
+  it('rejects waves that do not add up', () => {
+    expect(() => runScenario({ ...base, rollout: { waves: [{ month: 0, pct: 60 }], activationLagMonths: 0 } })).toThrow(/100%/);
+  });
+});

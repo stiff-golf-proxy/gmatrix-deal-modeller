@@ -9,7 +9,7 @@ import { formatRand } from '@/lib/format';
 import { fillMissingPrices, type AdditionalCostDraft, type CatalogueProduct, type ScenarioDraft } from '@/lib/deals/scenario';
 import { worksheetIssues } from '@/lib/deals/worksheet';
 import { MilestoneEditor, Section, selectCls } from './worksheet/controls';
-import { HardwareSection, PricingBasisSection, ServicesSection, SizingSection, SubscriptionSection } from './worksheet/WorksheetInputs';
+import { HardwareSection, PricingBasisSection, RolloutSection, ServicesSection, SizingSection, SubscriptionSection } from './worksheet/WorksheetInputs';
 
 type Update = (patch: Partial<ScenarioDraft> | ((d: ScenarioDraft) => Partial<ScenarioDraft>)) => void;
 
@@ -51,6 +51,7 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable, highligh
       <HardwareSection d={d} update={update} catalogue={catalogue} editable={editable} flash={hl('lines')} />
       <ServicesSection d={d} update={update} flash={hl('services')} />
       {d.type === 'RENTAL' ? <SubscriptionSection d={d} update={update} flash={hl('subscription')} /> : null}
+      <RolloutSection d={d} update={update} flash={hl('rollout')} />
       <PricingBasisSection d={d} update={update} flash={hl('pricing')} />
 
       <Section flash={hl('deal')} title="Deal">

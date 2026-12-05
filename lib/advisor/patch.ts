@@ -65,6 +65,14 @@ export const scenarioPatchSchema = z.object({
   fxRate: z.number().min(0.01).max(1000).optional().describe('Rand per US dollar for costs entered in dollars.'),
   targetMarginPct: z.number().min(0).max(95).optional().describe('Target gross margin on selling price; re-prices lines priced from the target margin.'),
   subscriptionRate: money.optional().describe('Rental only: subscription fee per counted unit per month.'),
+  rollout: z
+    .object({
+      enabled: z.boolean().optional(),
+      activationLagMonths: z.number().int().min(0).max(24).optional().describe('Months from ordering a wave to go-live.'),
+      waves: z.array(z.object({ label: z.string().trim().max(40), month: z.number().int().min(0).max(120), pct: z.number().min(0).max(100) })).max(24).optional().describe('Replaces all waves. Shares must total 100.'),
+    })
+    .optional()
+    .describe('Phased deployment: waves ordered in a month, live after the lag; recurring charges start at go-live.'),
 });
 export type ScenarioPatch = z.infer<typeof scenarioPatchSchema>;
 
@@ -180,6 +188,15 @@ export function applyScenarioPatch(d: ScenarioDraft, patch: ScenarioPatch, catal
     if (patch.subscriptionRate !== next.subscription.monthlyRate || !next.subscription.enabled) changes.push(`Subscription ${fmt(next.subscription.monthlyRate)} → ${fmt(patch.subscriptionRate)} per unit a month`);
     next = { ...next, subscription: { ...next.subscription, enabled: true, monthlyRate: patch.subscriptionRate } };
   }
+  if (patch.rollout) {
+    const before = next.rollout;
+    const after = { ...before, ...Object.fromEntries(Object.entries(patch.rollout).filter(([, v]) => v !== undefined)) } as typeof before;
+    if (patch.rollout.waves && !patch.rollout.enabled && patch.rollout.enabled !== false) after.enabled = true;
+    if (after.enabled !== before.enabled) changes.push(after.enabled ? 'Rollout switched on' : 'Rollout switched off');
+    if (after.activationLagMonths !== before.activationLagMonths) changes.push(`Go-live lag ${before.activationLagMonths} → ${after.activationLagMonths} months`);
+    if (patch.rollout.waves) changes.push(`Rollout waves: ${after.waves.map((w) => `${w.label || 'wave'} ${w.pct}% at month ${w.month}`).join(', ')}`);
+    next = { ...next, rollout: after };
+  }
   next = resolveDraft(next);
 
   if (patch.name && patch.name !== next.name) {
@@ -202,6 +219,7 @@ export function changedAreas(patch: ScenarioPatch): string[] {
   if (patch.drivers) a.add('sizing');
   if (patch.fxRate !== undefined || patch.targetMarginPct !== undefined) a.add('pricing');
   if (patch.subscriptionRate !== undefined) a.add('subscription');
+  if (patch.rollout) a.add('rollout');
   a.add('results');
   return [...a];
 }

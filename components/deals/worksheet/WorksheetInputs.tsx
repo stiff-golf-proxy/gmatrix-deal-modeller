@@ -4,9 +4,10 @@ import { Calculator, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { NumberField } from '@/components/ui/NumberField';
-import { formatNumber, formatRand } from '@/lib/format';
+import { formatMonths, formatNumber, formatPercent, formatRand } from '@/lib/format';
+import { cn } from '@/components/ui/cn';
 import { lineFromProduct, type CatalogueProduct, type LineDraft, type ScenarioDraft, type ServiceDraft } from '@/lib/deals/scenario';
-import { newCustomLine, newKey, newService, solveSubscriptionRate, type SolveTarget } from '@/lib/deals/worksheet';
+import { compareRollout, newCustomLine, newKey, newService, rolloutPreset, rolloutTimeline, solveSubscriptionRate, type SolveTarget } from '@/lib/deals/worksheet';
 import { AddButton, Check, CostInput, driverOptions, Field, inputCls, LineFigures, PriceInput, QtyInput, RemoveButton, Section, selectCls } from './controls';
 
 type Update = (patch: Partial<ScenarioDraft> | ((d: ScenarioDraft) => Partial<ScenarioDraft>)) => void;
@@ -250,6 +251,136 @@ export function SubscriptionSection({ d, update, flash }: { d: ScenarioDraft; up
             </Button>
             {note ? <p className="w-full px-1 text-footnote text-label-2">{note}</p> : null}
           </div>
+        </>
+      ) : null}
+    </Section>
+  );
+}
+
+// ───────────── Phased rollout ─────────────
+
+export function RolloutSection({ d, update, flash }: { d: ScenarioDraft; update: Update; flash?: boolean }) {
+  const r = d.rollout;
+  const set = (patch: Partial<typeof r>) => update((x) => ({ rollout: { ...x.rollout, ...patch } }));
+  const setWave = (i: number, patch: Partial<(typeof r.waves)[number]>) => set({ waves: r.waves.map((w, j) => (j === i ? { ...w, ...patch } : w)) });
+  const [even, setEven] = useState({ waves: 4, months: 12 });
+  const total = r.waves.reduce((t, w) => t + w.pct, 0);
+  const timeline = rolloutTimeline(d);
+  const cmp = compareRollout(d);
+  const span = Math.max(1, ...timeline.map((w) => w.liveMonth)) + 2;
+  return (
+    <Section
+      flash={flash}
+      title="Rollout"
+      footer="Each wave is a share of every quantity. Its hardware is bought and invoiced from the month it is ordered; commissioning, recurring charges and the subscription start at go-live and run the full term from there."
+    >
+      <div className="px-4 py-1">
+        <Check label="Deploy in phases" hint="Pilot first, then regional waves — instead of everything on day one" checked={r.enabled} onChange={(enabled) => set({ enabled, ...(enabled && !r.waves.length ? { waves: rolloutPreset('PILOT_WAVES') } : {}) })} />
+      </div>
+      {r.enabled ? (
+        <>
+          <div className="flex flex-wrap items-end gap-3 px-4 py-3.5">
+            <NumberField label="Go-live after order" integer max={24} suffix="mo" value={r.activationLagMonths} onChange={(activationLagMonths) => set({ activationLagMonths })} className="w-36" hint="Lead time, delivery and install" />
+            <div className="flex flex-wrap items-end gap-2">
+              <Button variant="secondary" onClick={() => set({ waves: rolloutPreset('PILOT_WAVES') })}>
+                Pilot + 3 waves
+              </Button>
+              <NumberField label="Waves" integer min={1} max={24} value={even.waves} onChange={(waves) => setEven({ ...even, waves })} className="w-20" />
+              <NumberField label="Over" integer max={120} suffix="mo" value={even.months} onChange={(months) => setEven({ ...even, months })} className="w-24" />
+              <Button variant="secondary" onClick={() => set({ waves: rolloutPreset('EVEN', even) })}>
+                Spread evenly
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-2 px-4 py-3.5">
+            {r.waves.map((w, i) => (
+              <div key={i} className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
+                <Field label={i === 0 ? 'Wave' : `Wave ${i + 1}`} className="w-full min-w-0 sm:w-auto sm:flex-1">
+                  {(id) => <input id={id} value={w.label} maxLength={40} placeholder={`Wave ${i + 1}`} onChange={(e) => setWave(i, { label: e.target.value })} className={inputCls} />}
+                </Field>
+                <NumberField label="Ordered" integer max={120} suffix="mo" value={w.month} onChange={(month) => setWave(i, { month })} className="min-w-0 flex-1 sm:w-28 sm:flex-none" />
+                <NumberField label="Share" suffix="%" max={100} value={w.pct} onChange={(pct) => setWave(i, { pct })} className="min-w-0 flex-1 sm:w-28 sm:flex-none" />
+                <RemoveButton label={`Remove ${w.label || `wave ${i + 1}`}`} onClick={() => set({ waves: r.waves.filter((_, j) => j !== i) })} />
+              </div>
+            ))}
+            <div className="flex items-center justify-between">
+              {r.waves.length < 24 ? (
+                <button type="button" onClick={() => set({ waves: [...r.waves, { label: `Wave ${r.waves.length + 1}`, month: (r.waves.at(-1)?.month ?? 0) + 3, pct: Math.max(0, Math.round((100 - total) * 100) / 100) }] })} className="flex min-h-11 items-center gap-2 text-body text-accent">
+                  <Plus className="size-4" aria-hidden /> Add wave
+                </button>
+              ) : (
+                <span />
+              )}
+              {r.waves.length ? <span className={cn('num text-footnote', Math.abs(total - 100) > 0.01 ? 'font-medium text-negative' : 'text-label-2')}>Total {formatNumber(total, total % 1 ? 2 : 0)}%</span> : null}
+            </div>
+          </div>
+          {timeline.length ? (
+            <div className="space-y-2 px-4 py-3.5">
+              <div className="text-footnote font-medium text-label-2">Timeline</div>
+              <ol className="space-y-1.5" aria-label="Rollout timeline">
+                {timeline.map((w, i) => (
+                  <li key={i} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-center gap-3 text-footnote sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_minmax(0,11rem)]">
+                    <span className="truncate font-medium text-label">{w.label}</span>
+                    <span className="relative h-5 rounded-full bg-surface-2" aria-hidden>
+                      <span className="absolute inset-y-1 rounded-full bg-[var(--series-hardware)] opacity-70" style={{ left: `${(w.orderMonth / span) * 100}%`, width: `${(Math.max(0.4, w.liveMonth - w.orderMonth) / span) * 100}%` }} />
+                      <span className="absolute inset-y-1 right-0 rounded-r-full bg-[var(--series-annuity)] opacity-80" style={{ left: `${(w.liveMonth / span) * 100}%` }} />
+                    </span>
+                    <span className="num col-span-2 text-label-2 sm:col-span-1 sm:text-right">
+                      m{w.orderMonth} → live m{w.liveMonth} · {formatNumber(w.devices)} devices
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="flex flex-wrap gap-x-4 text-footnote text-label-2">
+                <span>
+                  <span className="mr-1 inline-block size-2 rounded-full bg-[var(--series-hardware)]" aria-hidden />
+                  Ordered, being deployed
+                </span>
+                <span>
+                  <span className="mr-1 inline-block size-2 rounded-full bg-[var(--series-annuity)]" aria-hidden />
+                  Live and billing
+                </span>
+              </p>
+            </div>
+          ) : null}
+          {cmp ? (
+            <div className="overflow-x-auto px-4 py-3.5">
+              <table className="w-full text-subhead">
+                <caption className="mb-1 text-left text-footnote font-medium text-label-2">Phased vs all at once</caption>
+                <thead>
+                  <tr className="text-footnote text-label-2">
+                    <th scope="col" className="py-1.5 text-left font-medium" />
+                    <th scope="col" className="py-1.5 text-right font-medium">
+                      Phased
+                    </th>
+                    <th scope="col" className="py-1.5 text-right font-medium">
+                      All at once
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="num">
+                  {(
+                    [
+                      ['Peak cash need', formatRand(cmp.phased.peakCashRequirement), formatRand(cmp.allAtOnce.peakCashRequirement)],
+                      ['Peak cash month', cmp.phased.peakCashMonth === null ? '—' : `m${cmp.phased.peakCashMonth}`, cmp.allAtOnce.peakCashMonth === null ? '—' : `m${cmp.allAtOnce.peakCashMonth}`],
+                      ['NPV', formatRand(cmp.phased.npv), formatRand(cmp.allAtOnce.npv)],
+                      ['Payback', formatMonths(cmp.phased.paybackMonth), formatMonths(cmp.allAtOnce.paybackMonth)],
+                      ['IRR', formatPercent(cmp.phased.irr, 0), formatPercent(cmp.allAtOnce.irr, 0)],
+                      ['Last billing month', `m${cmp.phased.horizonMonths}`, `m${cmp.allAtOnce.horizonMonths}`],
+                    ] as const
+                  ).map(([label, a, b]) => (
+                    <tr key={label} className="border-t border-separator">
+                      <th scope="row" className="py-1.5 text-left font-normal text-label-2">
+                        {label}
+                      </th>
+                      <td className="py-1.5 text-right font-medium">{a}</td>
+                      <td className="py-1.5 pl-3 text-right">{b}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </>
       ) : null}
     </Section>

@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { can } from '@/lib/auth/permissions';
 import { runScenario, type ScenarioResult } from '@/lib/engine';
 import type { CurrentUser } from '@/lib/session';
-import { costSourceSchema, DEFAULT_CUSTOM, DEFAULT_FUNDER, DEFAULT_SUBSCRIPTION, DEFAULT_WORKSHEET, milestoneSchema, priceRuleSchema, qtyRuleSchema, serviceSchema, subscriptionSchema, toEngineInput, worksheetSchema, type LineDraft, type ScenarioDraft } from './scenario';
+import { costSourceSchema, DEFAULT_CUSTOM, DEFAULT_FUNDER, DEFAULT_ROLLOUT, DEFAULT_SUBSCRIPTION, rolloutSchema, DEFAULT_WORKSHEET, milestoneSchema, priceRuleSchema, qtyRuleSchema, serviceSchema, subscriptionSchema, toEngineInput, worksheetSchema, type LineDraft, type ScenarioDraft } from './scenario';
 import { resolveDraft } from './worksheet';
 import { z } from 'zod';
 
@@ -37,6 +37,7 @@ const storedWorksheet = z.object({
   supplierSchedule: z.unknown(),
   subscription: z.unknown(),
   costEscalationPct: z.unknown(),
+  rollout: z.unknown(),
 }).partial();
 
 const lineMetaSchema = z.object({ key: z.string().optional(), qty: qtyRuleSchema.optional(), cost: costSourceSchema.optional(), price: priceRuleSchema.optional() });
@@ -47,7 +48,7 @@ function lineMeta(l: Pick<LineDraft, 'key' | 'qty' | 'cost' | 'price'>) {
 }
 
 function worksheetJson(d: ScenarioDraft): Prisma.InputJsonValue {
-  return { worksheet: d.worksheet, services: d.services, capitalSchedule: d.capitalSchedule, supplierSchedule: d.supplierSchedule, subscription: d.subscription, costEscalationPct: d.costEscalationPct } as unknown as Prisma.InputJsonValue;
+  return { worksheet: d.worksheet, services: d.services, capitalSchedule: d.capitalSchedule, supplierSchedule: d.supplierSchedule, subscription: d.subscription, costEscalationPct: d.costEscalationPct, rollout: d.rollout } as unknown as Prisma.InputJsonValue;
 }
 
 type ScenarioRow = DealScenario & { lines: DealLine[]; additionalCosts: AdditionalCost[] };
@@ -81,6 +82,7 @@ export function scenarioToDraft(s: ScenarioRow): ScenarioDraft {
     supplierSchedule: readJson(z.array(milestoneSchema), w.supplierSchedule, []),
     subscription: readJson(subscriptionSchema, w.subscription, { ...DEFAULT_SUBSCRIPTION }),
     costEscalationPct: typeof w.costEscalationPct === 'number' ? w.costEscalationPct : 0,
+    rollout: readJson(rolloutSchema, w.rollout, { ...DEFAULT_ROLLOUT }),
   };
 }
 

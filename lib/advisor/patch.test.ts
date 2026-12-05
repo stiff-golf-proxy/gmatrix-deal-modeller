@@ -75,4 +75,11 @@ describe('advisor result summary', () => {
     expect(draft.subscription).toMatchObject({ enabled: true, monthlyRate: 16.5 });
     expect(() => applyScenarioPatch({ ...base(), type: 'SALE' }, { subscriptionRate: 10 }, cat)).toThrow(/rental/);
   });
+  it('sets rollout waves and switches the rollout on', () => {
+    const { draft, changes } = applyScenarioPatch(base(), { rollout: { waves: [{ label: 'Pilot', month: 0, pct: 20 }, { label: 'Rest', month: 6, pct: 80 }] } }, cat);
+    expect(draft.rollout.enabled).toBe(true);
+    expect(draft.rollout.waves).toHaveLength(2);
+    expect(changes[0]).toBe('Rollout switched on');
+    expect(changedAreas({ rollout: { enabled: true } })).toContain('rollout');
+  });
 });

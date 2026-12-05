@@ -130,7 +130,7 @@ export async function addScenario(dealId: string, opts: { type: ScenarioType; fr
     const from = source ? scenarioToDraft(source) : undefined;
     const a = await getSetting('assumptions');
     const tempId = randomUUID();
-    let draft = opts.duplicate && from ? { ...from, id: tempId, lines: from.lines.map(({ id: _i, ...l }) => l), additionalCosts: from.additionalCosts.map(({ id: _i, ...c }) => c) } : newScenarioDraft(tempId, opts.type, a, { ...channelScenarioDefaults(deal.channel), ...(from ? { lines: from.lines, additionalCosts: from.additionalCosts, installationFee: from.installationFee, termMonths: from.termMonths, worksheet: from.worksheet, services: from.services, supplierSchedule: from.supplierSchedule, subscription: from.subscription, costEscalationPct: from.costEscalationPct } : {}) });
+    let draft = opts.duplicate && from ? { ...from, id: tempId, lines: from.lines.map(({ id: _i, ...l }) => l), additionalCosts: from.additionalCosts.map(({ id: _i, ...c }) => c) } : newScenarioDraft(tempId, opts.type, a, { ...channelScenarioDefaults(deal.channel), ...(from ? { lines: from.lines, additionalCosts: from.additionalCosts, installationFee: from.installationFee, termMonths: from.termMonths, worksheet: from.worksheet, services: from.services, supplierSchedule: from.supplierSchedule, subscription: from.subscription, costEscalationPct: from.costEscalationPct, rollout: from.rollout } : {}) });
     if (opts.duplicate) draft = { ...draft, autoName: false, name: `${draft.name} (copy)`.slice(0, 60) };
     else {
       const { catalogue } = await loadCatalogue({ resellerId: deal.channel === 'RESELLER' ? deal.resellerId : null, productIds: draft.lines.map((l) => l.productId).filter((x): x is string => !!x) });

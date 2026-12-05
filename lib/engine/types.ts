@@ -130,6 +130,19 @@ export interface ScenarioInput {
   subscription?: SubscriptionInput;
   /** Annual increase on recurring service costs, %. Default 0. */
   costEscalationPct?: number;
+  /** Phased deployment. Without it everything is ordered and activated at month 0. */
+  rollout?: RolloutInput;
+}
+
+/**
+ * Phased deployment: each wave is a share of every line, service and subscription quantity, ordered in
+ * `month`. Hardware purchase, supplier and customer capital milestones follow the order month; the wave
+ * goes live `activationLagMonths` later, when its commissioning cost falls and its recurring charges
+ * start. Each wave runs for the full term from its own go-live.
+ */
+export interface RolloutInput {
+  waves: PaymentMilestone[];
+  activationLagMonths: number;
 }
 
 export interface MonthRow {
