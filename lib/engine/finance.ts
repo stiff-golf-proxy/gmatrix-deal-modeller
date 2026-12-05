@@ -38,43 +38,45 @@ export function hasSignChange(flows: readonly number[]): boolean {
 export function irr(flows: readonly number[]): number | null {
   if (!hasSignChange(flows)) return null;
   const f = (r: number) => npv(r, flows);
-  // Scan a grid of rates for a sign change, then bisect.
+  // Scan a grid of rates for every sign change and bisect each one. Flows that change sign more than
+  // once (e.g. yearly costs against monthly income) can have several roots; the one nearest zero is
+  // the meaningful return — the others sit near −100% or at absurd rates.
   const grid: number[] = [-0.9999];
   for (let r = -0.99; r < 0; r += 0.01) grid.push(r);
   for (let r = 0; r <= 1; r += 0.0025) grid.push(r);
   for (let r = 1.05; r <= 10; r += 0.05) grid.push(r);
+  const bisect = (a: number, b: number, fa: number) => {
+    for (let k = 0; k < 200; k++) {
+      const m = (a + b) / 2;
+      const fm = f(m);
+      if (Math.abs(fm) < 1e-9 || (b - a) / 2 < 1e-12) return m;
+      if (Math.sign(fm) === Math.sign(fa)) {
+        a = m;
+        fa = fm;
+      } else {
+        b = m;
+      }
+    }
+    return (a + b) / 2;
+  };
+  let best: number | null = null;
+  const consider = (r: number) => {
+    if (best === null || Math.abs(r) < Math.abs(best)) best = r;
+  };
   let lo = grid[0]!;
   let flo = f(lo);
   for (let i = 1; i < grid.length; i++) {
     const hi = grid[i]!;
     const fhi = f(hi);
-    if (!Number.isFinite(flo)) {
-      lo = hi;
-      flo = fhi;
-      continue;
-    }
-    if (flo === 0) return lo;
-    if (Math.sign(flo) !== Math.sign(fhi) && Number.isFinite(fhi)) {
-      let a = lo;
-      let b = hi;
-      let fa = flo;
-      for (let k = 0; k < 200; k++) {
-        const m = (a + b) / 2;
-        const fm = f(m);
-        if (Math.abs(fm) < 1e-9 || (b - a) / 2 < 1e-12) return m;
-        if (Math.sign(fm) === Math.sign(fa)) {
-          a = m;
-          fa = fm;
-        } else {
-          b = m;
-        }
-      }
-      return (a + b) / 2;
+    if (Number.isFinite(flo)) {
+      if (flo === 0) consider(lo);
+      else if (Number.isFinite(fhi) && fhi !== 0 && Math.sign(flo) !== Math.sign(fhi)) consider(bisect(lo, hi, flo));
     }
     lo = hi;
     flo = fhi;
   }
-  return null;
+  if (Number.isFinite(flo) && flo === 0) consider(lo);
+  return best;
 }
 
 /**

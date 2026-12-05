@@ -51,6 +51,11 @@ describe('finance primitives', () => {
     expect(irr([0, 0, 0])).toBeNull();
   });
 
+  it('irr picks the root nearest zero when flows have several', () => {
+    // −100, +230, −132 has roots at 10% and 20%.
+    expect(irr([-100, 230, -132])).toBeCloseTo(0.1, 8);
+  });
+
   it('irr handles a negative return', () => {
     const r = irr([-100, 90]);
     expect(r).toBeCloseTo(-0.1, 10);
