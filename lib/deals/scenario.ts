@@ -44,6 +44,10 @@ export const priceRuleSchema = z.discriminatedUnion('mode', [
 /** Cost entered in dollars: unit cost = usd × FX rate (× landed factor when `landed`). */
 export const costSourceSchema = z.object({ currency: z.enum(['ZAR', 'USD']), usd: num(0, 1e9), landed: z.boolean() });
 
+/** When a line or service rolls out within a phased rollout: with each wave or all with the first, shifted earlier by `leadMonths` (negative = later). */
+export const rolloutTimingSchema = z.object({ mode: z.enum(['WAVES', 'FIRST']), leadMonths: z.number().int().min(-24).max(24) });
+export type RolloutTimingDraft = z.infer<typeof rolloutTimingSchema>;
+
 export const lineSchema = z.object({
   id: z.string().optional(),
   productId: z.string().nullable(),
@@ -56,6 +60,7 @@ export const lineSchema = z.object({
   qty: qtyRuleSchema.optional(),
   cost: costSourceSchema.optional(),
   price: priceRuleSchema.optional(),
+  timing: rolloutTimingSchema.optional(),
 });
 
 /** A service with its own cost and price: commissioning, installation, platform, connectivity. */
@@ -73,6 +78,7 @@ export const serviceSchema = z.object({
   price: priceRuleSchema,
   /** Quoted later (e.g. on survey): listed but left out of every figure. */
   tbc: z.boolean(),
+  timing: rolloutTimingSchema.optional(),
 });
 
 export const driverSchema = z.object({ key: keySchema, label: z.string().trim().min(1, 'Name the driver.').max(40), value: z.number().int().min(0).max(10_000_000) });
@@ -207,6 +213,7 @@ export function toEngineInput(d: ScenarioDraft): ScenarioInput {
       // hidden in the Sale view, so it must not count (it is kept so switching back restores it).
       // A reseller sale bills the line's monthly service fee instead.
       monthlyFee: d.type === 'SALE' && !d.saleServiceFees ? 0 : l.monthlyFee,
+      rolloutTiming: l.timing,
     })),
     installationFee: d.installationFee,
     escalationPct: d.escalationPct,
@@ -217,7 +224,7 @@ export function toEngineInput(d: ScenarioDraft): ScenarioInput {
     custom: d.type === 'CUSTOM' ? d.custom : undefined,
     billingTiming: d.billingTiming,
     salePaymentMonth: d.salePaymentMonth,
-    services: d.services.filter((s) => !s.tbc).map((s) => ({ description: s.description, quantity: s.quantity, kind: s.kind, period: s.period, unitCost: s.unitCost, unitPrice: s.unitPrice })),
+    services: d.services.filter((s) => !s.tbc).map((s) => ({ description: s.description, quantity: s.quantity, kind: s.kind, period: s.period, unitCost: s.unitCost, unitPrice: s.unitPrice, rolloutTiming: s.timing })),
     capitalSchedule: d.type === 'SALE' && d.capitalSchedule.length ? d.capitalSchedule : undefined,
     supplierSchedule: d.supplierSchedule.length ? d.supplierSchedule : undefined,
     subscription: d.type === 'RENTAL' && d.subscription.enabled ? { description: d.subscription.label, quantity: d.subscription.quantity, monthlyRate: d.subscription.monthlyRate } : undefined,

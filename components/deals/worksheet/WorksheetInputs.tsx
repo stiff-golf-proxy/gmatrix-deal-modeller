@@ -1,13 +1,13 @@
 'use client';
 
-import { Calculator, Plus } from 'lucide-react';
+import { Calculator, ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { NumberField } from '@/components/ui/NumberField';
 import { formatMonths, formatNumber, formatPercent, formatRand } from '@/lib/format';
 import { cn } from '@/components/ui/cn';
-import { lineFromProduct, type CatalogueProduct, type LineDraft, type ScenarioDraft, type ServiceDraft } from '@/lib/deals/scenario';
-import { compareRollout, newCustomLine, newKey, newService, rolloutPreset, rolloutTimeline, solveSubscriptionRate, type SolveTarget } from '@/lib/deals/worksheet';
+import { lineFromProduct, type CatalogueProduct, type LineDraft, type RolloutTimingDraft, type ScenarioDraft, type ServiceDraft } from '@/lib/deals/scenario';
+import { compareRollout, newCustomLine, newKey, newService, rolloutPreset, rolloutTimeline, solveSubscriptionRate, stagedItems, type SolveTarget } from '@/lib/deals/worksheet';
 import { AddButton, Check, CostInput, driverOptions, Field, inputCls, LineFigures, PriceInput, QtyInput, RemoveButton, Section, selectCls } from './controls';
 
 type Update = (patch: Partial<ScenarioDraft> | ((d: ScenarioDraft) => Partial<ScenarioDraft>)) => void;
@@ -266,13 +266,18 @@ export function RolloutSection({ d, update, flash }: { d: ScenarioDraft; update:
   const [even, setEven] = useState({ waves: 4, months: 12 });
   const total = r.waves.reduce((t, w) => t + w.pct, 0);
   const timeline = rolloutTimeline(d);
+  const staged = stagedItems(d);
   const cmp = compareRollout(d);
-  const span = Math.max(1, ...timeline.map((w) => w.liveMonth)) + 2;
+  const span = Math.max(1, ...timeline.map((w) => w.liveMonth), ...staged.map((x) => x.liveMonth)) + 2;
+  const bars = [
+    ...staged.map((x) => ({ key: x.key, label: x.label, staged: true, orderMonth: x.orderMonth, liveMonth: x.liveMonth, note: x.orders === 1 ? 'all at once' : `${x.timing.leadMonths > 0 ? `${x.timing.leadMonths} mo ahead of` : `${-x.timing.leadMonths} mo after`} each wave` })),
+    ...timeline.map((w, i) => ({ key: `wave-${i}`, label: w.label, staged: false, orderMonth: w.orderMonth, liveMonth: w.liveMonth, note: `${formatNumber(w.devices)} devices` })),
+  ].sort((a, b) => a.orderMonth - b.orderMonth || Number(b.staged) - Number(a.staged));
   return (
     <Section
       flash={flash}
       title="Rollout"
-      footer="Each wave is a share of every quantity. Its hardware is bought and invoiced from the month it is ordered; commissioning, recurring charges and the subscription start at go-live and run the full term from there."
+      footer="Each wave is a share of every quantity unless a line has its own timing. Hardware is bought and invoiced from the month it is ordered; commissioning, recurring charges and the subscription start at go-live and run the full term from there."
     >
       <div className="px-4 py-1">
         <Check label="Deploy in phases" hint="Pilot first, then regional waves — instead of everything on day one" checked={r.enabled} onChange={(enabled) => set({ enabled, ...(enabled && !r.waves.length ? { waves: rolloutPreset('PILOT_WAVES') } : {}) })} />
@@ -314,19 +319,22 @@ export function RolloutSection({ d, update, flash }: { d: ScenarioDraft; update:
               {r.waves.length ? <span className={cn('num text-footnote', Math.abs(total - 100) > 0.01 ? 'font-medium text-negative' : 'text-label-2')}>Total {formatNumber(total, total % 1 ? 2 : 0)}%</span> : null}
             </div>
           </div>
+          <LineTimingEditor d={d} update={update} />
           {timeline.length ? (
             <div className="space-y-2 px-4 py-3.5">
               <div className="text-footnote font-medium text-label-2">Timeline</div>
               <ol className="space-y-1.5" aria-label="Rollout timeline">
-                {timeline.map((w, i) => (
-                  <li key={i} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-center gap-3 text-footnote sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_minmax(0,11rem)]">
-                    <span className="truncate font-medium text-label">{w.label}</span>
+                {bars.map((w) => (
+                  <li key={w.key} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-center gap-3 text-footnote sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_minmax(0,11rem)]">
+                    <span className={cn('truncate', w.staged ? 'text-label-2' : 'font-medium text-label')} title={w.label}>
+                      {w.label}
+                    </span>
                     <span className="relative h-5 rounded-full bg-surface-2" aria-hidden>
                       <span className="absolute inset-y-1 rounded-full bg-[var(--series-hardware)] opacity-70" style={{ left: `${(w.orderMonth / span) * 100}%`, width: `${(Math.max(0.4, w.liveMonth - w.orderMonth) / span) * 100}%` }} />
                       <span className="absolute inset-y-1 right-0 rounded-r-full bg-[var(--series-annuity)] opacity-80" style={{ left: `${(w.liveMonth / span) * 100}%` }} />
                     </span>
                     <span className="num col-span-2 text-label-2 sm:col-span-1 sm:text-right">
-                      m{w.orderMonth} → live m{w.liveMonth} · {formatNumber(w.devices)} devices
+                      m{w.orderMonth} → live m{w.liveMonth} · {w.note}
                     </span>
                   </li>
                 ))}
@@ -384,5 +392,59 @@ export function RolloutSection({ d, update, flash }: { d: ScenarioDraft; update:
         </>
       ) : null}
     </Section>
+  );
+}
+
+type Timed = { description: string; quantity: number; timing?: RolloutTimingDraft };
+
+/** Per-line timing: infrastructure (gateways, relays, their backhaul) can go in ahead of the device waves. */
+function LineTimingEditor({ d, update }: { d: ScenarioDraft; update: Update }) {
+  const items: { id: string; kind: 'line' | 'service'; index: number; item: Timed }[] = [
+    ...d.lines.map((l, index) => ({ id: l.key ?? `line-${index}`, kind: 'line' as const, index, item: l })),
+    ...d.services.map((sv, index) => ({ id: sv.key, kind: 'service' as const, index, item: sv as Timed, tbc: sv.tbc })).filter((x) => !x.tbc),
+  ].filter((x) => x.item.description.trim());
+  if (!items.length) return null;
+  const custom = items.filter((x) => x.item.timing).length;
+  const setTiming = (kind: 'line' | 'service', index: number, t: RolloutTimingDraft) => {
+    const timing = t.mode === 'WAVES' && t.leadMonths === 0 ? undefined : t;
+    update((x) => (kind === 'line' ? { lines: x.lines.map((l, j) => (j === index ? { ...l, timing } : l)) } : { services: x.services.map((sv, j) => (j === index ? { ...sv, timing } : sv)) }));
+  };
+  return (
+    <details className="group px-4 py-3.5" open={custom > 0 || undefined}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-body text-label">
+        <span>
+          Line timing
+          <span className="block text-footnote text-label-2">{custom ? `${custom} on their own timing — the rest follow the waves` : 'Every line follows the waves. Put gateways and relays in ahead of the devices here.'}</span>
+        </span>
+        <ChevronDown className="size-4 shrink-0 text-label-2 transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="mt-1 divide-y divide-separator">
+        {items.map(({ id, kind, index, item }) => {
+          const t = item.timing ?? { mode: 'WAVES' as const, leadMonths: 0 };
+          return (
+            <div key={`${kind}-${id}`} className="flex flex-wrap items-end gap-2 py-3 sm:flex-nowrap">
+              <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:pb-2.5">
+                <div className="truncate text-body text-label" title={item.description}>
+                  {item.description}
+                </div>
+                <div className="text-footnote text-label-2">
+                  {kind === 'line' ? 'Hardware' : 'Service'} · {formatNumber(item.quantity)}
+                </div>
+              </div>
+              <Field label="Rolls out" className="min-w-0 flex-[2] sm:w-52 sm:flex-none">
+                {(fid) => (
+                  <select id={fid} className={selectCls} value={t.mode} onChange={(e) => setTiming(kind, index, { ...t, mode: e.target.value as RolloutTimingDraft['mode'] })}>
+                    <option value="WAVES">With each wave</option>
+                    <option value="FIRST">All with the first wave</option>
+                  </select>
+                )}
+              </Field>
+              <NumberField label="Months ahead" integer min={-24} max={24} suffix="mo" value={t.leadMonths} onChange={(leadMonths) => setTiming(kind, index, { ...t, leadMonths })} className="min-w-0 flex-1 sm:w-32 sm:flex-none" />
+            </div>
+          );
+        })}
+        <p className="pt-3 text-footnote text-label-2">Months ahead moves the line’s orders and go-live earlier than the waves (negative = later). Recurring charges on a line start when it goes live.</p>
+      </div>
+    </details>
   );
 }

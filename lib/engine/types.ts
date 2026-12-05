@@ -30,6 +30,20 @@ export interface ServiceInput {
   period?: ServicePeriod;
   unitCost: number;
   unitPrice: number;
+  /** When this service rolls out relative to the deal's waves. Default: with each wave. */
+  rolloutTiming?: RolloutTiming;
+}
+
+/**
+ * Per-line timing within a phased rollout (ignored without one).
+ *  - WAVES: a share of the quantity with every wave (the default).
+ *  - FIRST: the whole quantity with the first wave, e.g. gateways and backhaul before any tags.
+ * `leadMonths` moves the line's orders and go-lives that many months earlier (negative = later),
+ * never before month 0.
+ */
+export interface RolloutTiming {
+  mode: 'WAVES' | 'FIRST';
+  leadMonths: number;
 }
 
 /** A share of an amount falling in a given month (month 0 = order). */
@@ -55,6 +69,8 @@ export interface LineInput {
   unitSalePrice?: number;
   /** Monthly fee per unit (rental / service / monitoring). Escalates annually by `escalationPct`. */
   monthlyFee?: number;
+  /** When this line rolls out relative to the deal's waves. Default: with each wave. */
+  rolloutTiming?: RolloutTiming;
 }
 
 export interface AdditionalCostInput {

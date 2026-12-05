@@ -70,6 +70,17 @@ export const scenarioPatchSchema = z.object({
       enabled: z.boolean().optional(),
       activationLagMonths: z.number().int().min(0).max(24).optional().describe('Months from ordering a wave to go-live.'),
       waves: z.array(z.object({ label: z.string().trim().max(40), month: z.number().int().min(0).max(120), pct: z.number().min(0).max(100) })).max(24).optional().describe('Replaces all waves. Shares must total 100.'),
+      timing: z
+        .array(
+          z.object({
+            item: z.string().trim().min(1).describe('Hardware line or service name.'),
+            mode: z.enum(['WAVES', 'FIRST']).describe('WAVES: a share with every wave. FIRST: all with the first wave (e.g. gateways, relays, backhaul).'),
+            leadMonths: z.number().int().min(-24).max(24).describe('Months ahead of the waves; negative = later.'),
+          }),
+        )
+        .max(50)
+        .optional()
+        .describe('Per-line rollout timing, e.g. infrastructure in ahead of the devices.'),
     })
     .optional()
     .describe('Phased deployment: waves ordered in a month, live after the lag; recurring charges start at go-live.'),
@@ -195,7 +206,18 @@ export function applyScenarioPatch(d: ScenarioDraft, patch: ScenarioPatch, catal
     if (after.enabled !== before.enabled) changes.push(after.enabled ? 'Rollout switched on' : 'Rollout switched off');
     if (after.activationLagMonths !== before.activationLagMonths) changes.push(`Go-live lag ${before.activationLagMonths} → ${after.activationLagMonths} months`);
     if (patch.rollout.waves) changes.push(`Rollout waves: ${after.waves.map((w) => `${w.label || 'wave'} ${w.pct}% at month ${w.month}`).join(', ')}`);
+    delete (after as Record<string, unknown>).timing;
     next = { ...next, rollout: after };
+    for (const tp of patch.rollout.timing ?? []) {
+      const t = tp.mode === 'WAVES' && tp.leadMonths === 0 ? undefined : { mode: tp.mode, leadMonths: tp.leadMonths };
+      const what = t ? (t.mode === 'FIRST' ? 'all with the first wave' : 'with each wave') + (t.leadMonths ? `, ${Math.abs(t.leadMonths)} months ${t.leadMonths > 0 ? 'ahead' : 'later'}` : '') : 'with each wave';
+      const li = next.lines.findIndex((l) => norm(l.description) === norm(tp.item));
+      const si = li < 0 ? next.services.findIndex((sv) => norm(sv.description) === norm(tp.item)) : -1;
+      if (li >= 0) next.lines[li] = { ...next.lines[li]!, timing: t };
+      else if (si >= 0) next = { ...next, services: next.services.map((sv, j) => (j === si ? { ...sv, timing: t } : sv)) };
+      else throw new Error(`No hardware line or service called “${tp.item}” on this scenario.`);
+      changes.push(`${tp.item} rolls out ${what}`);
+    }
   }
   next = resolveDraft(next);
 

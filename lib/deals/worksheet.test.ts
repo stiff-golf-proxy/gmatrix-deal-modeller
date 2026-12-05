@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runScenario } from '@/lib/engine';
 import { newScenarioDraft, scenarioDraftSchema, toEngineInput, type LineDraft, type ScenarioDraft, type ServiceDraft } from './scenario';
-import { compareRollout, rolloutPreset, rolloutTimeline, costSheet, fxSensitivity, priceFromMargin, resolveDraft, scaleBands, solveSubscriptionRate, worksheetIssues } from './worksheet';
+import { compareRollout, rolloutPreset, rolloutTimeline, stagedItems, costSheet, fxSensitivity, priceFromMargin, resolveDraft, scaleBands, solveSubscriptionRate, worksheetIssues } from './worksheet';
 
 /**
  * The smart cylinder tracking deal as it would be entered: dollar costs, a sizing footprint
@@ -194,6 +194,23 @@ describe('phased rollout', () => {
     expect(c.phased.horizonMonths).toBe(14 + 2 + 36);
     expect(runScenario(toEngineInput(phased())).revenue.total).toBeCloseTo(35_640_000, 2);
     expect(compareRollout({ ...phased(), rollout: { ...phased().rollout, enabled: false } })).toBeNull();
+  });
+
+  it('stages infrastructure ahead of the tag waves', () => {
+    const base = phased();
+    const infra = { mode: 'FIRST' as const, leadMonths: 2 };
+    const d = resolveDraft({ ...base, lines: base.lines.map((l, i) => (i === 0 ? l : { ...l, timing: infra })), services: base.services.map((sv) => (sv.key === 'back' ? { ...sv, timing: infra } : sv)) });
+    const staged = stagedItems(d);
+    expect(staged.filter((r) => r.kind === 'Hardware')).toHaveLength(base.lines.length - 1);
+    expect(staged[0]).toMatchObject({ orderMonth: 0, liveMonth: 2, orders: 1 });
+    // The waves now count only the tags.
+    expect(rolloutTimeline(d).at(-1)!.cumulativeDevices).toBeCloseTo(base.lines[0]!.quantity, -1);
+    // Infrastructure bought at month 0, before the pilot's tags at month 2.
+    const r = runScenario(toEngineInput(d));
+    expect(r.months[0]!.outflowHardwarePurchase).toBeGreaterThan(0);
+    expect(r.revenue.total).toBeCloseTo(35_640_000, 2);
+    expect(worksheetIssues(d)).toEqual([]);
+    expect(worksheetIssues(resolveDraft({ ...d, lines: d.lines.map((l, i) => (i === 1 ? { ...l, timing: { mode: 'WAVES' as const, leadMonths: 6 } } : l)) })).join(' ')).toMatch(/before month 0/);
   });
 
   it('flags waves that do not add up', () => {

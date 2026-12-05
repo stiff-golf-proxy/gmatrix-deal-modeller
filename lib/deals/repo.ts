@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { can } from '@/lib/auth/permissions';
 import { runScenario, type ScenarioResult } from '@/lib/engine';
 import type { CurrentUser } from '@/lib/session';
-import { costSourceSchema, DEFAULT_CUSTOM, DEFAULT_FUNDER, DEFAULT_ROLLOUT, DEFAULT_SUBSCRIPTION, rolloutSchema, DEFAULT_WORKSHEET, milestoneSchema, priceRuleSchema, qtyRuleSchema, serviceSchema, subscriptionSchema, toEngineInput, worksheetSchema, type LineDraft, type ScenarioDraft } from './scenario';
+import { costSourceSchema, DEFAULT_CUSTOM, DEFAULT_FUNDER, DEFAULT_ROLLOUT, DEFAULT_SUBSCRIPTION, rolloutSchema, rolloutTimingSchema, DEFAULT_WORKSHEET, milestoneSchema, priceRuleSchema, qtyRuleSchema, serviceSchema, subscriptionSchema, toEngineInput, worksheetSchema, type LineDraft, type ScenarioDraft } from './scenario';
 import { resolveDraft } from './worksheet';
 import { z } from 'zod';
 
@@ -40,10 +40,10 @@ const storedWorksheet = z.object({
   rollout: z.unknown(),
 }).partial();
 
-const lineMetaSchema = z.object({ key: z.string().optional(), qty: qtyRuleSchema.optional(), cost: costSourceSchema.optional(), price: priceRuleSchema.optional() });
+const lineMetaSchema = z.object({ key: z.string().optional(), qty: qtyRuleSchema.optional(), cost: costSourceSchema.optional(), price: priceRuleSchema.optional(), timing: rolloutTimingSchema.optional() });
 
-function lineMeta(l: Pick<LineDraft, 'key' | 'qty' | 'cost' | 'price'>) {
-  const m = { key: l.key, qty: l.qty, cost: l.cost, price: l.price };
+function lineMeta(l: Pick<LineDraft, 'key' | 'qty' | 'cost' | 'price' | 'timing'>) {
+  const m = { key: l.key, qty: l.qty, cost: l.cost, price: l.price, timing: l.timing };
   return Object.values(m).some((v) => v !== undefined) ? (JSON.parse(JSON.stringify(m)) as Prisma.InputJsonValue) : undefined;
 }
 

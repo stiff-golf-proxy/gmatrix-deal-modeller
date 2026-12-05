@@ -43,6 +43,8 @@ Finance should confirm or correct each item before deals are modelled for real.
 | 33 | **Not phased** | The installation fee and per-deal additional costs fall in month 0. A custom instalment plan (deposit + instalments) stays on the whole contract and is not split by wave. | same |
 | 34 | **Funder per wave** | With funder finance, each wave is drawn down at its order month with its own amortisation schedule; the schedules are summed. | same |
 | 35 | **Phased vs all at once** | The Rollout panel re-runs the engine without the rollout to show the difference in peak cash, NPV, IRR and payback. | `compareRollout` |
+| 36 | **Per-line timing** | Within a rollout a hardware line or service can roll out *with each wave* (default) or *all with the first wave*, and can be moved some months ahead of the waves (negative = later). Order and go-live move together, so the go-live lag is kept. Nothing goes before month 0: an item set earlier is ordered at month 0 and the deal shows a warning. Ignored without a rollout. | `rolloutTiming` |
+| 37 | **What follows which line** | Hardware purchase, funder drawdown and sale capital (incl. once-off service prices) are spread by each line's value; the platform fee and per-unit costs by its unit count; monthly fees by each line's fee. Services follow their own timing. The rental subscription counts the main units, so it follows the waves. Per-wave device counts on the timeline exclude lines that go all with the first wave. | same, `stagedItems` |
 
 ## Reseller performance (league table)
 

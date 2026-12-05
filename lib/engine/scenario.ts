@@ -18,13 +18,15 @@
  *  - Rollout: each wave is a share of every quantity. Hardware purchase, funder drawdown and customer
  *    capital milestones follow the wave's order month; commissioning, recurring charges and per-unit
  *    costs start at its go-live and run the full term from there. Installation fee, per-deal costs and a
- *    custom schedule's hardware payments are not phased.
+ *    custom schedule's hardware payments are not phased. A line or service can roll out differently
+ *    (`rolloutTiming`): all with the first wave and/or some months ahead of the waves. Items spread
+ *    over the waves in aggregate (hardware cost, capital, fees, per-unit costs) are weighted by line.
  *  - Capital schedule (SALE) splits hardware + once-off service income across months; the supplier
  *    schedule splits G Matrix's own-cash hardware outlay. Subscription (RENTAL) is a monthly fee.
  */
 
 import { amortise, annualFromMonthly, hasSignChange, irr as periodicIrr, monthlyFromAnnualEffective, npv as npvAt } from './finance';
-import type { AmortisationRow, ClassSplit, MonthRow, ScenarioInput, ScenarioResult } from './types';
+import type { AmortisationRow, ClassSplit, MonthRow, RolloutTiming, ScenarioInput, ScenarioResult } from './types';
 
 export class EngineInputError extends Error {}
 
@@ -73,6 +75,10 @@ function validate(input: ScenarioInput): void {
     const total = r.waves.reduce((t, w) => t + w.pct, 0);
     if (Math.abs(total - 100) > 0.01) throw new EngineInputError(`Rollout waves add up to ${Math.round(total * 100) / 100}%, not 100%.`);
     if (!Number.isInteger(r.activationLagMonths) || r.activationLagMonths < 0 || r.activationLagMonths > 24) throw new EngineInputError('Go-live lag must be 0 to 24 months.');
+    for (const it of [...input.lines, ...(input.services ?? [])]) {
+      const t = it.rolloutTiming;
+      if (t && (!Number.isInteger(t.leadMonths) || Math.abs(t.leadMonths) > 24)) throw new EngineInputError(`Rollout shift on "${it.description}" must be a whole number of months from −24 to 24.`);
+    }
   }
   if (input.subscription && (!Number.isFinite(input.subscription.monthlyRate) || input.subscription.monthlyRate < 0 || input.subscription.quantity < 0)) {
     throw new EngineInputError('Subscription rate and quantity cannot be negative.');
@@ -98,6 +104,33 @@ function mergeSchedules(schedules: AmortisationRow[][]): AmortisationRow[] {
       else for (const k of ['opening', 'payment', 'interest', 'principal', 'balloon', 'closing'] as const) m[k] += r[k];
     }
   return [...byMonth.values()].sort((a, b) => a.month - b.month);
+}
+
+interface Wave {
+  share: number;
+  start: number;
+  live: number;
+}
+
+/**
+ * Blend items' wave lists into one, weighting each by its value (e.g. hardware cost): the result's
+ * shares add up to 1. Falls back to `fallback` when every weight is zero.
+ */
+function blend(items: { weight: number; waves: Wave[] }[], fallback: Wave[]): Wave[] {
+  const total = items.reduce((t, i) => t + i.weight, 0);
+  if (total <= 0) return fallback;
+  const byKey = new Map<string, Wave>();
+  for (const it of items) {
+    if (it.weight <= 0) continue;
+    for (const w of it.waves) {
+      const k = `${w.start}:${w.live}`;
+      const share = (w.share * it.weight) / total;
+      const hit = byKey.get(k);
+      if (hit) hit.share += share;
+      else byKey.set(k, { share, start: w.start, live: w.live });
+    }
+  }
+  return [...byKey.values()].sort((a, b) => a.start - b.start || a.live - b.live);
 }
 
 const split = (hardware: number, annuity: number): ClassSplit => ({ hardware, annuity, total: hardware + annuity });
@@ -130,8 +163,37 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
   const waves = input.rollout
     ? input.rollout.waves.filter((w) => w.pct > 0).map((w) => ({ share: w.pct / 100, start: w.month, live: w.month + input.rollout!.activationLagMonths }))
     : [{ share: 1, start: 0, live: 0 }];
-  const lastLive = Math.max(...waves.map((w) => w.live));
-  const lastStart = Math.max(...waves.map((w) => w.start));
+  // Per-line timing: all with the first wave and/or shifted earlier (never before month 0).
+  let clamped = false;
+  const wavesFor = (t: RolloutTiming | undefined): Wave[] => {
+    if (!input.rollout || !t || (t.mode === 'WAVES' && t.leadMonths === 0)) return waves;
+    const first = waves.reduce((a, w) => (w.start < a.start ? w : a), waves[0]!);
+    const base = t.mode === 'FIRST' ? [{ share: 1, start: first.start, live: first.live }] : waves;
+    return base.map((w) => {
+      const start = w.start - t.leadMonths;
+      if (start < 0) clamped = true;
+      const s = Math.max(0, start);
+      return { share: w.share, start: s, live: s + (w.live - w.start) };
+    });
+  };
+  const lineWaves = lines.map((l) => wavesFor(l.rolloutTiming));
+  const hwWaves = blend(lines.map((l, i) => ({ weight: l.quantity * l.unitCost, waves: lineWaves[i]! })), waves);
+  const unitWaves = blend(lines.map((l, i) => ({ weight: l.quantity, waves: lineWaves[i]! })), waves);
+  const serviceWaves = new Map(services.map((sv) => [sv, wavesFor(sv.rolloutTiming)]));
+  const capitalWaves = blend(
+    [
+      ...lines.map((l, i) => ({ weight: l.quantity * (l.unitSalePrice ?? 0), waves: lineWaves[i]! })),
+      ...(billsServices ? onceOffServices.map((sv) => ({ weight: sv.quantity * sv.unitPrice, waves: serviceWaves.get(sv)! })) : []),
+    ],
+    waves,
+  );
+  // The subscription counts the main units, so it follows the deal's waves.
+  const feeWaves = blend([...lines.map((l, i) => ({ weight: l.quantity * (l.monthlyFee ?? 0), waves: lineWaves[i]! })), { weight: subscriptionMonthly, waves }], waves);
+  const onceOffCostWaves = blend(onceOffServices.map((sv) => ({ weight: sv.quantity * sv.unitCost, waves: serviceWaves.get(sv)! })), waves);
+  const allWaves = [waves, hwWaves, unitWaves, capitalWaves, feeWaves, onceOffCostWaves, ...serviceWaves.values()].flat();
+  const lastLive = Math.max(...allWaves.map((w) => w.live));
+  const lastStart = Math.max(...allWaves.map((w) => w.start));
+  if (clamped) warnings.push('Some lines are set to roll out before month 0; they are ordered at month 0 instead.');
 
   // ── Funder schedule (cash timing of the hardware) ──
   let funderSchedule: AmortisationRow[] | null = null;
@@ -143,7 +205,7 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
     const deposit = funded * pct(f.depositPct);
     const principal = funded - deposit;
     const balloon = principal * pct(f.balloonPct);
-    funderSchedule = mergeSchedules(waves.map((w) => amortise(principal * w.share, pct(f.annualRatePct) / 12, f.termMonths, balloon * w.share, w.start + 1, 1)));
+    funderSchedule = mergeSchedules(hwWaves.map((w) => amortise(principal * w.share, pct(f.annualRatePct) / 12, f.termMonths, balloon * w.share, w.start + 1, 1)));
     upfrontHardwareOutflow = hardwareCost - funded + deposit;
     const repaid = funderSchedule.reduce((s, r) => s + r.payment + r.balloon, 0);
     fundingCost = repaid - principal + f.upfrontFee;
@@ -201,7 +263,7 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
 
   if (input.type === 'SALE' && hardwarePrice > 0) {
     const schedule = input.capitalSchedule?.length ? input.capitalSchedule : [{ month: Math.floor(input.salePaymentMonth ?? 0), pct: 100 }];
-    for (const w of waves) for (const ms of schedule) at(Math.min(Math.max(0, w.start + ms.month), horizon)).inflowHardware += (hardwarePrice * w.share * ms.pct) / 100;
+    for (const w of capitalWaves) for (const ms of schedule) at(Math.min(Math.max(0, w.start + ms.month), horizon)).inflowHardware += (hardwarePrice * w.share * ms.pct) / 100;
     revHardware += hardwarePrice;
   }
 
@@ -217,7 +279,7 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
 
   // Monthly fees (annuity), escalating each 12 billed months.
   if (baseMonthlyFees > 0) {
-    for (const w of waves) {
+    for (const w of feeWaves) {
       for (let k = 1; k <= n; k++) {
         const month = w.live + deferral + (timing === 'ARREARS' ? k : k - 1);
         const fee = w.share * baseMonthlyFees * Math.pow(1 + pct(input.escalationPct), Math.floor((k - 1) / 12));
@@ -230,7 +292,7 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
 
   // Platform access fee (SALE): yearly in advance, per unit.
   if (input.type === 'SALE' && input.platformFeeAnnual > 0 && units > 0) {
-    for (const w of waves) {
+    for (const w of unitWaves) {
       for (let m = 0; m < n; m += 12) {
         const years = Math.min(12, n - m) / 12; // pro-rata a final part-year
         const fee = input.platformFeeAnnual * units * years * w.share;
@@ -251,8 +313,8 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
     at(month).outflowServices += amt;
     serviceCost += amt;
   };
-  for (const w of waves) {
-    for (const sv of recurringServices) {
+  for (const sv of recurringServices) {
+    for (const w of serviceWaves.get(sv)!) {
       const price = billsServices ? sv.quantity * sv.unitPrice * w.share : 0;
       const cost = sv.quantity * sv.unitCost * w.share;
       const off = w.live + deferral;
@@ -289,11 +351,11 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
     }
   }
   const recurringServiceCost = serviceCost;
-  if (onceOffServiceCost > 0) for (const w of waves) postServiceCost(w.live, onceOffServiceCost * w.share);
+  if (onceOffServiceCost > 0) for (const w of onceOffCostWaves) postServiceCost(w.live, onceOffServiceCost * w.share);
 
   // ── Costs ──
   const supplier = input.supplierSchedule?.length ? input.supplierSchedule : [{ month: 0, pct: 100 }];
-  if (upfrontHardwareOutflow > 0) for (const w of waves) for (const ms of supplier) at(Math.min(w.start + ms.month, horizon)).outflowHardwarePurchase += (upfrontHardwareOutflow * w.share * ms.pct) / 100;
+  if (upfrontHardwareOutflow > 0) for (const w of hwWaves) for (const ms of supplier) at(Math.min(w.start + ms.month, horizon)).outflowHardwarePurchase += (upfrontHardwareOutflow * w.share * ms.pct) / 100;
   if (funderSchedule && input.funding.type === 'FUNDER') {
     at(0).outflowFunding += input.funding.upfrontFee;
     for (const r of funderSchedule) {
@@ -312,7 +374,7 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
       else additionalAnnuity += amt;
     };
     // Per-unit costs follow the rollout; per-deal costs start at month 0.
-    for (const w of c.basis === 'PER_UNIT' ? waves : [{ share: 1, start: 0, live: 0 }]) {
+    for (const w of c.basis === 'PER_UNIT' ? unitWaves : [{ share: 1, start: 0, live: 0 }]) {
       const per = (c.basis === 'PER_UNIT' ? c.amount * units : c.amount) * w.share;
       if (per === 0) continue;
       if (c.frequency === 'ONCE_OFF') post(w.live, per);

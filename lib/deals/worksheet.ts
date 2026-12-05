@@ -11,7 +11,7 @@
  */
 
 import { runScenario, type ScenarioResult } from '@/lib/engine';
-import { toEngineInput, type RolloutDraft, type CostSource, type LineDraft, type PriceRule, type QtyRule, type ScenarioDraft, type ServiceDraft } from './scenario';
+import { toEngineInput, type RolloutDraft, type RolloutTimingDraft, type CostSource, type LineDraft, type PriceRule, type QtyRule, type ScenarioDraft, type ServiceDraft } from './scenario';
 
 export const newKey = () => Math.random().toString(36).slice(2, 10);
 
@@ -86,6 +86,9 @@ export function worksheetIssues(d: ScenarioDraft): string[] {
     if (!d.rollout.waves.length) issues.push('The rollout is switched on but has no waves, so everything is treated as deployed at once.');
     else if (Math.abs(waves - 100) > 0.01) issues.push(`Rollout waves add up to ${round2(waves)}%, not 100%.`);
     if (d.type === 'CUSTOM') issues.push('On a custom schedule the rollout phases costs and recurring charges; the hardware payment plan still starts at month 0.');
+    const first = Math.min(...d.rollout.waves.filter((w) => w.pct > 0).map((w) => w.month));
+    const early = [...d.lines, ...d.services].filter((it) => it.timing && it.timing.leadMonths > first).map((it) => it.description);
+    if (early.length && Number.isFinite(first)) issues.push(`${early.join(', ')} ${early.length === 1 ? 'is' : 'are'} set to go in before month 0; ordered at month 0 instead. Move the first wave later to show the lead time.`);
   }
   const supplier = d.supplierSchedule.reduce((t, m) => t + m.pct, 0);
   if (d.supplierSchedule.length && Math.abs(supplier - 100) > 0.01) issues.push(`Supplier payments add up to ${round2(supplier)}%, not 100%.`);
@@ -320,16 +323,51 @@ export interface WaveRow {
 /** What each wave deploys, by device count and capital value. */
 export function rolloutTimeline(d: ScenarioDraft): WaveRow[] {
   if (!d.rollout.enabled) return [];
-  const sheet = costSheet(d);
+  // Only what follows the waves is split across them; lines that all go with the first wave are listed by stagedItems.
+  const follows = (t?: RolloutTimingDraft) => !t || t.mode === 'WAVES';
+  const waveLines = d.lines.filter((l) => follows(l.timing));
+  const waveDevices = waveLines.reduce((s, l) => s + l.quantity, 0);
+  const waveCapital =
+    waveLines.reduce((s, l) => s + l.quantity * l.unitSalePrice, 0) + d.services.filter((sv) => !sv.tbc && sv.kind === 'ONCE_OFF' && follows(sv.timing)).reduce((s, sv) => s + sv.quantity * sv.unitPrice, 0);
   let cum = 0;
   return [...d.rollout.waves]
     .map((w, i) => ({ w, i }))
     .sort((a, b) => a.w.month - b.w.month || a.i - b.i)
     .map(({ w, i }) => {
-      const devices = Math.round((sheet.devices * w.pct) / 100);
+      const devices = Math.round((waveDevices * w.pct) / 100);
       cum += devices;
-      return { label: w.label || `Wave ${i + 1}`, orderMonth: w.month, liveMonth: w.month + d.rollout.activationLagMonths, pct: w.pct, devices, cumulativeDevices: cum, capital: (sheet.capital.sell * w.pct) / 100 };
+      return { label: w.label || `Wave ${i + 1}`, orderMonth: w.month, liveMonth: w.month + d.rollout.activationLagMonths, pct: w.pct, devices, cumulativeDevices: cum, capital: (waveCapital * w.pct) / 100 };
     });
+}
+
+export interface StagedRow {
+  key: string;
+  label: string;
+  kind: 'Hardware' | 'Service';
+  timing: RolloutTimingDraft;
+  /** First order and go-live month, as the engine places them (never before month 0). */
+  orderMonth: number;
+  liveMonth: number;
+  /** One order (all with the first wave) or one per wave. */
+  orders: number;
+}
+
+/** Lines and services that roll out on their own timing rather than evenly with the waves. */
+export function stagedItems(d: ScenarioDraft): StagedRow[] {
+  if (!d.rollout.enabled || !d.rollout.waves.length) return [];
+  const live = d.rollout.waves.filter((w) => w.pct > 0);
+  if (!live.length) return [];
+  const first = Math.min(...live.map((w) => w.month));
+  const lag = d.rollout.activationLagMonths;
+  const row = (key: string, label: string, kind: StagedRow['kind'], t?: RolloutTimingDraft): StagedRow[] => {
+    if (!t || (t.mode === 'WAVES' && t.leadMonths === 0)) return [];
+    const orderMonth = Math.max(0, first - t.leadMonths);
+    return [{ key, label, kind, timing: t, orderMonth, liveMonth: orderMonth + lag, orders: t.mode === 'FIRST' ? 1 : live.length }];
+  };
+  return [
+    ...d.lines.flatMap((l, i) => (l.quantity > 0 ? row(l.key ?? `line-${i}`, l.description, 'Hardware', l.timing) : [])),
+    ...d.services.flatMap((sv) => (sv.quantity > 0 && !sv.tbc ? row(sv.key, sv.description, 'Service', sv.timing) : [])),
+  ];
 }
 
 export interface RolloutComparison {

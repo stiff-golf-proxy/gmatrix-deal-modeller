@@ -82,4 +82,13 @@ describe('advisor result summary', () => {
     expect(changes[0]).toBe('Rollout switched on');
     expect(changedAreas({ rollout: { enabled: true } })).toContain('rollout');
   });
+  it('sets per-line rollout timing by name', () => {
+    const d = base();
+    const name = d.lines[0]!.description;
+    const { draft, changes } = applyScenarioPatch(d, { rollout: { enabled: true, waves: [{ label: 'Pilot', month: 2, pct: 100 }], timing: [{ item: name, mode: 'FIRST', leadMonths: 2 }] } }, cat);
+    expect(draft.lines[0]!.timing).toEqual({ mode: 'FIRST', leadMonths: 2 });
+    expect(changes.at(-1)).toBe(`${name} rolls out all with the first wave, 2 months ahead`);
+    expect('timing' in draft.rollout).toBe(false);
+    expect(() => applyScenarioPatch(d, { rollout: { timing: [{ item: 'Nope', mode: 'FIRST', leadMonths: 0 }] } }, cat)).toThrow(/Nope/);
+  });
 });

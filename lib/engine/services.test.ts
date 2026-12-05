@@ -139,4 +139,49 @@ describe('phased rollout', () => {
   it('rejects waves that do not add up', () => {
     expect(() => runScenario({ ...base, rollout: { waves: [{ month: 0, pct: 60 }], activationLagMonths: 0 } })).toThrow(/100%/);
   });
+
+  describe('per-line timing', () => {
+    // Infrastructure (repeaters, relays) and its backhaul go in with the first wave, two months ahead.
+    const infra = { mode: 'FIRST' as const, leadMonths: 2 };
+    const staged: ScenarioInput = {
+      ...base,
+      rollout: { waves: [{ month: 2, pct: 10 }, { month: 6, pct: 40 }, { month: 12, pct: 50 }], activationLagMonths: 2 },
+      lines: base.lines.map((l) => (l.description === 'Tag' ? l : { ...l, rolloutTiming: infra })),
+      services: base.services!.map((sv) => (sv.description === 'Backhaul' ? { ...sv, rolloutTiming: infra } : sv)),
+    };
+    const tags = 60_000 * 4.8 * L;
+    const infraCost = base.lines.slice(1).reduce((t, l) => t + l.quantity * l.unitCost, 0);
+
+    it('orders the infrastructure in full ahead of the first wave and the tags with each wave', () => {
+      const r = runScenario(staged);
+      expect(r.months[0]!.outflowHardwarePurchase).toBeCloseTo(infraCost, 4);
+      expect(r.months[2]!.outflowHardwarePurchase).toBeCloseTo(tags * 0.1, 4);
+      expect(r.months[6]!.outflowHardwarePurchase).toBeCloseTo(tags * 0.4, 4);
+      // All backhaul starts at the infrastructure's go-live (month 2); the first tags go live at month 4.
+      expect(r.months[2]!.outflowServices).toBeCloseTo(312 * 108, 2);
+      expect(r.months[4]!.outflowServices).toBeCloseTo((3_303_828 + 61_182 * 54 + 150 * 432) * 0.1, 2);
+    });
+
+    it('keeps term totals and bills capital when each line ships', () => {
+      const flat = runScenario(base);
+      const r = runScenario({ ...staged, capitalSchedule: [{ month: 0, pct: 100 }] });
+      expect(r.revenue.total).toBeCloseTo(flat.revenue.total, 2);
+      expect(r.costs.total).toBeCloseTo(flat.costs.total, 2);
+      const infraPrice = 600 * 400 + 120 * 830 + 312 * 2830 + 150 * 1730;
+      expect(r.months[0]!.inflowHardware).toBeCloseTo(infraPrice, 2);
+    });
+
+    it('moves a line later with a negative shift and never before month 0', () => {
+      const late = runScenario({ ...base, rollout: { waves: [{ month: 0, pct: 100 }], activationLagMonths: 0 }, lines: [{ ...base.lines[0]!, rolloutTiming: { mode: 'WAVES', leadMonths: -3 } }] });
+      expect(late.months[3]!.outflowHardwarePurchase).toBeCloseTo(tags, 4);
+      const early = runScenario({ ...base, rollout: { waves: [{ month: 1, pct: 100 }], activationLagMonths: 0 }, lines: [{ ...base.lines[0]!, rolloutTiming: { mode: 'WAVES', leadMonths: 5 } }] });
+      expect(early.months[0]!.outflowHardwarePurchase).toBeCloseTo(tags, 4);
+      expect(early.warnings.join(' ')).toMatch(/before month 0/);
+    });
+
+    it('ignores line timing without a rollout', () => {
+      const r = runScenario({ ...base, lines: base.lines.map((l) => ({ ...l, rolloutTiming: { mode: 'WAVES' as const, leadMonths: -6 } })) });
+      expect(r.months[0]!.outflowHardwarePurchase).toBeCloseTo(runScenario(base).costs.hardware, 4);
+    });
+  });
 });
