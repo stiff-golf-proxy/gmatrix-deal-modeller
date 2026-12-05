@@ -1,0 +1,257 @@
+'use client';
+
+import { Calculator, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { NumberField } from '@/components/ui/NumberField';
+import { formatNumber, formatRand } from '@/lib/format';
+import { lineFromProduct, type CatalogueProduct, type LineDraft, type ScenarioDraft, type ServiceDraft } from '@/lib/deals/scenario';
+import { newCustomLine, newKey, newService, solveSubscriptionRate, type SolveTarget } from '@/lib/deals/worksheet';
+import { AddButton, Check, CostInput, driverOptions, Field, inputCls, LineFigures, PriceInput, QtyInput, RemoveButton, Section, selectCls } from './controls';
+
+type Update = (patch: Partial<ScenarioDraft> | ((d: ScenarioDraft) => Partial<ScenarioDraft>)) => void;
+
+// ───────────── Sizing ─────────────
+
+export function SizingSection({ d, update, flash }: { d: ScenarioDraft; update: Update; flash?: boolean }) {
+  const drivers = d.worksheet.drivers;
+  const set = (i: number, patch: Partial<(typeof drivers)[number]>) => update((s) => ({ worksheet: { ...s.worksheet, drivers: s.worksheet.drivers.map((x, j) => (j === i ? { ...x, ...patch } : x)) } }));
+  const add = () => update((s) => ({ worksheet: { ...s.worksheet, drivers: [...s.worksheet.drivers, { key: newKey(), label: s.worksheet.drivers.length ? 'Sites' : 'Units', value: 0 }] } }));
+  const remove = (i: number) => update((s) => ({ worksheet: { ...s.worksheet, drivers: s.worksheet.drivers.filter((_, j) => j !== i) } }));
+  return (
+    <Section
+      flash={flash}
+      title="Sizing"
+      footer={drivers.length ? 'Line and service quantities can follow these — e.g. 2 repeaters per garage, one tag per cylinder. The first one is used for per-unit prices.' : undefined}
+    >
+      {drivers.length === 0 ? (
+        <div className="px-4 py-3.5">
+          <p className="text-subhead text-label-2">Size the deal by what the customer counts — cylinders, sites, vehicles, plants. Quantities then follow when the footprint changes, and you can price volume bands.</p>
+        </div>
+      ) : (
+        <div className="grid gap-3 px-4 py-3.5 sm:grid-cols-2">
+          {drivers.map((x, i) => (
+            <div key={x.key} className="flex items-end gap-2">
+              <Field label={i === 0 ? 'What the customer counts' : `Count ${i + 1}`} className="flex-1">
+                {(id) => <input id={id} value={x.label} maxLength={40} onChange={(e) => set(i, { label: e.target.value })} className={inputCls} />}
+              </Field>
+              <NumberField label={`Number of ${x.label || 'units'}`} hideLabel integer max={10_000_000} value={x.value} onChange={(value) => set(i, { value })} className="w-32" />
+              <RemoveButton label={`Remove ${x.label}`} onClick={() => remove(i)} />
+            </div>
+          ))}
+        </div>
+      )}
+      {drivers.length < 12 ? <AddButton onClick={add}>Add a sizing count</AddButton> : null}
+    </Section>
+  );
+}
+
+// ───────────── Pricing basis ─────────────
+
+export function PricingBasisSection({ d, update, flash }: { d: ScenarioDraft; update: Update; flash?: boolean }) {
+  const w = d.worksheet;
+  const setW = (patch: Partial<typeof w>) => update((s) => ({ worksheet: { ...s.worksheet, ...patch } }));
+  return (
+    <Section flash={flash} title="Pricing basis" footer="Dollar costs convert at the FX rate; the landed factor (freight, duty, clearing) applies to hardware ticked “landed”. Lines priced from margin use cost ÷ (1 − margin), rounded.">
+      <div className="grid grid-cols-2 gap-3 px-4 py-3.5 sm:grid-cols-4">
+        <NumberField label="FX rate" prefix="R" suffix="/ $" decimals={4} min={0.01} max={1000} value={w.fxRate} onChange={(fxRate) => setW({ fxRate })} />
+        <NumberField label="Landed factor" prefix="×" decimals={4} min={1} max={5} value={w.landedFactor} onChange={(landedFactor) => setW({ landedFactor: landedFactor || 1 })} hint={w.landedFactor > 1 ? `+${formatNumber((w.landedFactor - 1) * 100, 1)}%` : 'None'} />
+        <NumberField label="Target margin" suffix="%" max={95} value={w.targetMarginPct} onChange={(targetMarginPct) => setW({ targetMarginPct })} hint="On selling price" />
+        <NumberField label="Round prices to" prefix="R" max={10_000} value={w.roundTo} onChange={(roundTo) => setW({ roundTo })} hint={w.roundTo ? `Nearest R ${w.roundTo}` : 'To the cent'} />
+      </div>
+    </Section>
+  );
+}
+
+// ───────────── Hardware lines ─────────────
+
+export function HardwareSection({ d, update, catalogue, editable, flash }: { d: ScenarioDraft; update: Update; catalogue: CatalogueProduct[]; editable: boolean; flash?: boolean }) {
+  const svc = d.saleServiceFees;
+  const setLine = (i: number, patch: Partial<LineDraft>) => update((s) => ({ lines: s.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
+  const removeLine = (i: number) => update((s) => ({ lines: s.lines.filter((_, j) => j !== i) }));
+  const addLine = (v: string) => {
+    if (v === '__custom') return update((s) => ({ lines: [...s.lines, newCustomLine(s)] }));
+    const p = catalogue.find((x) => x.id === v);
+    if (p) update((s) => ({ lines: [...s.lines, { ...lineFromProduct(p, 1, s.type), key: newKey() }] }));
+  };
+  const opts = driverOptions(d);
+  const footer = d.type === 'SALE' ? (svc ? 'Price is per unit, once off. The reseller also pays the service fee per unit every month.' : 'Price is per unit, once off.') : d.type === 'RENTAL' ? 'On a rental the customer pays the monthly fee (or the subscription below), not the price. The price is kept for the capital-route comparison.' : 'Price is paid on the schedule below; the monthly fee is the ongoing service.';
+  return (
+    <Section flash={flash} title="Hardware" footer={footer}>
+      {d.lines.map((l, i) => {
+        const cat = catalogue.find((p) => p.id === l.productId);
+        const costChanged = cat && l.cost?.currency !== 'USD' && Math.abs(cat.unitCost - l.unitCost) > 0.004;
+        const showFee = d.type !== 'SALE' || svc;
+        return (
+          <div key={l.key ?? i} className="space-y-3 px-4 py-3.5">
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                {l.productId ? (
+                  <>
+                    <div className="truncate text-body font-medium">{l.description}</div>
+                    <div className="text-footnote text-label-2">{cat?.sku ?? 'Catalogue product'}</div>
+                  </>
+                ) : (
+                  <Field label="Device">{(id) => <input id={id} value={l.description} maxLength={160} onChange={(e) => setLine(i, { description: e.target.value })} className={inputCls} />}</Field>
+                )}
+              </div>
+              <RemoveButton label={`Remove ${l.description}`} onClick={() => removeLine(i)} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <QtyInput label="Quantity" rule={l.qty?.mode === 'LINES' ? undefined : l.qty} quantity={l.quantity} options={opts} onChange={(p) => setLine(i, { qty: p.qty, ...(p.quantity !== undefined ? { quantity: p.quantity } : {}) })} />
+              <div className="min-w-0">
+                <CostInput label="Unit cost" src={l.cost} unitCost={l.unitCost} fx={d.worksheet.fxRate} landedFactor={d.worksheet.landedFactor} showLanded onChange={(p) => setLine(i, { cost: p.cost, ...(p.unitCost !== undefined ? { unitCost: p.unitCost } : {}) })} />
+                {costChanged ? <p className="mt-1 px-1 text-footnote text-label-2">Catalogue {formatRand(cat.unitCost, 2)}</p> : null}
+              </div>
+              <PriceInput label={d.type === 'SALE' ? 'Sale price' : 'Hardware price'} rule={l.price} price={l.unitSalePrice} target={d.worksheet.targetMarginPct} onChange={(p) => setLine(i, { price: p.price, ...(p.unitPrice !== undefined ? { unitSalePrice: p.unitPrice } : {}) })} />
+              {showFee ? <NumberField label={d.type === 'RENTAL' ? 'Monthly fee per unit' : 'Service fee per unit / month'} prefix="R" value={l.monthlyFee} onChange={(monthlyFee) => setLine(i, { monthlyFee })} /> : null}
+            </div>
+            <LineFigures quantity={l.quantity} unitCost={l.unitCost} unitPrice={d.type === 'RENTAL' ? null : l.unitSalePrice} />
+          </div>
+        );
+      })}
+      {editable ? (
+        <div className="flex items-center gap-2 px-4 py-2">
+          <Plus className="size-4 shrink-0 text-accent" aria-hidden />
+          <label className="sr-only" htmlFor="add-product">
+            Add hardware
+          </label>
+          <select
+            id="add-product"
+            value=""
+            onChange={(e) => {
+              addLine(e.target.value);
+              e.target.value = '';
+            }}
+            className="min-h-11 flex-1 bg-transparent text-body text-accent focus:outline-none"
+          >
+            <option value="">Add hardware</option>
+            <option value="__custom">Custom device (not in the catalogue)…</option>
+            {catalogue.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({p.sku})
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+    </Section>
+  );
+}
+
+// ───────────── Services ─────────────
+
+const KIND_OPTIONS = [
+  { value: 'ONCE_OFF', label: 'Once off' },
+  { value: 'RECURRING:YEAR', label: 'Every year' },
+  { value: 'RECURRING:MONTH', label: 'Every month' },
+] as const;
+
+export function ServicesSection({ d, update, flash }: { d: ScenarioDraft; update: Update; flash?: boolean }) {
+  const set = (i: number, patch: Partial<ServiceDraft>) => update((s) => ({ services: s.services.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
+  const opts = [
+    { value: 'ALL', label: `Per device — all hardware (${formatNumber(d.lines.reduce((s, l) => s + l.quantity, 0))})` },
+    ...d.lines.filter((l) => l.key).map((l) => ({ value: `L:${l.key}`, label: `Per ${l.description} (${formatNumber(l.quantity)})` })),
+    ...driverOptions(d),
+  ];
+  const rental = d.type === 'RENTAL';
+  return (
+    <Section
+      flash={flash}
+      title="Services"
+      footer={rental ? 'On a rental the services are included in the monthly fee: their costs count, their prices are not billed.' : 'Once-off services bill with the hardware. Recurring services bill yearly in advance or monthly, and escalate with the annual increase.'}
+    >
+      {d.services.length === 0 ? <p className="px-4 py-3.5 text-subhead text-label-2">Commissioning, installation, platform licences, connectivity — anything with its own cost and price. Quantities can follow the hardware (one per device) or a sizing count.</p> : null}
+      {d.services.map((s, i) => {
+        const per = s.kind === 'RECURRING' ? (s.period === 'YEAR' ? ' / yr' : ' / mo') : '';
+        return (
+          <div key={s.key} className={s.tbc ? 'space-y-3 bg-surface-2/50 px-4 py-3.5' : 'space-y-3 px-4 py-3.5'}>
+            <div className="flex items-end gap-2">
+              <Field label="Service" className="flex-1">
+                {(id) => <input id={id} value={s.description} maxLength={160} onChange={(e) => set(i, { description: e.target.value })} className={inputCls} />}
+              </Field>
+              <Field label="Charged" className="w-36">
+                {(id) => (
+                  <select id={id} className={selectCls} value={s.kind === 'ONCE_OFF' ? 'ONCE_OFF' : `RECURRING:${s.period}`} onChange={(e) => (e.target.value === 'ONCE_OFF' ? set(i, { kind: 'ONCE_OFF' }) : set(i, { kind: 'RECURRING', period: e.target.value.split(':')[1] as ServiceDraft['period'] }))}>
+                    {KIND_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <RemoveButton label={`Remove ${s.description}`} onClick={() => update((x) => ({ services: x.services.filter((_, j) => j !== i) }))} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <QtyInput label="Quantity" rule={s.qty} quantity={s.quantity} options={opts} onChange={(p) => set(i, { qty: p.qty, ...(p.quantity !== undefined ? { quantity: p.quantity } : {}) })} />
+              <CostInput label={`Unit cost${per}`} src={s.cost} unitCost={s.unitCost} fx={d.worksheet.fxRate} landedFactor={d.worksheet.landedFactor} showLanded={false} onChange={(p) => set(i, { cost: p.cost, ...(p.unitCost !== undefined ? { unitCost: p.unitCost } : {}) })} />
+              {!rental ? <PriceInput label={`Unit price${per}`} rule={s.price} price={s.unitPrice} target={d.worksheet.targetMarginPct} onChange={(p) => set(i, { price: p.price, ...(p.unitPrice !== undefined ? { unitPrice: p.unitPrice } : {}) })} /> : null}
+              <Check label="Quoted later" hint="Listed as “quoted on survey” and left out of every figure" checked={s.tbc} onChange={(tbc) => set(i, { tbc })} />
+            </div>
+            {s.tbc ? <p className="text-footnote text-label-2">Not in the figures until it is priced.</p> : <LineFigures quantity={s.quantity} unitCost={s.unitCost} unitPrice={rental ? null : s.unitPrice} suffix={per} />}
+          </div>
+        );
+      })}
+      <div className="flex flex-wrap">
+        <AddButton onClick={() => update((x) => ({ services: [...x.services, newService('ONCE_OFF', x)] }))}>Once-off service</AddButton>
+        <AddButton onClick={() => update((x) => ({ services: [...x.services, newService('RECURRING', x)] }))}>Recurring service</AddButton>
+      </div>
+    </Section>
+  );
+}
+
+// ───────────── Subscription (rental) ─────────────
+
+export function SubscriptionSection({ d, update, flash }: { d: ScenarioDraft; update: Update; flash?: boolean }) {
+  const s = d.subscription;
+  const set = (patch: Partial<typeof s>) => update((x) => ({ subscription: { ...x.subscription, ...patch } }));
+  const [target, setTarget] = useState<SolveTarget>({ kind: 'MARGIN', pct: d.worksheet.targetMarginPct || 40 });
+  const [note, setNote] = useState<string | null>(null);
+  const opts = [{ value: 'ALL', label: `Per device (${formatNumber(d.lines.reduce((t, l) => t + l.quantity, 0))})` }, ...driverOptions(d)];
+  const monthly = s.quantity * s.monthlyRate;
+  return (
+    <Section flash={flash} title="Subscription" footer="One all-in fee per counted unit — e.g. per cylinder per month — covering hardware, services and support. It is added to any per-line monthly fees.">
+      <div className="px-4 py-1">
+        <Check label="Charge a subscription fee" checked={s.enabled} onChange={(enabled) => set({ enabled, ...(enabled && s.qty.mode === 'FIXED' && s.quantity === 0 && d.worksheet.drivers[0] ? { qty: { mode: 'DRIVER', driver: d.worksheet.drivers[0].key, per: 1 }, label: `Per ${d.worksheet.drivers[0].label.toLowerCase().replace(/s$/, '')}` } : {}) })} />
+      </div>
+      {s.enabled ? (
+        <>
+          <div className="grid gap-3 px-4 py-3.5 sm:grid-cols-2">
+            <Field label="Shown as">{(id) => <input id={id} value={s.label} maxLength={60} onChange={(e) => set({ label: e.target.value })} className={inputCls} />}</Field>
+            <NumberField label="Rate per unit / month" prefix="R" value={s.monthlyRate} onChange={(monthlyRate) => set({ monthlyRate })} />
+            <div className="sm:col-span-2">
+              <QtyInput label="Charged on" rule={s.qty} quantity={s.quantity} options={opts} onChange={(p) => set({ qty: p.qty, ...(p.quantity !== undefined ? { quantity: p.quantity } : {}) })} />
+            </div>
+            <p className="num text-footnote text-label-2 sm:col-span-2">
+              {formatRand(monthly)} a month · {formatRand(monthly * d.termMonths)} over {d.termMonths} months before escalation
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-2 px-4 py-3.5">
+            <Field label="Find the rate for" className="w-40">
+              {(id) => (
+                <select id={id} className={selectCls} value={target.kind} onChange={(e) => setTarget({ ...target, kind: e.target.value as SolveTarget['kind'] })}>
+                  <option value="MARGIN">Gross margin</option>
+                  <option value="IRR">IRR</option>
+                </select>
+              )}
+            </Field>
+            <NumberField label="Target" hideLabel suffix="%" max={500} value={target.pct} onChange={(pct) => setTarget({ ...target, pct })} className="w-28" />
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const rate = solveSubscriptionRate(d, target);
+                if (rate === null) return setNote('No rate gets there — check the quantity and costs.');
+                set({ monthlyRate: rate });
+                setNote(`Set to ${formatRand(rate, 2)} — the lowest rate that reaches ${target.pct}% ${target.kind === 'MARGIN' ? 'gross margin' : 'IRR'}.`);
+              }}
+            >
+              <Calculator className="size-4" aria-hidden /> Find rate
+            </Button>
+            {note ? <p className="w-full px-1 text-footnote text-label-2">{note}</p> : null}
+          </div>
+        </>
+      ) : null}
+    </Section>
+  );
+}

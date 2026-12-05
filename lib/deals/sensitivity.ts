@@ -44,9 +44,9 @@ export function seriesColours(types: ScenarioDraft['type'][]): string[] {
 }
 
 /** Month-by-month cash flow as CSV (amounts unrounded to the cent, excl. VAT) for Excel. */
-export function cashFlowCsv(name: string, months: { month: number; inflowHardware: number; inflowAnnuity: number; outflowHardwarePurchase: number; outflowAdditional: number; outflowFunding: number; net: number; cumulative: number }[]): string {
-  const head = ['Month', 'Hardware income', 'Annuity income', 'Hardware purchase', 'Additional costs', 'Funder payments', 'Net cash flow', 'Cumulative'];
+export function cashFlowCsv(name: string, months: { month: number; inflowHardware: number; inflowAnnuity: number; outflowHardwarePurchase: number; outflowAdditional: number; outflowServices?: number; outflowFunding: number; net: number; cumulative: number }[]): string {
+  const head = ['Month', 'Hardware income', 'Annuity income', 'Hardware purchase', 'Additional costs', 'Service costs', 'Funder payments', 'Net cash flow', 'Cumulative'];
   const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const rows = months.map((m) => [m.month, m.inflowHardware, m.inflowAnnuity, -m.outflowHardwarePurchase, -m.outflowAdditional, -m.outflowFunding, m.net, m.cumulative].map((v, i) => (i === 0 ? String(v) : (v as number).toFixed(2))).join(','));
+  const rows = months.map((m) => [m.month, m.inflowHardware, m.inflowAnnuity, -m.outflowHardwarePurchase, -m.outflowAdditional, -(m.outflowServices ?? 0), -m.outflowFunding, m.net, m.cumulative].map((v, i) => (i === 0 ? String(v) : (v as number).toFixed(2))).join(','));
   return [esc(`${name} — cash flow (ZAR excl. VAT)`), head.join(','), ...rows].join('\n');
 }

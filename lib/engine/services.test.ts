@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { runScenario } from './scenario';
+import type { ScenarioInput } from './types';
+
+/**
+ * The 60,000-cylinder tracking deal (internal cost & margin sheet GMS-2026-INT-003), with costs
+ * already landed in rand: USD × R18.00 × 1.11 on hardware, × R18.00 on services, 40% GM, rounded to R5.
+ */
+const L = 18 * 1.11;
+const base: ScenarioInput = {
+  type: 'SALE',
+  termMonths: 36,
+  lines: [
+    { description: 'Tag', quantity: 60_000, unitCost: 4.8 * L, unitSalePrice: 160 },
+    { description: 'Repeater LV', quantity: 600, unitCost: 11.94 * L, unitSalePrice: 400 },
+    { description: 'Repeater HV', quantity: 120, unitCost: 24.96 * L, unitSalePrice: 830 },
+    { description: 'Relay', quantity: 312, unitCost: 85 * L, unitSalePrice: 2830 },
+    { description: 'Mobile relay', quantity: 150, unitCost: 52 * L, unitSalePrice: 1730 },
+  ],
+  services: [
+    { description: 'Commissioning', kind: 'ONCE_OFF', quantity: 61_182, unitCost: 54, unitPrice: 90 },
+    { description: 'Platform', kind: 'RECURRING', period: 'YEAR', quantity: 61_182, unitCost: 54, unitPrice: 90 },
+    { description: 'Backhaul', kind: 'RECURRING', period: 'YEAR', quantity: 312, unitCost: 108, unitPrice: 180 },
+    { description: 'Mobile cellular', kind: 'RECURRING', period: 'YEAR', quantity: 150, unitCost: 432, unitPrice: 720 },
+  ],
+  installationFee: 0,
+  escalationPct: 0,
+  platformFeeAnnual: 0,
+  additionalCosts: [],
+  discountRatePct: 12,
+  funding: { type: 'OWN_CASH' },
+};
+
+describe('services and programme pricing', () => {
+  it('reproduces the three-year programme of the cost & margin sheet', () => {
+    const r = runScenario(base);
+    expect(r.revenue.hardware).toBeCloseTo(16_588_440, 2);
+    expect(r.revenue.annuity).toBeCloseTo(3 * 5_670_540, 2);
+    expect(r.revenue.total).toBeCloseTo(33_600_060, 2);
+    expect(r.costs.total).toBeCloseTo(20_153_734, -1);
+    expect(r.costs.services).toBeCloseTo(3_303_828 + 3 * 3_402_324, 2);
+    expect(r.grossProfit.total).toBeCloseTo(13_446_326, -1);
+    expect(r.grossMargin.total).toBeCloseTo(0.4, 3);
+    expect(r.units).toBe(61_182);
+    // MRR includes recurring services at a twelfth of the annual charge.
+    expect(r.mrr).toBeCloseTo(5_670_540 / 12, 4);
+  });
+
+  it('bills yearly services in advance and costs them the same way', () => {
+    const r = runScenario(base);
+    expect(r.months[0]!.inflowAnnuity).toBeCloseTo(5_670_540, 2);
+    expect(r.months[12]!.inflowAnnuity).toBeCloseTo(5_670_540, 2);
+    expect(r.months[24]!.outflowServices).toBeCloseTo(3_402_324, 2);
+    expect(r.months[36]!.inflowAnnuity).toBe(0);
+  });
+
+  it('splits capital across customer milestones and supplier payments across theirs', () => {
+    const r = runScenario({ ...base, capitalSchedule: [{ month: 0, pct: 50 }, { month: 2, pct: 50 }], supplierSchedule: [{ month: 0, pct: 100 }] });
+    expect(r.months[0]!.inflowHardware).toBeCloseTo(16_588_440 / 2, 2);
+    expect(r.months[2]!.inflowHardware).toBeCloseTo(16_588_440 / 2, 2);
+    const late = runScenario({ ...base, supplierSchedule: [{ month: 1, pct: 100 }] });
+    expect(late.months[0]!.outflowHardwarePurchase).toBe(0);
+    expect(late.months[1]!.outflowHardwarePurchase).toBeCloseTo(r.costs.hardware, 4);
+  });
+
+  it('rejects schedules that do not add up to 100%', () => {
+    expect(() => runScenario({ ...base, capitalSchedule: [{ month: 0, pct: 50 }] })).toThrow(/100%/);
+  });
+
+  it('charges a rental subscription all-in: services are costed but not billed', () => {
+    const r = runScenario({ ...base, type: 'RENTAL', lines: base.lines.map((l) => ({ ...l, unitSalePrice: 0 })), subscription: { description: 'Per cylinder', quantity: 60_000, monthlyRate: 16.5 } });
+    expect(r.revenue.total).toBeCloseTo(35_640_000, 2);
+    expect(r.revenue.hardware).toBe(0);
+    expect(r.costs.total).toBeCloseTo(20_153_734, -1);
+    expect(r.mrr).toBeCloseTo(990_000, 4);
+    // Day-one cash out: hardware plus commissioning plus the first year of platform and connectivity.
+    expect(r.months[0]!.outflow).toBeCloseTo(9_946_762 + 3_402_324, -1);
+  });
+
+  it('escalates recurring prices and costs on each anniversary', () => {
+    const r = runScenario({ ...base, escalationPct: 6, costEscalationPct: 4 });
+    expect(r.months[12]!.inflowAnnuity).toBeCloseTo(5_670_540 * 1.06, 2);
+    expect(r.months[24]!.outflowServices).toBeCloseTo(3_402_324 * 1.04 * 1.04, 2);
+  });
+
+  it('pro-rates a final part-year and bills monthly services in arrears', () => {
+    const r = runScenario({ ...base, termMonths: 18, services: [{ description: 'Platform', kind: 'RECURRING', period: 'YEAR', quantity: 10, unitCost: 60, unitPrice: 120 }, { description: 'Support', kind: 'RECURRING', period: 'MONTH', quantity: 10, unitCost: 5, unitPrice: 10 }] });
+    expect(r.months[12]!.inflowAnnuity).toBeCloseTo(600 + 100, 6);
+    expect(r.months[1]!.inflowAnnuity).toBeCloseTo(100, 6);
+    expect(r.months[0]!.inflowAnnuity).toBeCloseTo(1200, 6);
+  });
+
+  it('adds once-off services to the instalment balance on a custom schedule', () => {
+    const r = runScenario({ ...base, type: 'CUSTOM', custom: { depositPct: 100, instalments: 0, frequencyMonths: 1, annualRatePct: 0, deferredStartMonths: 0 } });
+    expect(r.months[0]!.inflowHardware).toBeCloseTo(16_588_440, 2);
+  });
+});

@@ -4,6 +4,7 @@ G Matrix's internal deal-structuring and business management system. Sales and m
 
 - model any opportunity as a **Sale**, a **Rental / Service** deal or a **Custom** schedule
 - compare margin, NPV, IRR, payback and peak cash need, including how the hardware is funded
+- build a deal from a worksheet: sizing counts (cylinders, sites, vehicles) that drive quantities, dollar costs with FX and landed factor, prices from a target margin, once-off and recurring services, payment milestones and an all-in subscription — with an internal cost & margin sheet, volume bands and exchange-rate risk
 - produce branded customer proposals
 - push approved deals into G Matrix's DraftSmith tenant to generate the contract
 

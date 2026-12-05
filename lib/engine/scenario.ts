@@ -12,6 +12,11 @@
  *    Funding cost (interest + fee) follows the device cost.
  *  - Funder repayments: level instalments in arrears, months 1…funder term, balloon with the last one.
  *  - Gross profit is economic (full device cost, all interest); cash flow reflects how it was funded.
+ *  - Services: once-off prices bill with the hardware, costs at month 0 (class follows the device
+ *    cost). Recurring services bill per unit per year (in advance, months 0, 12…) or per month; their
+ *    costs fall the same way and are Annuity. A RENTAL bills none of them — its fee is all-in.
+ *  - Capital schedule (SALE) splits hardware + once-off service income across months; the supplier
+ *    schedule splits G Matrix's own-cash hardware outlay. Subscription (RENTAL) is a monthly fee.
  */
 
 import { amortise, annualFromMonthly, hasSignChange, irr as periodicIrr, monthlyFromAnnualEffective, npv as npvAt } from './finance';
@@ -41,6 +46,22 @@ function validate(input: ScenarioInput): void {
     if (f.balloonPct < 0 || f.balloonPct > 100) throw new EngineInputError('Balloon % must be between 0 and 100.');
     if (!Number.isInteger(f.termMonths) || f.termMonths < 1) throw new EngineInputError('Funding term must be at least 1 month.');
   }
+  for (const sv of input.services ?? []) {
+    if (!Number.isFinite(sv.quantity) || sv.quantity < 0) throw new EngineInputError(`Quantity on "${sv.description}" cannot be negative.`);
+    if (!Number.isFinite(sv.unitCost) || sv.unitCost < 0 || !Number.isFinite(sv.unitPrice) || sv.unitPrice < 0) throw new EngineInputError(`Cost and price on "${sv.description}" cannot be negative.`);
+  }
+  for (const [label, sched] of [['Customer payment', input.capitalSchedule], ['Supplier payment', input.supplierSchedule]] as const) {
+    if (!sched?.length) continue;
+    for (const m of sched) {
+      if (!Number.isInteger(m.month) || m.month < 0 || m.month > 120) throw new EngineInputError(`${label} months must be whole numbers from 0 to 120.`);
+      if (!Number.isFinite(m.pct) || m.pct < 0) throw new EngineInputError(`${label} shares cannot be negative.`);
+    }
+    const total = sched.reduce((t, m) => t + m.pct, 0);
+    if (Math.abs(total - 100) > 0.01) throw new EngineInputError(`${label} schedule adds up to ${Math.round(total * 100) / 100}%, not 100%.`);
+  }
+  if (input.subscription && (!Number.isFinite(input.subscription.monthlyRate) || input.subscription.monthlyRate < 0 || input.subscription.quantity < 0)) {
+    throw new EngineInputError('Subscription rate and quantity cannot be negative.');
+  }
   if (input.type === 'CUSTOM') {
     const c = input.custom;
     if (!c) throw new EngineInputError('A custom scenario needs a payment schedule.');
@@ -65,8 +86,17 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
   if (units === 0) warnings.push('No units on this scenario — add a quantity to see results.');
 
   const hardwareCost = lines.reduce((s, l) => s + l.quantity * l.unitCost, 0);
-  const hardwarePrice = lines.reduce((s, l) => s + l.quantity * (l.unitSalePrice ?? 0), 0);
-  const baseMonthlyFees = lines.reduce((s, l) => s + l.quantity * (l.monthlyFee ?? 0), 0);
+  const services = (input.services ?? []).filter((sv) => sv.quantity > 0);
+  const billsServices = input.type !== 'RENTAL';
+  const onceOffServices = services.filter((sv) => sv.kind === 'ONCE_OFF');
+  const recurringServices = services.filter((sv) => sv.kind === 'RECURRING');
+  const onceOffServicePrice = billsServices ? onceOffServices.reduce((s, sv) => s + sv.quantity * sv.unitPrice, 0) : 0;
+  const onceOffServiceCost = onceOffServices.reduce((s, sv) => s + sv.quantity * sv.unitCost, 0);
+  // Customer-billed capital: hardware price plus once-off services (instalment-able on CUSTOM).
+  const hardwarePrice = lines.reduce((s, l) => s + l.quantity * (l.unitSalePrice ?? 0), 0) + onceOffServicePrice;
+  const subscriptionMonthly = input.type === 'RENTAL' && input.subscription ? input.subscription.quantity * input.subscription.monthlyRate : 0;
+  if (input.subscription && input.type !== 'RENTAL' && input.subscription.monthlyRate > 0) warnings.push('The subscription fee only applies to rental scenarios; it is ignored here.');
+  const baseMonthlyFees = lines.reduce((s, l) => s + l.quantity * (l.monthlyFee ?? 0), 0) + subscriptionMonthly;
   const deviceClass = input.type === 'RENTAL' ? 'annuity' : 'hardware';
 
   // ── Funder schedule (cash timing of the hardware) ──
@@ -106,7 +136,8 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
 
   const lastInstalmentMonth = instalmentSchedule.at(-1)?.month ?? 0;
   const lastFundingMonth = funderSchedule?.at(-1)?.month ?? 0;
-  const horizon = Math.max(n + deferral, lastInstalmentMonth, lastFundingMonth);
+  const lastScheduleMonth = Math.max(0, ...(input.type === 'SALE' ? (input.capitalSchedule ?? []) : []).map((m) => m.month), ...(input.supplierSchedule ?? []).map((m) => m.month));
+  const horizon = Math.max(n + deferral, lastInstalmentMonth, lastFundingMonth, lastScheduleMonth);
 
   const rows: MonthRow[] = Array.from({ length: horizon + 1 }, (_, month) => ({
     month,
@@ -115,6 +146,7 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
     inflow: 0,
     outflowHardwarePurchase: 0,
     outflowAdditional: 0,
+    outflowServices: 0,
     outflowFunding: 0,
     outflow: 0,
     net: 0,
@@ -134,8 +166,8 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
   }
 
   if (input.type === 'SALE' && hardwarePrice > 0) {
-    const m = Math.min(Math.max(0, Math.floor(input.salePaymentMonth ?? 0)), horizon);
-    at(m).inflowHardware += hardwarePrice;
+    const schedule = input.capitalSchedule?.length ? input.capitalSchedule : [{ month: Math.floor(input.salePaymentMonth ?? 0), pct: 100 }];
+    for (const ms of schedule) at(Math.min(Math.max(0, ms.month), horizon)).inflowHardware += (hardwarePrice * ms.pct) / 100;
     revHardware += hardwarePrice;
   }
 
@@ -173,8 +205,55 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
     }
   }
 
+  // Recurring services. Prices bill on SALE / CUSTOM (shifted by any deferral); costs always count.
+  const priceEsc = (years: number) => Math.pow(1 + pct(input.escalationPct), years);
+  const costEsc = (years: number) => Math.pow(1 + pct(input.costEscalationPct ?? 0), years);
+  let serviceCost = 0;
+  const postServiceCost = (month: number, amt: number) => {
+    at(month).outflowServices += amt;
+    serviceCost += amt;
+  };
+  for (const sv of recurringServices) {
+    const price = billsServices ? sv.quantity * sv.unitPrice : 0;
+    const cost = sv.quantity * sv.unitCost;
+    if ((sv.period ?? 'YEAR') === 'YEAR') {
+      for (let m = 0; m < n; m += 12) {
+        const months = Math.min(12, n - m);
+        const share = months / 12; // pro-rata a final part-year
+        const p = price * share * priceEsc(m / 12);
+        const c = cost * share * costEsc(m / 12);
+        if (p > 0) {
+          at(deferral + m).inflowAnnuity += p;
+          revAnnuity += p;
+        }
+        if (c > 0) postServiceCost(deferral + m, c);
+        for (let j = 1; j <= months; j++) at(deferral + m + j).annuityContribution += (p - c) / months;
+      }
+    } else {
+      for (let k = 1; k <= n; k++) {
+        const y = Math.floor((k - 1) / 12);
+        if (price > 0) {
+          const month = deferral + (timing === 'ARREARS' ? k : k - 1);
+          const p = price * priceEsc(y);
+          at(month).inflowAnnuity += p;
+          at(month).annuityContribution += p;
+          revAnnuity += p;
+        }
+        if (cost > 0) {
+          const c = cost * costEsc(y);
+          postServiceCost(deferral + k, c);
+          at(deferral + k).annuityContribution -= c;
+        }
+      }
+    }
+  }
+  const recurringServiceCost = serviceCost;
+  if (onceOffServiceCost > 0) postServiceCost(0, onceOffServiceCost);
+
   // ── Costs ──
-  at(0).outflowHardwarePurchase += upfrontHardwareOutflow;
+  if (input.supplierSchedule?.length && upfrontHardwareOutflow > 0) {
+    for (const ms of input.supplierSchedule) at(Math.min(ms.month, horizon)).outflowHardwarePurchase += (upfrontHardwareOutflow * ms.pct) / 100;
+  } else at(0).outflowHardwarePurchase += upfrontHardwareOutflow;
   if (funderSchedule && input.funding.type === 'FUNDER') {
     at(0).outflowFunding += input.funding.upfrontFee;
     for (const r of funderSchedule) {
@@ -211,7 +290,7 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
   let minMonth: number | null = null;
   for (const r of rows) {
     r.inflow = r.inflowHardware + r.inflowAnnuity;
-    r.outflow = r.outflowHardwarePurchase + r.outflowAdditional + r.outflowFunding;
+    r.outflow = r.outflowHardwarePurchase + r.outflowAdditional + r.outflowServices + r.outflowFunding;
     r.net = r.inflow - r.outflow;
     cumulative += r.net;
     r.cumulative = cumulative;
@@ -247,12 +326,17 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
 
   const deviceCostHw = deviceClass === 'hardware' ? hardwareCost + fundingCost : 0;
   const deviceCostAn = deviceClass === 'annuity' ? hardwareCost + fundingCost : 0;
-  const costByClass = split(deviceCostHw + additionalHardware, deviceCostAn + additionalAnnuity);
+  const onceOffHw = deviceClass === 'hardware' ? onceOffServiceCost : 0;
+  const onceOffAn = deviceClass === 'annuity' ? onceOffServiceCost : 0;
+  const costByClass = split(deviceCostHw + additionalHardware + onceOffHw, deviceCostAn + additionalAnnuity + onceOffAn + recurringServiceCost);
   const revenue = split(revHardware, revAnnuity);
   const gp = split(revenue.hardware - costByClass.hardware, revenue.annuity - costByClass.annuity);
 
   const platformMonthly = input.type === 'SALE' ? (input.platformFeeAnnual * units) / 12 : 0;
-  const mrr = baseMonthlyFees + platformMonthly;
+  const recurringServiceMonthly = billsServices
+    ? recurringServices.reduce((s, sv) => s + (sv.quantity * sv.unitPrice) / ((sv.period ?? 'YEAR') === 'YEAR' ? 12 : 1), 0)
+    : 0;
+  const mrr = baseMonthlyFees + platformMonthly + recurringServiceMonthly;
 
   if (gp.total < 0) warnings.push('This scenario loses money over the term.');
   if (input.type === 'RENTAL' && baseMonthlyFees === 0 && units > 0) warnings.push('Rental scenario has no monthly fee.');
@@ -269,8 +353,9 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
     costs: {
       hardware: hardwareCost,
       additional: additionalHardware + additionalAnnuity,
+      services: serviceCost,
       funding: fundingCost,
-      total: hardwareCost + additionalHardware + additionalAnnuity + fundingCost,
+      total: hardwareCost + additionalHardware + additionalAnnuity + serviceCost + fundingCost,
       byClass: costByClass,
     },
     grossProfit: gp,

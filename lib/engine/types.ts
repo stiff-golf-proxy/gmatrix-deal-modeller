@@ -11,6 +11,39 @@ export type RevenueClass = 'HARDWARE' | 'ANNUITY';
 export type CostFrequency = 'ONCE_OFF' | 'MONTHLY' | 'ANNUAL';
 export type CostBasis = 'PER_UNIT' | 'PER_DEAL';
 export type BillingTiming = 'ADVANCE' | 'ARREARS';
+export type ServiceKind = 'ONCE_OFF' | 'RECURRING';
+export type ServicePeriod = 'MONTH' | 'YEAR';
+
+/**
+ * A service sold alongside the hardware, with its own cost and price: commissioning, installation,
+ * platform licences, connectivity. Quantity is already resolved (e.g. one per device).
+ *  - ONCE_OFF: billed with the hardware (Hardware revenue). Cost falls at month 0.
+ *  - RECURRING: cost and price are per unit per `period`. YEAR is billed yearly in advance,
+ *    MONTH monthly like other fees. Annuity revenue; the price escalates with `escalationPct`,
+ *    the cost with `costEscalationPct`.
+ * On a RENTAL the customer pays one all-in fee, so service prices are not billed; costs still count.
+ */
+export interface ServiceInput {
+  description: string;
+  quantity: number;
+  kind: ServiceKind;
+  period?: ServicePeriod;
+  unitCost: number;
+  unitPrice: number;
+}
+
+/** A share of an amount falling in a given month (month 0 = order). */
+export interface PaymentMilestone {
+  month: number;
+  pct: number;
+}
+
+/** RENTAL: an all-in monthly fee per counted unit (per cylinder, per site), on top of any line fees. */
+export interface SubscriptionInput {
+  description: string;
+  quantity: number;
+  monthlyRate: number;
+}
 
 export interface LineInput {
   id?: string;
@@ -87,6 +120,16 @@ export interface ScenarioInput {
   billingTiming?: BillingTiming;
   /** Month the customer pays the hardware price on a SALE (0 = on delivery, 1 = 30-day terms). */
   salePaymentMonth?: number;
+  /** Services with their own cost and price (commissioning, platform, connectivity). */
+  services?: ServiceInput[];
+  /** SALE: when the customer pays hardware + once-off services, e.g. 50% at 0 and 50% at 2. Overrides salePaymentMonth. Must total 100. */
+  capitalSchedule?: PaymentMilestone[];
+  /** When G Matrix pays its own-cash share of the hardware cost. Default: 100% at month 0. Must total 100. */
+  supplierSchedule?: PaymentMilestone[];
+  /** RENTAL only: all-in fee per counted unit per month. */
+  subscription?: SubscriptionInput;
+  /** Annual increase on recurring service costs, %. Default 0. */
+  costEscalationPct?: number;
 }
 
 export interface MonthRow {
@@ -96,6 +139,8 @@ export interface MonthRow {
   inflow: number;
   outflowHardwarePurchase: number;
   outflowAdditional: number;
+  /** Service costs (once-off and recurring). */
+  outflowServices: number;
   outflowFunding: number;
   outflow: number;
   net: number;
@@ -129,6 +174,8 @@ export interface ScenarioResult {
   costs: {
     hardware: number;
     additional: number;
+    /** Once-off and recurring service costs over the term. */
+    services: number;
     funding: number;
     total: number;
     byClass: ClassSplit;

@@ -178,6 +178,10 @@ export const TOOLS: AdvisorTool[] = [
               resellerServiceFeesOnSale: draft.saleServiceFees || undefined,
               ...(ctx.customerMode ? {} : { funding: draft.fundingType === 'FUNDER' ? { type: 'FUNDER', ...draft.funder } : { type: 'OWN_CASH' }, additionalCosts: draft.additionalCosts, discountRatePct: draft.discountRatePct }),
               custom: draft.type === 'CUSTOM' ? draft.custom : undefined,
+              services: draft.services.length ? draft.services.map((x) => ({ description: x.description, kind: x.kind, period: x.kind === 'RECURRING' ? x.period : undefined, quantity: x.quantity, unitPrice: x.unitPrice, quotedLater: x.tbc || undefined, ...(ctx.customerMode ? {} : { unitCost: x.unitCost }) })) : undefined,
+              sizing: draft.worksheet.drivers.length ? draft.worksheet.drivers.map((x) => ({ label: x.label, value: x.value })) : undefined,
+              subscription: draft.type === 'RENTAL' && draft.subscription.enabled ? { label: draft.subscription.label, quantity: draft.subscription.quantity, monthlyRate: draft.subscription.monthlyRate } : undefined,
+              ...(ctx.customerMode ? {} : { pricingBasis: { fxRate: draft.worksheet.fxRate, landedFactor: draft.worksheet.landedFactor, targetMarginPct: draft.worksheet.targetMarginPct } }),
             },
             results: r ? summariseResult(r, { rules, customerMode: ctx.customerMode }) : 'Incomplete — add a product.',
           };

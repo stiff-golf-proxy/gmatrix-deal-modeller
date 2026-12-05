@@ -32,7 +32,7 @@ describe('series colours and CSV', () => {
     const r = runScenario(toEngineInput(draft));
     const csv = cashFlowCsv('Rental, 36m', r.months).split('\n');
     expect(csv[0]).toBe('"Rental, 36m — cash flow (ZAR excl. VAT)"');
-    expect(csv[2]).toBe('0,0.00,0.00,-100000.00,0.00,0.00,-100000.00,-100000.00');
+    expect(csv[2]).toBe('0,0.00,0.00,-100000.00,0.00,0.00,0.00,-100000.00,-100000.00');
     expect(csv).toHaveLength(2 + 37);
   });
 });

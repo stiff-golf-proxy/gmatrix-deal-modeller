@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { Document, Font, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import { formatMonths, formatPercent, formatRand } from '@/lib/format';
+import { formatMonths, formatNumber, formatPercent, formatRand } from '@/lib/format';
 import type { ProposalModel, ProposalOption } from '@/lib/proposal/model';
 
 /**
@@ -194,6 +194,7 @@ function Figure({ value, label }: { value: string; label: string }) {
 function LineTable({ o }: { o: ProposalOption }) {
   const monthly = o.lines.some((l) => l.unitMonthly !== null);
   const price = o.lines.some((l) => l.unitPrice !== null);
+  const annual = o.lines.some((l) => l.unitAnnual != null);
   return (
     <View style={s.table} wrap={false}>
       <Text style={[s.sectionTitle, { marginBottom: 6 }]}>What’s included — {o.name}</Text>
@@ -202,13 +203,15 @@ function LineTable({ o }: { o: ProposalOption }) {
         <Text style={{ flex: 1, fontSize: 8, color: C.label2, textAlign: 'right' }}>Quantity</Text>
         {price ? <Text style={{ flex: 1.3, fontSize: 8, color: C.label2, textAlign: 'right' }}>Unit price</Text> : null}
         {monthly ? <Text style={{ flex: 1.3, fontSize: 8, color: C.label2, textAlign: 'right' }}>Per unit / month</Text> : null}
+        {annual ? <Text style={{ flex: 1.3, fontSize: 8, color: C.label2, textAlign: 'right' }}>Per unit / year</Text> : null}
       </View>
       {o.lines.map((l, i) => (
         <View key={i} style={s.td}>
           <Text style={{ flex: 3, fontSize: 9 }}>{l.description}</Text>
-          <Text style={{ flex: 1, fontSize: 9, textAlign: 'right' }}>{l.quantity}</Text>
+          <Text style={{ flex: 1, fontSize: 9, textAlign: 'right' }}>{formatNumber(l.quantity)}</Text>
           {price ? <Text style={{ flex: 1.3, fontSize: 9, textAlign: 'right' }}>{l.unitPrice === null ? '—' : formatRand(l.unitPrice, 2)}</Text> : null}
           {monthly ? <Text style={{ flex: 1.3, fontSize: 9, textAlign: 'right' }}>{l.unitMonthly === null ? '—' : formatRand(l.unitMonthly, 2)}</Text> : null}
+          {annual ? <Text style={{ flex: 1.3, fontSize: 9, textAlign: 'right' }}>{l.unitAnnual == null ? '—' : formatRand(l.unitAnnual, 2)}</Text> : null}
         </View>
       ))}
     </View>

@@ -378,6 +378,9 @@ model DealScenario {
   funding           Json? // FunderParams when fundingType = FUNDER
   custom            Json? // CustomScheduleParams when type = CUSTOM
   assumptions       Json? // billing timing, sale payment month etc.
+  // Deal worksheet: sizing drivers, FX / landed factor / target margin, services, payment milestones,
+  // subscription and cost escalation (lib/deals/worksheet.ts). Null on scenarios made before it existed.
+  worksheet         Json?
   results           Json?
   sortOrder         Int          @default(0)
   createdAt         DateTime     @default(now())
@@ -398,6 +401,8 @@ model DealLine {
   unitCost      Decimal      @db.Decimal(18, 4) // snapshot at time of deal
   unitSalePrice Decimal?     @db.Decimal(18, 4)
   monthlyFee    Decimal?     @db.Decimal(18, 4)
+  // Worksheet rules for this line: stable key, quantity rule, dollar cost, margin pricing.
+  meta          Json?
   sortOrder     Int          @default(0)
 }
 

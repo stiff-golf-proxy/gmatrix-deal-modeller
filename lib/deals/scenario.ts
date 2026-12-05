@@ -9,6 +9,40 @@ import type { ScenarioInput } from '@/lib/engine';
 const num = (min = 0, max = 1e12) => z.number().finite().min(min).max(max);
 const pct = num(0, 100);
 
+export const DEFAULT_WORKSHEET = { fxRate: 18, landedFactor: 1, targetMarginPct: 40, roundTo: 0, drivers: [], bands: { driver: null, rows: [] } } as {
+  fxRate: number;
+  landedFactor: number;
+  targetMarginPct: number;
+  roundTo: number;
+  drivers: { key: string; label: string; value: number }[];
+  bands: { driver: string | null; rows: { value: number; marginPct: number }[] };
+};
+export const DEFAULT_SUBSCRIPTION = { enabled: false, label: 'Subscription', qty: { mode: 'FIXED' as const }, quantity: 0, monthlyRate: 0 };
+
+// ── Worksheet rules (see lib/deals/worksheet.ts) ──
+// A line keeps its resolved rand values (quantity, unitCost, prices) so every consumer and the engine
+// read plain numbers. The optional rules below say how those values are derived and are re-applied
+// whenever the scenario changes: a quantity that follows a sizing driver, a cost entered in dollars
+// and landed, a price set from a target gross margin.
+
+const keySchema = z.string().trim().min(1).max(40);
+
+/** How a quantity is set. LINES (services only): a multiple of the hardware quantity — all lines when `lines` is empty. */
+export const qtyRuleSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('FIXED') }),
+  z.object({ mode: z.literal('DRIVER'), driver: keySchema, per: num(0, 1e6) }),
+  z.object({ mode: z.literal('LINES'), lines: z.array(keySchema).max(50), per: num(0, 1e6) }),
+]);
+
+/** How a price is set. MARGIN: cost ÷ (1 − margin), rounded; null margin = the scenario's target margin. */
+export const priceRuleSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('MANUAL') }),
+  z.object({ mode: z.literal('MARGIN'), marginPct: z.number().min(0).max(95).nullable() }),
+]);
+
+/** Cost entered in dollars: unit cost = usd × FX rate (× landed factor when `landed`). */
+export const costSourceSchema = z.object({ currency: z.enum(['ZAR', 'USD']), usd: num(0, 1e9), landed: z.boolean() });
+
 export const lineSchema = z.object({
   id: z.string().optional(),
   productId: z.string().nullable(),
@@ -17,6 +51,54 @@ export const lineSchema = z.object({
   unitCost: num(),
   unitSalePrice: num(),
   monthlyFee: num(),
+  key: keySchema.optional(),
+  qty: qtyRuleSchema.optional(),
+  cost: costSourceSchema.optional(),
+  price: priceRuleSchema.optional(),
+});
+
+/** A service with its own cost and price: commissioning, installation, platform, connectivity. */
+export const serviceSchema = z.object({
+  key: keySchema,
+  description: z.string().trim().min(1, 'Give the service a name.').max(160),
+  kind: z.enum(['ONCE_OFF', 'RECURRING']),
+  /** Recurring only: cost and price are per unit per month or per year. */
+  period: z.enum(['MONTH', 'YEAR']),
+  quantity: z.number().int().min(0).max(10_000_000),
+  qty: qtyRuleSchema,
+  unitCost: num(),
+  cost: costSourceSchema.optional(),
+  unitPrice: num(),
+  price: priceRuleSchema,
+  /** Quoted later (e.g. on survey): listed but left out of every figure. */
+  tbc: z.boolean(),
+});
+
+export const driverSchema = z.object({ key: keySchema, label: z.string().trim().min(1, 'Name the driver.').max(40), value: z.number().int().min(0).max(10_000_000) });
+
+export const worksheetSchema = z.object({
+  /** Rand per US dollar for costs entered in dollars. */
+  fxRate: num(0.01, 1000),
+  /** Freight, duty and clearing multiplier on imported hardware (1.11 = +11%). */
+  landedFactor: num(1, 5),
+  /** Gross margin on selling price used by lines priced from margin. */
+  targetMarginPct: z.number().min(0).max(95),
+  /** Round margin-derived prices to the nearest R x (0 = no rounding). */
+  roundTo: num(0, 10_000),
+  /** What the customer counts — cylinders, sites, vehicles. Quantities can follow these. */
+  drivers: z.array(driverSchema).max(12),
+  /** Volume bands: re-price the deal at other driver values and margins. */
+  bands: z.object({ driver: keySchema.nullable(), rows: z.array(z.object({ value: z.number().int().min(0).max(10_000_000), marginPct: z.number().min(0).max(95) })).max(8) }),
+});
+
+export const milestoneSchema = z.object({ month: z.number().int().min(0).max(120), pct: num(0, 100) });
+
+export const subscriptionSchema = z.object({
+  enabled: z.boolean(),
+  label: z.string().trim().min(1).max(60),
+  qty: qtyRuleSchema,
+  quantity: z.number().int().min(0).max(10_000_000),
+  monthlyRate: num(0, 1e7),
 });
 
 export const additionalCostSchema = z.object({
@@ -64,7 +146,26 @@ export const scenarioDraftSchema = z.object({
   additionalCosts: z.array(additionalCostSchema).max(50),
   /** Reseller deals: a sale bills each line's monthly service fee every month (decision 2026-11-28). */
   saleServiceFees: z.boolean().default(false),
+  worksheet: worksheetSchema.default(() => ({ ...DEFAULT_WORKSHEET })),
+  services: z.array(serviceSchema).max(40).default([]),
+  /** SALE: customer payment milestones for hardware + once-off services. Empty = all in `salePaymentMonth`. */
+  capitalSchedule: z.array(milestoneSchema).max(8).default([]),
+  /** When G Matrix pays suppliers for the hardware. Empty = all at month 0. */
+  supplierSchedule: z.array(milestoneSchema).max(8).default([]),
+  /** RENTAL: all-in fee per counted unit per month. */
+  subscription: subscriptionSchema.default(() => ({ ...DEFAULT_SUBSCRIPTION })),
+  /** Annual increase on recurring service costs, %. */
+  costEscalationPct: num(0, 50).default(0),
 });
+
+export type QtyRule = z.infer<typeof qtyRuleSchema>;
+export type PriceRule = z.infer<typeof priceRuleSchema>;
+export type CostSource = z.infer<typeof costSourceSchema>;
+export type ServiceDraft = z.infer<typeof serviceSchema>;
+export type DriverDraft = z.infer<typeof driverSchema>;
+export type WorksheetDraft = z.infer<typeof worksheetSchema>;
+export type Milestone = z.infer<typeof milestoneSchema>;
+export type SubscriptionDraft = z.infer<typeof subscriptionSchema>;
 
 export type LineDraft = z.infer<typeof lineSchema>;
 export type AdditionalCostDraft = z.infer<typeof additionalCostSchema>;
@@ -106,6 +207,11 @@ export function toEngineInput(d: ScenarioDraft): ScenarioInput {
     custom: d.type === 'CUSTOM' ? d.custom : undefined,
     billingTiming: d.billingTiming,
     salePaymentMonth: d.salePaymentMonth,
+    services: d.services.filter((s) => !s.tbc).map((s) => ({ description: s.description, quantity: s.quantity, kind: s.kind, period: s.period, unitCost: s.unitCost, unitPrice: s.unitPrice })),
+    capitalSchedule: d.type === 'SALE' && d.capitalSchedule.length ? d.capitalSchedule : undefined,
+    supplierSchedule: d.supplierSchedule.length ? d.supplierSchedule : undefined,
+    subscription: d.type === 'RENTAL' && d.subscription.enabled ? { description: d.subscription.label, quantity: d.subscription.quantity, monthlyRate: d.subscription.monthlyRate } : undefined,
+    costEscalationPct: d.costEscalationPct,
   };
 }
 
@@ -156,6 +262,12 @@ export function newScenarioDraft(
     lines: [],
     additionalCosts: [],
     saleServiceFees: false,
+    worksheet: { ...DEFAULT_WORKSHEET },
+    services: [],
+    capitalSchedule: [],
+    supplierSchedule: [],
+    subscription: { ...DEFAULT_SUBSCRIPTION },
+    costEscalationPct: 0,
     ...from,
   };
   const draft = { ...base, id, type, lines: (from?.lines ?? []).map(({ id: _id, ...l }) => l), additionalCosts: (from?.additionalCosts ?? []).map(({ id: _id, ...c }) => c) };

@@ -11,6 +11,9 @@ import { autoScenarioName, toEngineInput, type CatalogueProduct, type ScenarioDr
 import { runScenario, type ApprovalRules, type ScenarioResult } from '@/lib/engine';
 import { formatRand } from '@/lib/format';
 import { reportScenario, type ChangedDetail } from '@/components/advisor/events';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { resolveDraft } from '@/lib/deals/worksheet';
+import { CostSheetView } from './worksheet/CostSheetView';
 import { headline, ResultsPanel } from './ResultsPanel';
 import { ScenarioInputs } from './ScenarioInputs';
 
@@ -18,7 +21,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 function compute(d: ScenarioDraft | undefined): { result: ScenarioResult | null; error: string | null } {
   if (!d) return { result: null, error: null };
-  if (d.lines.length === 0) return { result: null, error: 'Add a product to see results.' };
+  if (d.lines.length === 0 && d.services.length === 0) return { result: null, error: 'Add hardware or a service to see results.' };
   try {
     return { result: runScenario(toEngineInput(d)), error: null };
   } catch (e) {
@@ -51,6 +54,7 @@ export function DealBuilder({
   const [selectedId, setSelectedId] = useState(initialSelectedId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [resultsOpen, setResultsOpen] = useState(false);
+  const [view, setView] = useState<'inputs' | 'sheet'>('inputs');
   const [pending, start] = useTransition();
   const [notice, setNotice] = useState<string | null>(null);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -128,7 +132,8 @@ export function DealBuilder({
       setDrafts((all) =>
         all.map((d) => {
           if (d.id !== activeId) return d;
-          const next = { ...d, ...(typeof patch === 'function' ? patch(d) : patch) };
+          // Re-apply the worksheet rules (drivers, FX, margin pricing) so every figure follows the change.
+          const next = resolveDraft({ ...d, ...(typeof patch === 'function' ? patch(d) : patch) });
           if (next.autoName) next.name = autoScenarioName(next);
           latest.current.set(next.id, next);
           const existing = timers.current.get(next.id);
@@ -271,9 +276,20 @@ export function DealBuilder({
         </p>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className={cn('grid gap-8', view === 'inputs' && 'lg:grid-cols-[minmax(0,1fr)_340px]')}>
         <div className="min-w-0">
-          {active ? <ScenarioInputs draft={active} update={update} catalogue={catalogue} editable={editable} highlight={highlight} /> : null}
+          <SegmentedControl
+            label="View"
+            value={view}
+            onChange={setView}
+            segments={[
+              { value: 'inputs', label: 'Inputs' },
+              { value: 'sheet', label: 'Cost & margin' },
+            ]}
+            className="mb-6 w-full sm:w-auto"
+          />
+          {active && view === 'inputs' ? <ScenarioInputs draft={active} update={update} catalogue={catalogue} editable={editable} highlight={highlight} /> : null}
+          {active && view === 'sheet' ? <CostSheetView d={active} update={update} editable={editable} /> : null}
           {editable && active ? (
             <div className="mt-8 flex flex-wrap gap-2">
               {active.id !== selectedId ? (
@@ -295,7 +311,7 @@ export function DealBuilder({
         </div>
 
         {/* Desktop and iPad landscape: results pinned beside the inputs. */}
-        <div className="hidden lg:block">
+        <div className={cn('hidden', view === 'inputs' && 'lg:block')}>
           <div className={cn('sticky top-28 rounded-[var(--radius-card)] ring-2 ring-transparent transition-[box-shadow,--tw-ring-color] duration-700', highlight.includes('results') && 'ring-accent')}>
             <ResultsPanel result={result} error={error} rules={rules} />
           </div>
