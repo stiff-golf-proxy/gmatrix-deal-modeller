@@ -4,39 +4,22 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { NumberField } from '@/components/ui/NumberField';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Stepper } from '@/components/ui/Stepper';
 import { cn } from '@/components/ui/cn';
 import { formatRand } from '@/lib/format';
-import { fillMissingPrices, lineFromProduct, type AdditionalCostDraft, type CatalogueProduct, type LineDraft, type ScenarioDraft } from '@/lib/deals/scenario';
+import { fillMissingPrices, type AdditionalCostDraft, type CatalogueProduct, type ScenarioDraft } from '@/lib/deals/scenario';
+import { worksheetIssues } from '@/lib/deals/worksheet';
+import { MilestoneEditor, Section, selectCls } from './worksheet/controls';
+import { HardwareSection, PricingBasisSection, RolloutSection, ServicesSection, SizingSection, SubscriptionSection } from './worksheet/WorksheetInputs';
 
 type Update = (patch: Partial<ScenarioDraft> | ((d: ScenarioDraft) => Partial<ScenarioDraft>)) => void;
 
-const TERMS = [12, 24, 36] as const;
-
-const selectCls = 'min-h-11 w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3 text-subhead text-label disabled:opacity-60';
-
-function Section({ title, footer, children, flash }: { title: string; footer?: string; children: React.ReactNode; flash?: boolean }) {
-  return (
-    <section className="space-y-1.5">
-      <h2 className="px-4 text-footnote uppercase tracking-[0.02em] text-label-2">{title}</h2>
-      {/* flash: the advisor just changed something here (brief §11.2) */}
-      <div className={cn('overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-card ring-2 ring-transparent transition-[box-shadow,--tw-ring-color] duration-700 [&>*+*]:border-t [&>*+*]:border-separator', flash && 'ring-accent')}>{children}</div>
-      {footer ? <p className="px-4 text-footnote text-label-2">{footer}</p> : null}
-    </section>
-  );
-}
+const TERMS = [12, 24, 36, 60] as const;
 
 export function ScenarioInputs({ draft: d, update, catalogue, editable, highlight = [] }: { draft: ScenarioDraft; update: Update; catalogue: CatalogueProduct[]; editable: boolean; highlight?: string[] }) {
   const hl = (...areas: string[]) => areas.some((a) => highlight.includes(a));
-  const setLine = (i: number, patch: Partial<LineDraft>) => update((s) => ({ lines: s.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
-  const removeLine = (i: number) => update((s) => ({ lines: s.lines.filter((_, j) => j !== i) }));
-  const addLine = (productId: string) => {
-    const p = catalogue.find((x) => x.id === productId);
-    if (p) update((s) => ({ lines: [...s.lines, lineFromProduct(p, 1, s.type)] }));
-  };
+  const issues = worksheetIssues(d);
   const setCost = (i: number, patch: Partial<AdditionalCostDraft>) => update((s) => ({ additionalCosts: s.additionalCosts.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
   const units = d.lines.reduce((s, l) => s + l.quantity, 0);
-  const svc = d.saleServiceFees; // reseller sale: monthly service fee per line
   const isCustomTerm = !(TERMS as readonly number[]).includes(d.termMonths);
   const monthlyCosts = d.additionalCosts.filter((c) => c.frequency === 'MONTHLY').reduce((s, c) => s + (c.basis === 'PER_UNIT' ? c.amount * units : c.amount), 0);
 
@@ -56,66 +39,20 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable, highligh
         className={cn('w-full ring-2 ring-transparent transition-[box-shadow,--tw-ring-color] duration-700 sm:w-auto', hl('type') && 'ring-accent')}
       />
 
-      <Section flash={hl('lines')} title="Products" footer={d.type === 'SALE' ? (svc ? 'Price is per unit, once off. The reseller also pays the service fee per unit every month.' : 'Price is per unit, once off.') : d.type === 'RENTAL' ? 'Monthly fee is per unit and includes the platform, support and device replacement.' : 'Price is paid on the schedule below; the monthly fee is the ongoing service.'}>
-        {d.lines.map((l, i) => {
-          const cat = catalogue.find((p) => p.id === l.productId);
-          const costChanged = cat && Math.abs(cat.unitCost - l.unitCost) > 0.004;
-          return (
-            <div key={i} className="space-y-3 px-4 py-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <div className="min-w-0 flex-1 basis-48">
-                  <div className="truncate text-body font-medium">{l.description}</div>
-                  <div className="text-footnote text-label-2">
-                    {cat?.sku ?? 'Custom line'} · {formatRand(l.quantity * (d.type === 'SALE' ? l.unitSalePrice : l.monthlyFee))}
-                    {d.type === 'SALE' ? (svc && l.monthlyFee ? ` + ${formatRand(l.quantity * l.monthlyFee)} / month` : '') : ' / month'}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Stepper label={`Quantity of ${l.description}`} value={l.quantity} onChange={(quantity) => setLine(i, { quantity })} />
-                  <button type="button" onClick={() => removeLine(i)} aria-label={`Remove ${l.description}`} className="flex size-11 items-center justify-center rounded-full text-label-2 hover:bg-negative-soft hover:text-negative">
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                </div>
-              </div>
-              <div className={cn('grid gap-3', d.type === 'CUSTOM' || (d.type === 'SALE' && svc) ? 'grid-cols-3' : 'grid-cols-2')}>
-                <NumberField
-                  label="Unit cost"
-                  prefix="R"
-                  value={l.unitCost}
-                  onChange={(unitCost) => setLine(i, { unitCost })}
-                  hint={costChanged ? `Catalogue ${formatRand(cat.unitCost)}` : undefined}
-                />
-                {d.type !== 'RENTAL' ? <NumberField label={d.type === 'SALE' ? 'Sale price' : 'Hardware price'} prefix="R" value={l.unitSalePrice} onChange={(unitSalePrice) => setLine(i, { unitSalePrice })} /> : null}
-                {d.type !== 'SALE' || svc ? <NumberField label={d.type === 'RENTAL' ? 'Monthly fee' : 'Service fee / month'} prefix="R" value={l.monthlyFee} onChange={(monthlyFee) => setLine(i, { monthlyFee })} /> : null}
-              </div>
-            </div>
-          );
-        })}
-        {editable ? (
-          <div className="flex items-center gap-2 px-4 py-2">
-            <Plus className="size-4 shrink-0 text-accent" aria-hidden />
-            <label className="sr-only" htmlFor="add-product">
-              Add product
-            </label>
-            <select
-              id="add-product"
-              value=""
-              onChange={(e) => {
-                addLine(e.target.value);
-                e.target.value = '';
-              }}
-              className="min-h-11 flex-1 bg-transparent text-body text-accent focus:outline-none"
-            >
-              <option value="">Add product</option>
-              {catalogue.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.sku})
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
-      </Section>
+      {issues.length ? (
+        <ul className="space-y-1 rounded-[var(--radius-control)] bg-caution-soft px-4 py-2.5 text-footnote">
+          {issues.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      ) : null}
+
+      <SizingSection d={d} update={update} flash={hl('sizing')} />
+      <HardwareSection d={d} update={update} catalogue={catalogue} editable={editable} flash={hl('lines')} />
+      <ServicesSection d={d} update={update} flash={hl('services')} />
+      {d.type === 'RENTAL' ? <SubscriptionSection d={d} update={update} flash={hl('subscription')} /> : null}
+      <RolloutSection d={d} update={update} flash={hl('rollout')} />
+      <PricingBasisSection d={d} update={update} flash={hl('pricing')} />
 
       <Section flash={hl('deal')} title="Deal">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
@@ -137,8 +74,38 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable, highligh
       </Section>
 
       <Section flash={hl('more', 'funding', 'custom', 'costs')} title="More">
-        <Disclosure label="Escalation" summary={d.escalationPct ? `${d.escalationPct}% a year` : 'None'}>
-          <NumberField label="Annual increase on monthly fees" suffix="%" max={50} value={d.escalationPct} onChange={(escalationPct) => update({ escalationPct })} hint="Applied every 12 months from the start of the contract." className="max-w-56" />
+        <Disclosure label="Escalation" summary={d.escalationPct || d.costEscalationPct ? `${d.escalationPct}% price · ${d.costEscalationPct}% cost` : 'None'}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <NumberField label="Annual increase on fees" suffix="%" max={50} value={d.escalationPct} onChange={(escalationPct) => update({ escalationPct })} hint="Monthly fees, subscription and recurring services, each anniversary." />
+            <NumberField label="Annual increase on recurring costs" suffix="%" max={50} value={d.costEscalationPct} onChange={(costEscalationPct) => update({ costEscalationPct })} hint="What suppliers charge for recurring services." />
+          </div>
+        </Disclosure>
+
+        <Disclosure label="Payment terms" summary={paymentSummary(d)}>
+          <div className="space-y-5">
+            {d.type === 'SALE' ? (
+              <MilestoneEditor
+                label="Customer pays hardware and once-off services"
+                rows={d.capitalSchedule}
+                onChange={(capitalSchedule) => update({ capitalSchedule })}
+                emptyText={`All in month ${d.salePaymentMonth} (set under Assumptions). Add milestones to split it — e.g. 50% on order, 50% on delivery.`}
+                presets={[
+                  { label: '50 / 50', rows: [{ month: 0, pct: 50 }, { month: 2, pct: 50 }] },
+                  { label: 'Single payment', rows: [] },
+                ]}
+              />
+            ) : null}
+            <MilestoneEditor
+              label="We pay suppliers for the hardware"
+              rows={d.supplierSchedule}
+              onChange={(supplierSchedule) => update({ supplierSchedule })}
+              emptyText="All with the order (month 0)."
+              presets={[
+                { label: '100% with order', rows: [] },
+                { label: '30 days', rows: [{ month: 1, pct: 100 }] },
+              ]}
+            />
+          </div>
         </Disclosure>
 
         {d.type !== 'SALE' ? (
@@ -252,4 +219,11 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable, highligh
       </Section>
     </fieldset>
   );
+}
+
+function paymentSummary(d: ScenarioDraft): string {
+  const fmt = (rows: { month: number; pct: number }[]) => rows.map((r) => `${r.pct}%${r.month ? ` m${r.month}` : ' on order'}`).join(', ');
+  const customer = d.type === 'SALE' && d.capitalSchedule.length ? fmt(d.capitalSchedule) : null;
+  const supplier = d.supplierSchedule.length ? `suppliers ${fmt(d.supplierSchedule)}` : null;
+  return [customer, supplier].filter(Boolean).join(' · ') || 'Standard';
 }

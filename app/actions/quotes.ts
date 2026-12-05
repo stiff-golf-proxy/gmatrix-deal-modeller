@@ -8,7 +8,7 @@ import { audit } from '@/lib/audit';
 import { can } from '@/lib/auth/permissions';
 import { prisma } from '@/lib/db';
 import { canEditDeal, ensureDraftVersion, nextReference, writeScenario } from '@/lib/deals/repo';
-import { autoScenarioName, DEFAULT_CUSTOM, DEFAULT_FUNDER, type ScenarioDraft } from '@/lib/deals/scenario';
+import { autoScenarioName, DEFAULT_CUSTOM, DEFAULT_FUNDER, DEFAULT_ROLLOUT, DEFAULT_SUBSCRIPTION, DEFAULT_WORKSHEET, type ScenarioDraft } from '@/lib/deals/scenario';
 import { normaliseCompany, sanityCheck } from '@/lib/quotes/checks';
 import { ExtractionUnavailable, extractWithClaude } from '@/lib/quotes/extract';
 import { fixtureExtraction } from '@/lib/quotes/fixture';
@@ -169,6 +169,13 @@ export async function confirmDocument(docId: string, input: z.input<typeof confi
         }),
       additionalCosts: [],
       saleServiceFees: false,
+      worksheet: { ...DEFAULT_WORKSHEET },
+      services: [],
+      capitalSchedule: [],
+      supplierSchedule: [],
+      subscription: { ...DEFAULT_SUBSCRIPTION },
+      costEscalationPct: 0,
+      rollout: { ...DEFAULT_ROLLOUT },
     };
     const target = STAGE_FOR_DOC[e.documentType];
     const changes: string[] = [];

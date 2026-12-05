@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { autoScenarioName, fillMissingPrices, lineFromProduct, type CatalogueProduct, type ScenarioDraft } from '@/lib/deals/scenario';
+import { resolveDraft } from '@/lib/deals/worksheet';
 
 /**
  * A chat edit to a scenario (brief §11.2). Applied to the saved draft and then saved through the same
@@ -56,6 +57,33 @@ export const scenarioPatchSchema = z.object({
     .max(10)
     .optional(),
   removeCosts: z.array(z.string()).max(10).optional().describe('Labels of additional costs to remove.'),
+  drivers: z
+    .array(z.object({ label: z.string().trim().min(1).max(40).describe('Sizing count name, e.g. Cylinders. A new name adds a count.'), value: z.number().int().min(0).max(10_000_000) }))
+    .max(12)
+    .optional()
+    .describe('Sizing counts (cylinders, sites, vehicles). Quantities that follow a count update with it.'),
+  fxRate: z.number().min(0.01).max(1000).optional().describe('Rand per US dollar for costs entered in dollars.'),
+  targetMarginPct: z.number().min(0).max(95).optional().describe('Target gross margin on selling price; re-prices lines priced from the target margin.'),
+  subscriptionRate: money.optional().describe('Rental only: subscription fee per counted unit per month.'),
+  rollout: z
+    .object({
+      enabled: z.boolean().optional(),
+      activationLagMonths: z.number().int().min(0).max(24).optional().describe('Months from ordering a wave to go-live.'),
+      waves: z.array(z.object({ label: z.string().trim().max(40), month: z.number().int().min(0).max(120), pct: z.number().min(0).max(100) })).max(24).optional().describe('Replaces all waves. Shares must total 100.'),
+      timing: z
+        .array(
+          z.object({
+            item: z.string().trim().min(1).describe('Hardware line or service name.'),
+            mode: z.enum(['WAVES', 'FIRST']).describe('WAVES: a share with every wave. FIRST: all with the first wave (e.g. gateways, relays, backhaul).'),
+            leadMonths: z.number().int().min(-24).max(24).describe('Months ahead of the waves; negative = later.'),
+          }),
+        )
+        .max(50)
+        .optional()
+        .describe('Per-line rollout timing, e.g. infrastructure in ahead of the devices.'),
+    })
+    .optional()
+    .describe('Phased deployment: waves ordered in a month, live after the lag; recurring charges start at go-live.'),
 });
 export type ScenarioPatch = z.infer<typeof scenarioPatchSchema>;
 
@@ -112,7 +140,14 @@ export function applyScenarioPatch(d: ScenarioDraft, patch: ScenarioPatch, catal
     if (lp.unitSalePrice !== undefined && lp.unitSalePrice !== l.unitSalePrice) changes.push(`Price of ${label} ${fmt(l.unitSalePrice)} → ${fmt(lp.unitSalePrice)}`);
     if (lp.monthlyFee !== undefined && lp.monthlyFee !== l.monthlyFee) changes.push(`Monthly fee of ${label} ${fmt(l.monthlyFee)} → ${fmt(lp.monthlyFee)}`);
     if (lp.unitCost !== undefined && lp.unitCost !== l.unitCost) changes.push(`Unit cost of ${label} ${fmt(l.unitCost)} → ${fmt(lp.unitCost)}`);
-    next.lines[idx] = { ...l, ...(lp.quantity !== undefined ? { quantity: lp.quantity } : {}), ...(lp.unitSalePrice !== undefined ? { unitSalePrice: lp.unitSalePrice } : {}), ...(lp.monthlyFee !== undefined ? { monthlyFee: lp.monthlyFee } : {}), ...(lp.unitCost !== undefined ? { unitCost: lp.unitCost } : {}) };
+    // A value set directly replaces the rule that derived it (sizing count, dollar cost, margin price).
+    next.lines[idx] = {
+      ...l,
+      ...(lp.quantity !== undefined ? { quantity: lp.quantity, qty: { mode: 'FIXED' as const } } : {}),
+      ...(lp.unitSalePrice !== undefined ? { unitSalePrice: lp.unitSalePrice, price: { mode: 'MANUAL' as const } } : {}),
+      ...(lp.monthlyFee !== undefined ? { monthlyFee: lp.monthlyFee } : {}),
+      ...(lp.unitCost !== undefined ? { unitCost: lp.unitCost, ...(l.cost ? { cost: { ...l.cost, currency: 'ZAR' as const } } : {}) } : {}),
+    };
   }
 
   if (patch.custom) {
@@ -140,6 +175,52 @@ export function applyScenarioPatch(d: ScenarioDraft, patch: ScenarioPatch, catal
       changes.push(`Removed cost “${label}”`);
     }
   }
+  for (const dp of patch.drivers ?? []) {
+    const drivers = next.worksheet.drivers;
+    const i = drivers.findIndex((x) => norm(x.label) === norm(dp.label));
+    if (i >= 0) {
+      if (drivers[i]!.value !== dp.value) changes.push(`${drivers[i]!.label} ${drivers[i]!.value} → ${dp.value}`);
+      next = { ...next, worksheet: { ...next.worksheet, drivers: drivers.map((x, j) => (j === i ? { ...x, value: dp.value } : x)) } };
+    } else {
+      changes.push(`Added sizing count ${dp.label} = ${dp.value}`);
+      next = { ...next, worksheet: { ...next.worksheet, drivers: [...drivers, { key: Math.random().toString(36).slice(2, 10), label: dp.label, value: dp.value }] } };
+    }
+  }
+  if (patch.fxRate !== undefined && patch.fxRate !== next.worksheet.fxRate) {
+    changes.push(`FX rate R ${next.worksheet.fxRate} → R ${patch.fxRate} per $`);
+    next = { ...next, worksheet: { ...next.worksheet, fxRate: patch.fxRate } };
+  }
+  if (patch.targetMarginPct !== undefined && patch.targetMarginPct !== next.worksheet.targetMarginPct) {
+    changes.push(`Target margin ${next.worksheet.targetMarginPct}% → ${patch.targetMarginPct}%`);
+    next = { ...next, worksheet: { ...next.worksheet, targetMarginPct: patch.targetMarginPct } };
+  }
+  if (patch.subscriptionRate !== undefined) {
+    if (next.type !== 'RENTAL') throw new Error('A subscription fee applies to rental scenarios only.');
+    if (patch.subscriptionRate !== next.subscription.monthlyRate || !next.subscription.enabled) changes.push(`Subscription ${fmt(next.subscription.monthlyRate)} → ${fmt(patch.subscriptionRate)} per unit a month`);
+    next = { ...next, subscription: { ...next.subscription, enabled: true, monthlyRate: patch.subscriptionRate } };
+  }
+  if (patch.rollout) {
+    const before = next.rollout;
+    const after = { ...before, ...Object.fromEntries(Object.entries(patch.rollout).filter(([, v]) => v !== undefined)) } as typeof before;
+    if (patch.rollout.waves && !patch.rollout.enabled && patch.rollout.enabled !== false) after.enabled = true;
+    if (after.enabled !== before.enabled) changes.push(after.enabled ? 'Rollout switched on' : 'Rollout switched off');
+    if (after.activationLagMonths !== before.activationLagMonths) changes.push(`Go-live lag ${before.activationLagMonths} → ${after.activationLagMonths} months`);
+    if (patch.rollout.waves) changes.push(`Rollout waves: ${after.waves.map((w) => `${w.label || 'wave'} ${w.pct}% at month ${w.month}`).join(', ')}`);
+    delete (after as Record<string, unknown>).timing;
+    next = { ...next, rollout: after };
+    for (const tp of patch.rollout.timing ?? []) {
+      const t = tp.mode === 'WAVES' && tp.leadMonths === 0 ? undefined : { mode: tp.mode, leadMonths: tp.leadMonths };
+      const what = t ? (t.mode === 'FIRST' ? 'all with the first wave' : 'with each wave') + (t.leadMonths ? `, ${Math.abs(t.leadMonths)} months ${t.leadMonths > 0 ? 'ahead' : 'later'}` : '') : 'with each wave';
+      const li = next.lines.findIndex((l) => norm(l.description) === norm(tp.item));
+      const si = li < 0 ? next.services.findIndex((sv) => norm(sv.description) === norm(tp.item)) : -1;
+      if (li >= 0) next.lines[li] = { ...next.lines[li]!, timing: t };
+      else if (si >= 0) next = { ...next, services: next.services.map((sv, j) => (j === si ? { ...sv, timing: t } : sv)) };
+      else throw new Error(`No hardware line or service called “${tp.item}” on this scenario.`);
+      changes.push(`${tp.item} rolls out ${what}`);
+    }
+  }
+  next = resolveDraft(next);
+
   if (patch.name && patch.name !== next.name) {
     changes.push(`Renamed “${next.name}” → “${patch.name}”`);
     next = { ...next, name: patch.name, autoName: false };
@@ -157,6 +238,10 @@ export function changedAreas(patch: ScenarioPatch): string[] {
   if (patch.funding) a.add('funding');
   if (patch.custom) a.add('custom');
   if (patch.addCosts || patch.removeCosts) a.add('costs');
+  if (patch.drivers) a.add('sizing');
+  if (patch.fxRate !== undefined || patch.targetMarginPct !== undefined) a.add('pricing');
+  if (patch.subscriptionRate !== undefined) a.add('subscription');
+  if (patch.rollout) a.add('rollout');
   a.add('results');
   return [...a];
 }

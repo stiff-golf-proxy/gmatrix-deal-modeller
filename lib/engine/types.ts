@@ -11,6 +11,53 @@ export type RevenueClass = 'HARDWARE' | 'ANNUITY';
 export type CostFrequency = 'ONCE_OFF' | 'MONTHLY' | 'ANNUAL';
 export type CostBasis = 'PER_UNIT' | 'PER_DEAL';
 export type BillingTiming = 'ADVANCE' | 'ARREARS';
+export type ServiceKind = 'ONCE_OFF' | 'RECURRING';
+export type ServicePeriod = 'MONTH' | 'YEAR';
+
+/**
+ * A service sold alongside the hardware, with its own cost and price: commissioning, installation,
+ * platform licences, connectivity. Quantity is already resolved (e.g. one per device).
+ *  - ONCE_OFF: billed with the hardware (Hardware revenue). Cost falls at month 0.
+ *  - RECURRING: cost and price are per unit per `period`. YEAR is billed yearly in advance,
+ *    MONTH monthly like other fees. Annuity revenue; the price escalates with `escalationPct`,
+ *    the cost with `costEscalationPct`.
+ * On a RENTAL the customer pays one all-in fee, so service prices are not billed; costs still count.
+ */
+export interface ServiceInput {
+  description: string;
+  quantity: number;
+  kind: ServiceKind;
+  period?: ServicePeriod;
+  unitCost: number;
+  unitPrice: number;
+  /** When this service rolls out relative to the deal's waves. Default: with each wave. */
+  rolloutTiming?: RolloutTiming;
+}
+
+/**
+ * Per-line timing within a phased rollout (ignored without one).
+ *  - WAVES: a share of the quantity with every wave (the default).
+ *  - FIRST: the whole quantity with the first wave, e.g. gateways and backhaul before any tags.
+ * `leadMonths` moves the line's orders and go-lives that many months earlier (negative = later),
+ * never before month 0.
+ */
+export interface RolloutTiming {
+  mode: 'WAVES' | 'FIRST';
+  leadMonths: number;
+}
+
+/** A share of an amount falling in a given month (month 0 = order). */
+export interface PaymentMilestone {
+  month: number;
+  pct: number;
+}
+
+/** RENTAL: an all-in monthly fee per counted unit (per cylinder, per site), on top of any line fees. */
+export interface SubscriptionInput {
+  description: string;
+  quantity: number;
+  monthlyRate: number;
+}
 
 export interface LineInput {
   id?: string;
@@ -22,6 +69,8 @@ export interface LineInput {
   unitSalePrice?: number;
   /** Monthly fee per unit (rental / service / monitoring). Escalates annually by `escalationPct`. */
   monthlyFee?: number;
+  /** When this line rolls out relative to the deal's waves. Default: with each wave. */
+  rolloutTiming?: RolloutTiming;
 }
 
 export interface AdditionalCostInput {
@@ -87,6 +136,29 @@ export interface ScenarioInput {
   billingTiming?: BillingTiming;
   /** Month the customer pays the hardware price on a SALE (0 = on delivery, 1 = 30-day terms). */
   salePaymentMonth?: number;
+  /** Services with their own cost and price (commissioning, platform, connectivity). */
+  services?: ServiceInput[];
+  /** SALE: when the customer pays hardware + once-off services, e.g. 50% at 0 and 50% at 2. Overrides salePaymentMonth. Must total 100. */
+  capitalSchedule?: PaymentMilestone[];
+  /** When G Matrix pays its own-cash share of the hardware cost. Default: 100% at month 0. Must total 100. */
+  supplierSchedule?: PaymentMilestone[];
+  /** RENTAL only: all-in fee per counted unit per month. */
+  subscription?: SubscriptionInput;
+  /** Annual increase on recurring service costs, %. Default 0. */
+  costEscalationPct?: number;
+  /** Phased deployment. Without it everything is ordered and activated at month 0. */
+  rollout?: RolloutInput;
+}
+
+/**
+ * Phased deployment: each wave is a share of every line, service and subscription quantity, ordered in
+ * `month`. Hardware purchase, supplier and customer capital milestones follow the order month; the wave
+ * goes live `activationLagMonths` later, when its commissioning cost falls and its recurring charges
+ * start. Each wave runs for the full term from its own go-live.
+ */
+export interface RolloutInput {
+  waves: PaymentMilestone[];
+  activationLagMonths: number;
 }
 
 export interface MonthRow {
@@ -96,6 +168,8 @@ export interface MonthRow {
   inflow: number;
   outflowHardwarePurchase: number;
   outflowAdditional: number;
+  /** Service costs (once-off and recurring). */
+  outflowServices: number;
   outflowFunding: number;
   outflow: number;
   net: number;
@@ -129,6 +203,8 @@ export interface ScenarioResult {
   costs: {
     hardware: number;
     additional: number;
+    /** Once-off and recurring service costs over the term. */
+    services: number;
     funding: number;
     total: number;
     byClass: ClassSplit;

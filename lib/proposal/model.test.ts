@@ -41,4 +41,15 @@ describe('proposal model', () => {
     const json = JSON.stringify(m);
     for (const word of ['1850', 'unitCost', 'margin', 'npv', 'irr', 'peakCash', 'funder', 'fundedPct', 'grossProfit']) expect(json.toLowerCase()).not.toContain(word.toLowerCase());
   });
+  it('lists billed services and a rental subscription; leaves out items quoted later', () => {
+    const svc = (description: string, kind: 'ONCE_OFF' | 'RECURRING', unitPrice: number, tbc = false) => ({ key: description, description, kind, period: 'YEAR' as const, quantity: 120, qty: { mode: 'FIXED' as const }, unitCost: 10, unitPrice, price: { mode: 'MANUAL' as const }, tbc });
+    const s = { ...sale, services: [svc('Commissioning', 'ONCE_OFF', 90), svc('Platform', 'RECURRING', 90), svc('Installation', 'ONCE_OFF', 0, true)] };
+    const m = buildProposal({ ...base, scenarios: [s], selectedId: 'sale', settings: defaultProposalSettings(30) });
+    expect(m.options[0]!.lines.map((l) => [l.description, l.unitPrice, l.unitAnnual])).toEqual([['Tracker Pro', 3200, null], ['Commissioning', 90, null], ['Platform', null, 90]]);
+    const sub = { ...r36, lines: [{ ...lineFromProduct(pro, 120), monthlyFee: 0 }], subscription: { enabled: true, label: 'Per cylinder', qty: { mode: 'FIXED' as const }, quantity: 1000, monthlyRate: 16.5 } };
+    const r = buildProposal({ ...base, scenarios: [sub], selectedId: 'r36', settings: defaultProposalSettings(30) }).options[0]!;
+    expect(r.headlineUnitMonthly).toBe(16.5);
+    expect(r.lines.at(-1)).toMatchObject({ description: 'Per cylinder', quantity: 1000, unitMonthly: 16.5 });
+    expect(r.monthly!.excl).toBeCloseTo(16_500, 6);
+  });
 });

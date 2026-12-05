@@ -60,4 +60,35 @@ describe('advisor result summary', () => {
     expect(s.approval.needsManagementApproval).toBe(true);
     expect(s.approval.reasons[0]).toMatch(/margin/i);
   });
+  it('changes a sizing count, and a quantity set directly replaces its rule', () => {
+    const d = { ...base(), worksheet: { ...base().worksheet, drivers: [{ key: 'cyl', label: 'Cylinders', value: 100 }] }, lines: [{ ...lineFromProduct(pro, 0, 'RENTAL'), key: 'a', qty: { mode: 'DRIVER' as const, driver: 'cyl', per: 2 } }] };
+    const grown = applyScenarioPatch(d, { drivers: [{ label: 'cylinders', value: 300 }] }, cat);
+    expect(grown.draft.lines[0]!.quantity).toBe(600);
+    expect(grown.changes).toEqual(['Cylinders 100 → 300']);
+    expect(changedAreas({ drivers: [{ label: 'x', value: 1 }] })).toContain('sizing');
+    const fixed = applyScenarioPatch(grown.draft, { lines: [{ product: 'Tracker Pro', quantity: 50 }], drivers: [{ label: 'Cylinders', value: 900 }] }, cat);
+    expect(fixed.draft.lines[0]!.quantity).toBe(50);
+    expect(fixed.draft.lines[0]!.qty).toEqual({ mode: 'FIXED' });
+  });
+  it('sets a subscription rate on rentals only', () => {
+    const { draft } = applyScenarioPatch(base(), { subscriptionRate: 16.5 }, cat);
+    expect(draft.subscription).toMatchObject({ enabled: true, monthlyRate: 16.5 });
+    expect(() => applyScenarioPatch({ ...base(), type: 'SALE' }, { subscriptionRate: 10 }, cat)).toThrow(/rental/);
+  });
+  it('sets rollout waves and switches the rollout on', () => {
+    const { draft, changes } = applyScenarioPatch(base(), { rollout: { waves: [{ label: 'Pilot', month: 0, pct: 20 }, { label: 'Rest', month: 6, pct: 80 }] } }, cat);
+    expect(draft.rollout.enabled).toBe(true);
+    expect(draft.rollout.waves).toHaveLength(2);
+    expect(changes[0]).toBe('Rollout switched on');
+    expect(changedAreas({ rollout: { enabled: true } })).toContain('rollout');
+  });
+  it('sets per-line rollout timing by name', () => {
+    const d = base();
+    const name = d.lines[0]!.description;
+    const { draft, changes } = applyScenarioPatch(d, { rollout: { enabled: true, waves: [{ label: 'Pilot', month: 2, pct: 100 }], timing: [{ item: name, mode: 'FIRST', leadMonths: 2 }] } }, cat);
+    expect(draft.lines[0]!.timing).toEqual({ mode: 'FIRST', leadMonths: 2 });
+    expect(changes.at(-1)).toBe(`${name} rolls out all with the first wave, 2 months ahead`);
+    expect('timing' in draft.rollout).toBe(false);
+    expect(() => applyScenarioPatch(d, { rollout: { timing: [{ item: 'Nope', mode: 'FIRST', leadMonths: 0 }] } }, cat)).toThrow(/Nope/);
+  });
 });

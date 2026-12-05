@@ -38,7 +38,7 @@ export interface ProposalOption {
   structure: 'Sale' | 'Monthly service' | 'Payment plan';
   termMonths: number;
   recommended: boolean;
-  lines: { description: string; quantity: number; unitPrice: number | null; unitMonthly: number | null }[];
+  lines: { description: string; quantity: number; unitPrice: number | null; unitMonthly: number | null; unitAnnual?: number | null }[];
   units: number;
   /** Per-unit monthly fee when every line has the same fee, for the headline. */
   headlineUnitMonthly: number | null;
@@ -79,7 +79,7 @@ export const SERVICE_INCLUDES = ['Tracking devices, installed', 'Monitoring plat
 
 function safeRun(d: ScenarioDraft): ScenarioResult | null {
   try {
-    return d.lines.length ? runScenario(toEngineInput(d)) : null;
+    return d.lines.length || d.services.length ? runScenario(toEngineInput(d)) : null;
   } catch {
     return null;
   }
@@ -114,7 +114,11 @@ export function buildProposal(input: {
   const options: ProposalOption[] = runs.map(({ d, r }) => {
     const units = r.units;
     const fees = d.type === 'SALE' ? [] : d.lines.filter((l) => l.quantity > 0).map((l) => l.monthlyFee);
-    const sameFee = fees.length > 0 && fees.every((f) => Math.abs(f - fees[0]!) < 0.005) ? fees[0]! : null;
+    const subscription = d.type === 'RENTAL' && d.subscription.enabled && d.subscription.quantity > 0 ? d.subscription : null;
+    const sameFee = subscription && fees.every((f) => f === 0) ? subscription.monthlyRate : fees.length > 0 && fees.every((f) => Math.abs(f - fees[0]!) < 0.005) ? fees[0]! : null;
+    // Services the customer pays for separately (a rental's fee is all-in; items quoted later are left out).
+    const serviceLines = d.type === 'RENTAL' ? [] : d.services.filter((x) => !x.tbc && x.quantity > 0).map((x) => ({ description: x.description, quantity: x.quantity, unitPrice: x.kind === 'ONCE_OFF' ? x.unitPrice : null, unitMonthly: x.kind === 'RECURRING' && x.period === 'MONTH' ? x.unitPrice : null, unitAnnual: x.kind === 'RECURRING' && x.period === 'YEAR' ? x.unitPrice : null }));
+    const subscriptionLine = subscription ? [{ description: subscription.label, quantity: subscription.quantity, unitPrice: null, unitMonthly: subscription.monthlyRate, unitAnnual: null }] : [];
     const monthlyBase = d.type === 'SALE' ? 0 : r.mrr;
     const upfront = r.customerPayments[0] ?? 0;
     const total = r.customerPayments.reduce((s, p) => s + p, 0);
@@ -124,7 +128,11 @@ export function buildProposal(input: {
       structure: STRUCTURE[d.type],
       termMonths: d.termMonths,
       recommended: d.id === recommendedId && runs.length > 1,
-      lines: d.lines.filter((l) => l.quantity > 0).map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: d.type === 'RENTAL' ? null : l.unitSalePrice, unitMonthly: d.type === 'SALE' ? null : l.monthlyFee })),
+      lines: [
+        ...d.lines.filter((l) => l.quantity > 0).map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: d.type === 'RENTAL' ? null : l.unitSalePrice, unitMonthly: d.type === 'SALE' || (subscription && l.monthlyFee === 0) ? null : l.monthlyFee, unitAnnual: null })),
+        ...serviceLines,
+        ...subscriptionLine,
+      ],
       units,
       headlineUnitMonthly: sameFee,
       monthly: monthlyBase > 0 ? v(monthlyBase) : null,
