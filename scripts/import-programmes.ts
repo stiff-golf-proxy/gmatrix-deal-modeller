@@ -7,6 +7,7 @@
  * Idempotent: running it again updates the same deals. --new-only creates missing deals and leaves
  * the rest untouched. On Railway, IMPORT_OPPORTUNITIES=new runs the safe --new-only import on every
  * deploy; IMPORT_OPPORTUNITIES=true overwrites the imported deals, so use it for one deploy only.
+ * IMPORT_ONLY (e.g. "fidelity") limits a run to those opportunities, like --only.
  */
 
 import { PrismaClient } from '@prisma/client';
@@ -20,7 +21,7 @@ const arg = (name: string) => {
 
 async function main() {
   const prisma = new PrismaClient();
-  const only = arg('only')?.split(',').map((s) => s.trim());
+  const only = (arg('only') ?? (process.env.IMPORT_ONLY || undefined))?.split(',').map((s) => s.trim());
   const records = Object.entries(ALL_PROGRAMMES)
     .filter(([k]) => !only || only.includes(k))
     .map(([, r]) => r);
