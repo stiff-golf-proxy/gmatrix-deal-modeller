@@ -324,6 +324,7 @@ model Deal {
   // Programme model (lib/programme): the opportunity as revenue streams on a shared rollout, with
   // cases and an assumption register. Null on deals modelled only as Sale / Rental scenarios.
   programme         Json?
+  exclusivities     Exclusivity[]
   notes             String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
@@ -657,6 +658,7 @@ model StructureEntity {
   updatedAt    DateTime       @updatedAt
   holds        Shareholding[] @relation("Holder")
   ownedBy      Shareholding[] @relation("Held")
+  exclusivities Exclusivity[]
 }
 
 /** holder owns pct% of held. */
@@ -674,4 +676,35 @@ model Shareholding {
 
   @@unique([holderId, heldId])
   @@index([heldId])
+}
+
+/**
+ * An exclusivity G-Matrix grants (or is granted): a product in a sector and territory, held by a JV
+ * or partner, kept by meeting yearly minimums. Validated in lib/strategy/exclusivity.
+ */
+model Exclusivity {
+  id          String           @id @default(cuid())
+  holder      String
+  entityId    String?
+  entity      StructureEntity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
+  dealId      String?
+  deal        Deal?            @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  product     String
+  sector      String
+  territory   String
+  status      String           @default("PROPOSED") // PROPOSED | AGREED | LAPSED
+  startDate   DateTime?        @db.Date
+  termMonths  Int?
+  fromMonth   Int?             // programme month the exclusivity starts (for volume checks); null = month 1
+  unitLabel   String?
+  /** [{ year, units }]: contract-year minimums that keep the exclusivity. */
+  minimums    Json             @default("[]")
+  /** [{ units, label }]: cumulative volumes that trigger something, e.g. a new PCB. */
+  triggers    Json             @default("[]")
+  carveOuts   String?
+  notes       String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([dealId])
 }
