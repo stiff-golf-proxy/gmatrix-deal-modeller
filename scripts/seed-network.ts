@@ -21,7 +21,7 @@ async function main() {
       await prisma.auditLog.create({ data: { actorLabel: 'seed-network', action: 'reseller.created', entityType: 'Reseller', entityId: created.id, summary: `Added ${r.registeredName} (${r.region}, ${r.country}) to the reseller network` } });
       console.info(`[seed-network] Added ${r.registeredName}`);
     } else if (!existing.country) {
-      await prisma.reseller.update({ where: { id: existing.id }, data: { country: r.country, region: existing.region ?? r.region, latitude: r.latitude, longitude: r.longitude } });
+      await prisma.reseller.update({ where: { id: existing.id }, data: { country: r.country, region: existing.region ?? r.region, city: existing.city ?? r.city, latitude: r.latitude, longitude: r.longitude } });
       await prisma.auditLog.create({ data: { actorLabel: 'seed-network', action: 'reseller.located', entityType: 'Reseller', entityId: existing.id, summary: `Placed ${r.registeredName} on the network map (${r.region}, ${r.country})` } });
       console.info(`[seed-network] Placed ${r.registeredName} on the map`);
     }

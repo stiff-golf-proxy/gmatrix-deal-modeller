@@ -36,9 +36,9 @@ describe('reseller network', () => {
     expect(isCountryCode('XX')).toBe(false);
   });
 
-  it('starts with George Spencer in Florida, USA', () => {
+  it('starts with George Spencer in Boca Raton, Florida', () => {
     const g = STARTING_RESELLERS.find((s) => s.registeredName === 'George Spencer');
-    expect(g).toMatchObject({ country: 'US', region: 'Florida', status: 'PROSPECT' });
+    expect(g).toMatchObject({ country: 'US', region: 'Florida', city: 'Boca Raton', status: 'PROSPECT' });
     // Inside Florida's bounding box.
     expect(g!.latitude).toBeGreaterThan(24.5);
     expect(g!.latitude).toBeLessThan(31);
