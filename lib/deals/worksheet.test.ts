@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runScenario } from '@/lib/engine';
-import { newScenarioDraft, scenarioDraftSchema, toEngineInput, type LineDraft, type ScenarioDraft, type ServiceDraft } from './scenario';
+import { isDefaultTiming, newScenarioDraft, scenarioDraftSchema, toEngineInput, type LineDraft, type ScenarioDraft, type ServiceDraft } from './scenario';
 import { compareRollout, rolloutPreset, rolloutTimeline, stagedItems, costSheet, fxSensitivity, priceFromMargin, resolveDraft, scaleBands, solveSubscriptionRate, worksheetIssues } from './worksheet';
 
 /**
@@ -211,6 +211,15 @@ describe('phased rollout', () => {
     expect(r.revenue.total).toBeCloseTo(35_640_000, 2);
     expect(worksheetIssues(d)).toEqual([]);
     expect(worksheetIssues(resolveDraft({ ...d, lines: d.lines.map((l, i) => (i === 1 ? { ...l, timing: { mode: 'WAVES' as const, leadMonths: 6 } } : l)) })).join(' ')).toMatch(/before month 0/);
+  });
+
+  it('gives a line its own go-live lag', () => {
+    const d = phased();
+    const gw = resolveDraft({ ...d, lines: d.lines.map((l, i) => (i === 3 ? { ...l, timing: { mode: 'WAVES' as const, leadMonths: 0, lagMonths: 1 } } : l)) });
+    // Pilot ordered month 2, rollout lag 2: this line goes live at month 3 instead of 4.
+    expect(stagedItems(gw)).toEqual([expect.objectContaining({ kind: 'Hardware', orderMonth: 2, liveMonth: 3, orders: 4 })]);
+    expect(isDefaultTiming({ mode: 'WAVES', leadMonths: 0 })).toBe(true);
+    expect(isDefaultTiming({ mode: 'WAVES', leadMonths: 0, lagMonths: 2 })).toBe(false);
   });
 
   it('lists and checks the subscription’s own timing', () => {

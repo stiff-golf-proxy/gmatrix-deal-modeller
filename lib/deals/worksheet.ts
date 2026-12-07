@@ -11,7 +11,7 @@
  */
 
 import { runScenario, type ScenarioResult } from '@/lib/engine';
-import { toEngineInput, type RolloutDraft, type RolloutTimingDraft, type CostSource, type LineDraft, type PriceRule, type QtyRule, type ScenarioDraft, type ServiceDraft } from './scenario';
+import { isDefaultTiming, toEngineInput, type RolloutDraft, type RolloutTimingDraft, type CostSource, type LineDraft, type PriceRule, type QtyRule, type ScenarioDraft, type ServiceDraft } from './scenario';
 
 export const newKey = () => Math.random().toString(36).slice(2, 10);
 
@@ -324,8 +324,9 @@ export interface WaveRow {
 /** What each wave deploys, by device count and capital value. */
 export function rolloutTimeline(d: ScenarioDraft): WaveRow[] {
   if (!d.rollout.enabled) return [];
-  // Only what follows the waves is split across them; lines that all go with the first wave are listed by stagedItems.
-  const follows = (t?: RolloutTimingDraft) => !t || t.mode === 'WAVES';
+  // Only what follows the waves exactly (same order and go-live months) is counted in them; lines on
+  // their own timing get their own rows from stagedItems.
+  const follows = (t?: RolloutTimingDraft) => isDefaultTiming(t);
   const waveLines = d.lines.filter((l) => follows(l.timing));
   const waveDevices = waveLines.reduce((s, l) => s + l.quantity, 0);
   const waveCapital =
@@ -361,9 +362,9 @@ export function stagedItems(d: ScenarioDraft): StagedRow[] {
   const first = Math.min(...live.map((w) => w.month));
   const lag = d.rollout.activationLagMonths;
   const row = (key: string, label: string, kind: StagedRow['kind'], t?: RolloutTimingDraft): StagedRow[] => {
-    if (!t || (t.mode === 'WAVES' && t.leadMonths === 0)) return [];
+    if (!t || isDefaultTiming(t)) return [];
     const orderMonth = Math.max(0, first - t.leadMonths);
-    return [{ key, label, kind, timing: t, orderMonth, liveMonth: orderMonth + lag, orders: t.mode === 'FIRST' ? 1 : live.length }];
+    return [{ key, label, kind, timing: t, orderMonth, liveMonth: orderMonth + (t.lagMonths ?? lag), orders: t.mode === 'FIRST' ? 1 : live.length }];
   };
   return [
     ...d.lines.flatMap((l, i) => (l.quantity > 0 ? row(l.key ?? `line-${i}`, l.description, 'Hardware', l.timing) : [])),

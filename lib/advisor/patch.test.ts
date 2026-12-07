@@ -96,4 +96,13 @@ describe('advisor result summary', () => {
     const { draft } = applyScenarioPatch(d, { rollout: { timing: [{ item: 'subscription', mode: 'FIRST', leadMonths: 0 }] } }, cat);
     expect(draft.subscription.timing).toEqual({ mode: 'FIRST', leadMonths: 0 });
   });
+  it('sets a line’s own go-live lag, dropping it when it matches the rollout’s', () => {
+    const d = base();
+    const name = d.lines[0]!.description;
+    const on = { enabled: true, activationLagMonths: 2, waves: [{ label: 'All', month: 0, pct: 100 }] };
+    const { draft, changes } = applyScenarioPatch(d, { rollout: { ...on, timing: [{ item: name, mode: 'WAVES', leadMonths: 0, lagMonths: 1 }] } }, cat);
+    expect(draft.lines[0]!.timing).toEqual({ mode: 'WAVES', leadMonths: 0, lagMonths: 1 });
+    expect(changes.at(-1)).toMatch(/live 1 months after ordering/);
+    expect(applyScenarioPatch(d, { rollout: { ...on, timing: [{ item: name, mode: 'WAVES', leadMonths: 0, lagMonths: 2 }] } }, cat).draft.lines[0]!.timing).toBeUndefined();
+  });
 });

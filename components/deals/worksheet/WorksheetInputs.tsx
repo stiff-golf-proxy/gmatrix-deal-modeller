@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { NumberField } from '@/components/ui/NumberField';
 import { formatMonths, formatNumber, formatPercent, formatRand } from '@/lib/format';
 import { cn } from '@/components/ui/cn';
-import { lineFromProduct, type CatalogueProduct, type LineDraft, type RolloutTimingDraft, type ScenarioDraft, type ServiceDraft } from '@/lib/deals/scenario';
+import { isDefaultTiming, lineFromProduct, type CatalogueProduct, type LineDraft, type RolloutTimingDraft, type ScenarioDraft, type ServiceDraft } from '@/lib/deals/scenario';
 import { compareRollout, newCustomLine, newKey, newService, rolloutPreset, hasSubscription, rolloutTimeline, solveSubscriptionRate, stagedItems, type SolveTarget } from '@/lib/deals/worksheet';
 import { AddButton, Check, CostInput, driverOptions, Field, inputCls, LineFigures, PriceInput, QtyInput, RemoveButton, Section, selectCls } from './controls';
 
@@ -270,7 +270,7 @@ export function RolloutSection({ d, update, flash }: { d: ScenarioDraft; update:
   const cmp = compareRollout(d);
   const span = Math.max(1, ...timeline.map((w) => w.liveMonth), ...staged.map((x) => x.liveMonth)) + 2;
   const bars = [
-    ...staged.map((x) => ({ key: x.key, label: x.label, staged: true, orderMonth: x.orderMonth, liveMonth: x.liveMonth, note: x.orders === 1 ? 'all at once' : `${x.timing.leadMonths > 0 ? `${x.timing.leadMonths} mo ahead of` : `${-x.timing.leadMonths} mo after`} each wave` })),
+    ...staged.map((x) => ({ key: x.key, label: x.label, staged: true, orderMonth: x.orderMonth, liveMonth: x.liveMonth, note: timingNote(x.timing) })),
     ...timeline.map((w, i) => ({ key: `wave-${i}`, label: w.label, staged: false, orderMonth: w.orderMonth, liveMonth: w.liveMonth, note: `${formatNumber(w.devices)} devices` })),
   ].sort((a, b) => a.orderMonth - b.orderMonth || Number(b.staged) - Number(a.staged));
   return (
@@ -408,7 +408,7 @@ function LineTimingEditor({ d, update }: { d: ScenarioDraft; update: Update }) {
   if (!items.length) return null;
   const custom = items.filter((x) => x.item.timing).length;
   const setTiming = (kind: Kind, index: number, t: RolloutTimingDraft) => {
-    const timing = t.mode === 'WAVES' && t.leadMonths === 0 ? undefined : t;
+    const timing = isDefaultTiming(t) ? undefined : t;
     update((x) =>
       kind === 'subscription'
         ? { subscription: { ...x.subscription, timing } }
@@ -428,7 +428,8 @@ function LineTimingEditor({ d, update }: { d: ScenarioDraft; update: Update }) {
       </summary>
       <div className="mt-1 divide-y divide-separator">
         {items.map(({ id, kind, index, item }) => {
-          const t = item.timing ?? { mode: 'WAVES' as const, leadMonths: 0 };
+          const t: RolloutTimingDraft = item.timing ?? { mode: 'WAVES', leadMonths: 0 };
+          const dealLag = d.rollout.activationLagMonths;
           return (
             <div key={`${kind}-${id}`} className="flex flex-wrap items-end gap-2 py-3 sm:flex-nowrap">
               <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:pb-2.5">
@@ -439,7 +440,7 @@ function LineTimingEditor({ d, update }: { d: ScenarioDraft; update: Update }) {
                   {kind === 'line' ? 'Hardware' : kind === 'service' ? 'Service' : 'Billed units'} · {formatNumber(item.quantity)}
                 </div>
               </div>
-              <Field label="Rolls out" className="min-w-0 flex-[2] sm:w-52 sm:flex-none">
+              <Field label="Rolls out" className="w-full min-w-0 sm:w-52 sm:flex-none">
                 {(fid) => (
                   <select id={fid} className={selectCls} value={t.mode} onChange={(e) => setTiming(kind, index, { ...t, mode: e.target.value as RolloutTimingDraft['mode'] })}>
                     <option value="WAVES">With each wave</option>
@@ -447,12 +448,27 @@ function LineTimingEditor({ d, update }: { d: ScenarioDraft; update: Update }) {
                   </select>
                 )}
               </Field>
-              <NumberField label="Months ahead" integer min={-24} max={24} suffix="mo" value={t.leadMonths} onChange={(leadMonths) => setTiming(kind, index, { ...t, leadMonths })} className="min-w-0 flex-1 sm:w-32 sm:flex-none" />
+              <NumberField label="Months ahead" integer min={-24} max={24} suffix="mo" value={t.leadMonths} onChange={(leadMonths) => setTiming(kind, index, { ...t, leadMonths })} className="min-w-0 flex-1 sm:w-28 sm:flex-none" />
+              <NumberField
+                label="Go-live lag"
+                integer
+                max={24}
+                suffix="mo"
+                value={t.lagMonths ?? dealLag}
+                onChange={(v) => setTiming(kind, index, { ...t, lagMonths: v === dealLag ? undefined : v })}
+                className={cn('min-w-0 flex-1 sm:w-28 sm:flex-none', t.lagMonths === undefined && '[&_input]:text-label-2')}
+              />
             </div>
           );
         })}
-        <p className="pt-3 text-footnote text-label-2">Months ahead moves the line’s orders and go-live earlier than the waves (negative = later). Recurring charges on a line start when it goes live.</p>
+        <p className="pt-3 text-footnote text-label-2">Months ahead moves the line’s orders earlier than the waves (negative = later). Go-live lag is the time from ordering to live for that line — greyed while it uses the rollout’s {d.rollout.activationLagMonths} months. Recurring charges on a line start when it goes live.</p>
       </div>
     </details>
   );
+}
+
+/** How a staged line sits against the waves, for the timeline. */
+function timingNote(t: RolloutTimingDraft): string {
+  const when = t.mode === 'FIRST' ? 'all at once' : t.leadMonths > 0 ? `${t.leadMonths} mo ahead of each wave` : t.leadMonths < 0 ? `${-t.leadMonths} mo after each wave` : 'with each wave';
+  return t.lagMonths === undefined ? when : `${when}, live after ${t.lagMonths} mo`;
 }
