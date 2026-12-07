@@ -24,7 +24,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
           dealId={d.id}
           editable={canEditDeal(user, d)}
           initial={p.settings}
-          base={{ reference: d.reference, title: d.title, companyName: branding.companyName, customer: p.model.customer, scenarios: p.scenarios, selectedId: p.selectedId, vatRatePct: p.vatRatePct }}
+          base={{ reference: d.reference, title: d.title, companyName: branding.companyName, customer: p.model.customer, scenarios: p.scenarios, selectedId: p.selectedId, vatRatePct: p.vatRatePct, programme: p.programme }}
         />
       </div>
     </>

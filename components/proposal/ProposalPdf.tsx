@@ -2,6 +2,7 @@ import path from 'node:path';
 import { Document, Font, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { formatMonths, formatNumber, formatPercent, formatRand } from '@/lib/format';
 import type { ProposalModel, ProposalOption } from '@/lib/proposal/model';
+import { describeQuantity, OFFER_GROUP_LABEL, type ProgrammeOffer } from '@/lib/proposal/programme';
 
 /**
  * The proposal as a printed document (React-PDF). Same content model as the screen, set in Inter
@@ -88,6 +89,8 @@ export function ProposalPdf({ model: m }: { model: ProposalModel }) {
         </View>
 
         {m.options.length ? <LineTable o={m.options.find((o) => o.recommended) ?? m.options[0]!} /> : null}
+
+        {m.programme ? <OfferPdf o={m.programme} /> : null}
 
         {m.roi ? (
           <View style={s.section} wrap={false}>
@@ -214,6 +217,73 @@ function LineTable({ o }: { o: ProposalOption }) {
           {annual ? <Text style={{ flex: 1.3, fontSize: 9, textAlign: 'right' }}>{l.unitAnnual == null ? '—' : formatRand(l.unitAnnual, 2)}</Text> : null}
         </View>
       ))}
+    </View>
+  );
+}
+
+function OfferPdf({ o }: { o: ProgrammeOffer }) {
+  const groups = [...new Set(o.lines.map((l) => l.group))];
+  const units = o.rollout.reduce((t, r) => t + r.units, 0);
+  const head = { fontSize: 8, color: C.label2 };
+  return (
+    <View>
+      <View style={s.section} wrap={false}>
+        <View style={[s.figures, { marginTop: 0 }]}>
+          <Figure value={formatRand(o.totalValue)} label={`indicative value over ${o.horizonMonths} months, excl. VAT`} />
+          <Figure value={formatRand(o.firstYearValue)} label="invoiced in the first 12 months" />
+          {units > 0 ? <Figure value={formatNumber(units)} label={`${o.unitLabel} in the rollout`} /> : null}
+        </View>
+      </View>
+      {groups.map((g) => (
+        <View key={g} style={s.table}>
+          <Text style={[s.sectionTitle, { marginBottom: 6 }]}>{OFFER_GROUP_LABEL[g]}</Text>
+          <View style={s.th}>
+            <Text style={[head, { flex: 2.6 }]}>Item</Text>
+            <Text style={[head, { flex: 1.3, textAlign: 'right' }]}>Price</Text>
+            <Text style={[head, { flex: 0.9, textAlign: 'right' }]}>Quantity</Text>
+            <Text style={[head, { flex: 2.6, paddingLeft: 10 }]}>Terms</Text>
+          </View>
+          {o.lines
+            .filter((l) => l.group === g)
+            .map((l) => (
+              <View key={l.key} style={s.td} wrap={false}>
+                <Text style={{ flex: 2.6, fontSize: 9 }}>{l.label}</Text>
+                <Text style={{ flex: 1.3, fontSize: 9, textAlign: 'right' }}>
+                  {formatRand(l.price, l.price % 1 ? 2 : 0)}
+                  {'\n'}
+                  <Text style={{ fontSize: 7.5, color: C.label2 }}>{l.basis}</Text>
+                </Text>
+                <Text style={{ flex: 0.9, fontSize: 9, textAlign: 'right' }}>{describeQuantity(l.quantity)}</Text>
+                <Text style={{ flex: 2.6, fontSize: 8, color: C.label2, paddingLeft: 10 }}>{l.terms}</Text>
+              </View>
+            ))}
+        </View>
+      ))}
+      {o.rollout.length || o.milestones.length ? (
+        <View style={{ flexDirection: 'row', marginTop: 14 }} wrap={false}>
+          {o.rollout.length ? (
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={[s.sectionTitle, { marginBottom: 4 }]}>Rollout</Text>
+              {o.rollout.map((r, i) => (
+                <Text key={i} style={s.term}>
+                  {r.fromMonth === r.toMonth ? `Month ${r.fromMonth}` : `Months ${r.fromMonth}–${r.toMonth}`} · {r.label}
+                  {r.units ? ` · ${formatNumber(r.units)} ${o.unitLabel}` : ''}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+          {o.milestones.length ? (
+            <View style={{ flex: 1 }}>
+              <Text style={[s.sectionTitle, { marginBottom: 4 }]}>Milestones</Text>
+              {o.milestones.map((m, i) => (
+                <Text key={i} style={s.term}>
+                  Month {m.month} · {m.label}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
