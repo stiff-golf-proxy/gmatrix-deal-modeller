@@ -5,6 +5,7 @@ import { audit } from '@/lib/audit';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/session';
 import { loadStructure } from '@/lib/strategy/load';
+import { writeStartingStructure } from '@/lib/strategy/seed';
 import { entityInput, STARTING_STRUCTURE, STRUCTURE_SOURCE, structureProblems, type EntityInput, type Holding } from '@/lib/strategy/ownership';
 
 type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; error: string };
@@ -63,12 +64,7 @@ export async function loadStartingStructure(opts: { replace?: boolean } = {}): P
     const user = await requirePermission('strategy.edit');
     const before = await loadStructure();
     if (before.entities.length > 0 && !opts.replace) throw new Error('The structure already has entities.');
-    await prisma.$transaction(async (tx) => {
-      if (opts.replace) await tx.structureEntity.deleteMany({});
-      const ids = new Map<string, string>();
-      for (const [i, { key, ...e }] of STARTING_STRUCTURE.entities.entries()) ids.set(key, (await tx.structureEntity.create({ data: { ...e, sortOrder: i } })).id);
-      await tx.shareholding.createMany({ data: STARTING_STRUCTURE.holdings.map((h) => ({ holderId: ids.get(h.holder)!, heldId: ids.get(h.held)!, pct: h.pct, status: h.status, note: h.note ?? null })) });
-    });
+    await prisma.$transaction((tx) => writeStartingStructure(tx, opts));
     await audit({
       actorId: user.id,
       actorLabel: user.email,
