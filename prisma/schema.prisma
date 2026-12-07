@@ -321,6 +321,9 @@ model Deal {
   // (signatory, start date, overrides) saved while preparing the agreement pack.
   features          String[]    @default([])
   agreementSetup    Json?
+  // Programme model (lib/programme): the opportunity as revenue streams on a shared rollout, with
+  // cases and an assumption register. Null on deals modelled only as Sale / Rental scenarios.
+  programme         Json?
   notes             String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
