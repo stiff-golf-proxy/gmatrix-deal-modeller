@@ -13,5 +13,8 @@ export const STARTING_RESELLERS = [
     longitude: -80.1289,
     status: 'PROSPECT' as const,
     territory: 'Florida, USA',
+    // The first deploy placed him at the centre of Florida with no town. A record still exactly like
+    // that is moved to Boca Raton; anything edited since is left alone.
+    replaces: { latitude: 27.99, longitude: -81.76 },
   },
 ];
