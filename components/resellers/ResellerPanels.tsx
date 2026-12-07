@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { NumberField } from '@/components/ui/NumberField';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
+import { COUNTRY_OPTIONS } from '@/lib/geo/countries';
 import { formatRand } from '@/lib/format';
 import { DOC_TYPE_LABEL, NOTE_KIND_LABEL, STATUS_LABEL } from './labels';
 import type { ContactData, PriceListData, ProfileProps, ResellerData } from './types';
@@ -111,6 +112,25 @@ export function DetailsPanel({ reseller, editable, canAssign, users, contacts }:
             {text('bbbeeExpiry', 'B-BBEE certificate expiry', { type: 'date' })}
             {text('physicalAddress', 'Physical address', { className: 'sm:col-span-2' })}
             {text('postalAddress', 'Postal address', { className: 'sm:col-span-2' })}
+          </div>
+        </Card>
+        <Card title="Location" subtitle="Places the reseller on the Strategy network map. Leave the coordinates blank to pin it at the centre of its country.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Country">
+              {(id) => (
+                <select id={id} value={v.country ?? ''} onChange={(e) => set('country', e.target.value || null)} disabled={!editable} className={inputCls}>
+                  <option value="">Not set</option>
+                  {COUNTRY_OPTIONS.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            {text('city', 'City or town')}
+            <CoordField label="Latitude" hint="e.g. 27.99 (south is negative)" value={v.latitude} min={-90} max={90} onChange={(n) => set('latitude', n)} disabled={!editable} />
+            <CoordField label="Longitude" hint="e.g. −81.76 (west is negative)" value={v.longitude} min={-180} max={180} onChange={(n) => set('longitude', n)} disabled={!editable} />
           </div>
         </Card>
         <Card title="Commercial terms" subtitle="Targets drive the performance flags. Agreement dates drive the renewal reminder 90 days before the end.">
@@ -578,5 +598,38 @@ function NullableRand({ label, value, onChange, disabled, placeholder }: { label
         className="num min-w-0 flex-1 bg-transparent text-right text-body outline-none placeholder:text-label-2"
       />
     </div>
+  );
+}
+
+/** A coordinate that may be blank: blank means "use the country centre". */
+function CoordField({ label, hint, value, min, max, onChange, disabled }: { label: string; hint: string; value: number | null; min: number; max: number; onChange: (n: number | null) => void; disabled?: boolean }) {
+  const [text, setText] = useState(value === null ? '' : String(value));
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Field label={label} hint={error ?? hint}>
+      {(id) => (
+        <input
+          id={id}
+          inputMode="decimal"
+          value={text}
+          placeholder="Blank = country centre"
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          onChange={(e) => {
+            const t = e.target.value.replace('−', '-');
+            setText(e.target.value);
+            if (!t.trim()) {
+              setError(null);
+              return onChange(null);
+            }
+            const n = Number(t);
+            if (!Number.isFinite(n) || n < min || n > max) return setError(`Enter a number from ${min} to ${max}.`);
+            setError(null);
+            onChange(n);
+          }}
+          className={inputCls}
+        />
+      )}
+    </Field>
   );
 }

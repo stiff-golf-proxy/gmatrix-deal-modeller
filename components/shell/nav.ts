@@ -6,6 +6,8 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   permission?: Permission;
+  /** Highlight for every page under this path (when href is a sub-page, e.g. /strategy/network). */
+  section?: string;
 }
 
 // Sidebar order from brief §12.3.
@@ -14,7 +16,7 @@ export const NAV: NavItem[] = [
   { href: '/pipeline', label: 'Pipeline', icon: KanbanSquare },
   { href: '/deals', label: 'Deals', icon: Briefcase },
   { href: '/programmes', label: 'Opportunities', icon: Layers },
-  { href: '/strategy', label: 'Strategy', icon: Network, permission: 'strategy.view' },
+  { href: '/strategy/network', section: '/strategy', label: 'Strategy', icon: Network, permission: 'strategy.view' },
   { href: '/approvals', label: 'Approvals', icon: ShieldCheck, permission: 'deals.viewAll' },
   { href: '/resellers', label: 'Resellers', icon: Building2 },
   { href: '/products', label: 'Products', icon: Package },

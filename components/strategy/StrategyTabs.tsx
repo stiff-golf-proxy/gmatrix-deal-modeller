@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/components/ui/cn';
 
 const TABS = [
+  { href: '/strategy/network', label: 'Network' },
   { href: '/strategy', label: 'Ownership' },
   { href: '/strategy/exclusivity', label: 'Exclusivity' },
 ];
@@ -20,7 +21,7 @@ export function StrategyTabs() {
             key={t.href}
             href={t.href}
             aria-current={active ? 'page' : undefined}
-            className={cn('flex min-h-9 items-center rounded-[calc(var(--radius-control)-2px)] px-4 text-subhead font-medium', active ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label')}
+            className={cn('flex min-h-9 items-center whitespace-nowrap rounded-[calc(var(--radius-control)-2px)] px-4 text-subhead font-medium', active ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label')}
           >
             {t.label}
           </Link>

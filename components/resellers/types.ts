@@ -12,6 +12,10 @@ export interface ResellerData {
   physicalAddress: string | null;
   postalAddress: string | null;
   region: string | null;
+  country: string | null;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
   status: 'PROSPECT' | 'ACTIVE' | 'SUSPENDED' | 'TERMINATED';
   creditTermsDays: number | null;
   creditLimit: number | null;

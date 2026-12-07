@@ -9,6 +9,7 @@ import { can } from '@/lib/auth/permissions';
 import { prisma } from '@/lib/db';
 import { draftsmith, draftsmithAvailable, draftsmithMode, mockAllowed, NOT_CONNECTED, withRetry } from '@/lib/integrations/draftsmith';
 import { applyContractEvent } from '@/lib/integrations/draftsmith/events';
+import { isCountryCode } from '@/lib/geo/countries';
 import { canEditReseller, resellerName } from '@/lib/resellers/access';
 import { loadAgreementDraft } from '@/lib/resellers/agreement-data';
 import { requirePermission, requireUser, type CurrentUser } from '@/lib/session';
@@ -30,6 +31,7 @@ async function editable(user: CurrentUser, resellerId: string) {
 
 const refresh = (id?: string) => {
   revalidatePath('/resellers');
+  revalidatePath('/strategy/network');
   if (id) revalidatePath(`/resellers/${id}`);
 };
 
@@ -45,6 +47,17 @@ const resellerSchema = z.object({
   physicalAddress: optText(300),
   postalAddress: optText(300),
   region: optText(80),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .nullable()
+    .transform((v) => v || null)
+    .refine((v) => v === null || isCountryCode(v), 'Choose a country from the list.')
+    .optional(),
+  city: optText(80).optional(),
+  latitude: z.number().finite().min(-90, 'Latitude runs from −90 to 90.').max(90, 'Latitude runs from −90 to 90.').nullable().optional(),
+  longitude: z.number().finite().min(-180, 'Longitude runs from −180 to 180.').max(180, 'Longitude runs from −180 to 180.').nullable().optional(),
   status: z.enum(['PROSPECT', 'ACTIVE', 'SUSPENDED', 'TERMINATED']),
   creditTermsDays: z.number().int().min(0).max(365).nullable(),
   creditLimit: optNum(),
@@ -64,6 +77,7 @@ export async function saveReseller(id: string | null, input: ResellerInput): Pro
     const user = await requireUser();
     const v = resellerSchema.parse(input);
     if (v.agreementStart && v.agreementEnd && v.agreementEnd < v.agreementStart) throw new Error('The agreement can’t end before it starts.');
+    if ((v.latitude == null) !== (v.longitude == null)) throw new Error('Enter both latitude and longitude, or leave both blank to pin the reseller at the centre of its country.');
     // Only Admin and Management assign account managers; a salesperson manages what they add.
     const manager = can(user.role, 'resellers.viewAll') ? v.accountManagerId : undefined;
     if (manager) {
