@@ -195,6 +195,9 @@ export function matrix(list: Exclusivity[], territory: string | null) {
   return { products, sectors, cell, shown };
 }
 
+/** Fidelity's year-1 minimum is its stated intent, not an agreed figure. */
+export const FIDELITY_NOTE = 'Year 1 minimum is Fidelity ADT’s stated 5,000 buttons a month (60,000 from month 7, when monthly supply starts). Not agreed yet: scope, term and later years still to settle.';
+
 /**
  * Starting exclusivities, from the proposals and the strategy discussion. Units only where a document
  * gives them; thresholds that aren't agreed are left blank rather than guessed.
@@ -232,10 +235,10 @@ export const STARTING_EXCLUSIVITIES: (Omit<Exclusivity, 'id' | 'entityId' | 'dea
     termMonths: null,
     fromMonth: 7,
     unitLabel: 'buttons',
-    minimums: [],
+    minimums: [{ year: 1, units: 60_000 }],
     triggers: [],
     carveOuts: 'Bidvest Protea Coin (Pecanwood Estate) is buying the standard P1 Ultra for estate security. Check the scope doesn’t cut across it.',
-    notes: 'Scope, term and minimums not agreed. Fidelity ADT is looking to take 5,000 a month.',
+    notes: FIDELITY_NOTE,
   },
   {
     holder: 'Harambe JV IP Co',

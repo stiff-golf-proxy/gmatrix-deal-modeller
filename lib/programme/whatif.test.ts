@@ -74,3 +74,20 @@ describe('what if', () => {
     }
   });
 });
+
+describe('describeChanges', () => {
+  it('lists each change in words and undoes one at a time', async () => {
+    const { describeChanges, NO_CHANGE } = await import('./whatif');
+    const { ALL_PROGRAMMES } = await import('./fixtures');
+    const { parseProgramme } = await import('./analysis');
+    const p = parseProgramme(ALL_PROGRAMMES.amadlozi!.programme);
+    const first = p.streams[0]!;
+    const w = { ...NO_CHANGE, supply: 'SALE' as const, volumePct: 125, shiftMonths: -2, price: { [first.key]: 10 }, enabled: { [first.key]: false } };
+    const c = describeChanges(p, w);
+    expect(c.map((x) => x.label)).toEqual(['Sold, not rented', 'Volume +25%', 'Starts 2 months sooner', `${first.label}: price +10%`, `Dropped: ${first.label}`]);
+    const undone = c.find((x) => x.id === 'volume')!.undo(w);
+    expect(undone.volumePct).toBe(100);
+    expect(undone.supply).toBe('SALE');
+    expect(describeChanges(p, NO_CHANGE)).toEqual([]);
+  });
+});
