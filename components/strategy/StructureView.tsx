@@ -11,7 +11,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
 import { cn } from '@/components/ui/cn';
-import { ENTITY_KINDS, JURISDICTIONS, relatedParties, STATUSES, structureProblems, ultimateOwners, UNALLOCATED, type Entity, type EntityKind, type Holding, type StructureStatus } from '@/lib/strategy/ownership';
+import { ENTITY_KINDS, JURISDICTIONS, relatedParties, STATUSES, structureProblems, STRUCTURE_SOURCE, ultimateOwners, UNALLOCATED, type Entity, type EntityKind, type Holding, type StructureStatus } from '@/lib/strategy/ownership';
 import { KIND_COLOUR, OwnershipChart } from './OwnershipChart';
 
 const selectCls = 'min-h-11 w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3 text-body text-label';
@@ -46,7 +46,7 @@ export function StructureView({ entities, holdings, editable }: { entities: Enti
         <EmptyState
           icon={Network}
           title="No group structure yet"
-          message="Record the companies, JVs, trusts and partners, and who owns what. Start from the structure we discussed (G-Matrix, GGG, crAIg, the Fidelity and Harambe JVs, Mauritius) and edit from there."
+          message="Record the companies, JVs, trusts and partners, and who owns what. Start from the signed shareholders agreement (G Matrix Systems: V-Matrix 50%, GGG 50%) plus crAIg, the Fidelity and Harambe JVs and the new Mauritius company, and edit from there."
           action={
             editable ? (
               <div className="flex flex-wrap justify-center gap-2">
@@ -60,7 +60,7 @@ export function StructureView({ entities, holdings, editable }: { entities: Enti
                     })
                   }
                 >
-                  Start with the structure we discussed
+                  Start from the shareholders agreement
                 </Button>
                 <Button variant="secondary" onClick={() => setEditing('new')}>
                   Add an entity
@@ -88,11 +88,30 @@ export function StructureView({ entities, holdings, editable }: { entities: Enti
           ]}
         />
         {editable ? (
-          <Button onClick={() => setEditing('new')}>
-            <Plus className="size-4" aria-hidden /> Add entity
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              loading={pending}
+              onClick={() => {
+                if (!window.confirm('Replace the whole structure with the one from the signed shareholders agreement? Your edits here will be lost (the audit log keeps a copy).')) return;
+                start(async () => {
+                  const r = await loadStartingStructure({ replace: true });
+                  if (!r.ok) return setError(r.error);
+                  setError(null);
+                  router.refresh();
+                });
+              }}
+            >
+              Reset from the SHA
+            </Button>
+            <Button onClick={() => setEditing('new')}>
+              <Plus className="size-4" aria-hidden /> Add entity
+            </Button>
+          </div>
         ) : null}
       </div>
+      <p className="px-1 text-footnote text-label-2">SA structure from the {STRUCTURE_SOURCE}.</p>
+      <FormError>{error}</FormError>
 
       {problems.length ? (
         <div className="rounded-[var(--radius-card)] bg-negative-soft p-4 text-subhead text-negative" role="alert">
