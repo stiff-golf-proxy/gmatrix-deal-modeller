@@ -2,6 +2,7 @@ import 'server-only';
 import { canViewDeal, loadDeal, scenarioToDraft } from '@/lib/deals/repo';
 import type { CurrentUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
+import { parseProgramme, type ProgrammeInput } from '@/lib/programme';
 import { buildProposal, defaultProposalSettings, proposalSettingsSchema, type ProposalSettings } from './model';
 
 /** Everything needed to show or print a deal's proposal, after the permission check. */
@@ -13,6 +14,12 @@ export async function loadProposal(dealId: string, user: CurrentUser) {
   const settings: ProposalSettings = stored.success ? stored.data : defaultProposalSettings(assumptions.proposalValidityDays);
   const scenarios = deal.scenarios.map(scenarioToDraft);
   const selected = deal.scenarios.find((s) => s.selected) ?? deal.scenarios[0];
+  let programme: ProgrammeInput | null = null;
+  try {
+    programme = deal.programme ? parseProgramme(deal.programme) : null;
+  } catch {
+    programme = null; // the model page explains what's wrong with it
+  }
   const c = deal.customer;
   const model = buildProposal({
     reference: deal.reference,
@@ -26,6 +33,7 @@ export async function loadProposal(dealId: string, user: CurrentUser) {
     settings,
     vatRatePct: assumptions.vatRatePct,
     today: new Date(),
+    programme,
   });
-  return { deal, settings, scenarios, selectedId: selected?.id ?? '', model, vatRatePct: assumptions.vatRatePct, brandingLogoKey: branding.logoKey };
+  return { deal, programme, settings, scenarios, selectedId: selected?.id ?? '', model, vatRatePct: assumptions.vatRatePct, brandingLogoKey: branding.logoKey };
 }

@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
 import { formatMonths, formatPercent, formatRand } from '@/lib/format';
 import type { ProposalModel, ProposalOption } from '@/lib/proposal/model';
+import { ProgrammeOfferView } from './ProgrammeOfferView';
 
 /**
  * The customer proposal on screen. `present` is Customer mode: bigger figures for a laptop or iPad
@@ -36,6 +37,8 @@ export function ProposalView({ model: m, variant = 'preview' }: { model: Proposa
             <OptionCard key={o.id} o={o} big={big} />
           ))}
         </section>
+      ) : m.programme ? (
+        <ProgrammeOfferView offer={m.programme} big={big} />
       ) : (
         <p className="text-subhead text-label-2">Add products to a scenario to show options here.</p>
       )}

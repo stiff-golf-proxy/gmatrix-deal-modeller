@@ -9,6 +9,8 @@
 import { z } from 'zod';
 import { customerRoi, runScenario, totalCostOfOwnership, withVat, type ScenarioResult } from '@/lib/engine';
 import { toEngineInput, type ScenarioDraft } from '@/lib/deals/scenario';
+import type { ProgrammeInput } from '@/lib/programme';
+import { buildProgrammeOffer, type ProgrammeOffer } from './programme';
 
 export const proposalSettingsSchema = z.object({
   theftCosts: z.array(z.object({ label: z.string().trim().min(1).max(80), annualAmount: z.number().finite().min(0).max(1e10) })).max(12),
@@ -16,6 +18,8 @@ export const proposalSettingsSchema = z.object({
   optionIds: z.array(z.string()).max(6), // scenarios shown as options; empty = automatic
   validityDays: z.number().int().min(1).max(180),
   intro: z.string().trim().max(600),
+  /** Opportunity-model lines left out of the proposal (by stream key). */
+  hiddenStreams: z.array(z.string()).max(60).default([]),
 });
 
 export type ProposalSettings = z.infer<typeof proposalSettingsSchema>;
@@ -23,7 +27,7 @@ export type ProposalSettings = z.infer<typeof proposalSettingsSchema>;
 export const DEFAULT_THEFT_LINES = ['Replacement cable', 'Downtime / lost production', 'Security costs', 'Insurance excess'];
 
 export function defaultProposalSettings(validityDays: number): ProposalSettings {
-  return { theftCosts: DEFAULT_THEFT_LINES.map((label) => ({ label, annualAmount: 0 })), reductionPct: 70, optionIds: [], validityDays, intro: '' };
+  return { theftCosts: DEFAULT_THEFT_LINES.map((label) => ({ label, annualAmount: 0 })), reductionPct: 70, optionIds: [], validityDays, intro: '', hiddenStreams: [] };
 }
 
 export interface Money3 {
@@ -60,6 +64,8 @@ export interface ProposalModel {
   intro: string;
   vatRatePct: number;
   options: ProposalOption[];
+  /** Set when the deal is priced by its opportunity model rather than quote scenarios. */
+  programme: ProgrammeOffer | null;
   roi: null | {
     lines: { label: string; annualAmount: number }[];
     annualTheftCost: number;
@@ -104,6 +110,8 @@ export function buildProposal(input: {
   settings: ProposalSettings;
   vatRatePct: number;
   today: Date;
+  /** The deal's opportunity model; used when no scenario can be shown. */
+  programme?: ProgrammeInput | null;
 }): ProposalModel {
   const { scenarios, settings, vatRatePct } = input;
   const v = (n: number) => withVat(n, vatRatePct);
@@ -144,11 +152,21 @@ export function buildProposal(input: {
     };
   });
 
+  // A deal priced by its opportunity model (and no quote scenario to show) gets the programme offer instead.
+  let programme: ProgrammeOffer | null = null;
+  if (!options.length && input.programme) {
+    try {
+      programme = buildProgrammeOffer(input.programme, settings.hiddenStreams);
+    } catch {
+      programme = null;
+    }
+  }
+
   // ROI only when the customer's theft costs have been entered (design decision 4).
   const theft = settings.theftCosts.filter((l) => l.annualAmount > 0);
   const rec = runs.find((x) => x.d.id === recommendedId);
   let roi: ProposalModel['roi'] = null;
-  if (theft.length && rec) {
+  if (theft.length && rec && !programme) {
     const c = customerRoi({ theftCosts: theft, reductionPct: settings.reductionPct, customerPayments: rec.r.customerPayments, termMonths: rec.r.termMonths });
     roi = { lines: theft, annualTheftCost: c.annualTheftCost, reductionPct: settings.reductionPct, annualSaving: c.annualSaving, roiPct: c.roi, paybackMonth: c.paybackMonth, netBenefit: c.netBenefit, termMonths: rec.r.termMonths };
   }
@@ -165,8 +183,16 @@ export function buildProposal(input: {
   const validUntil = new Date(input.today.getTime() + settings.validityDays * 86_400_000);
   const anyRental = runs.some((x) => x.d.type === 'RENTAL');
   const escalations = [...new Set(options.filter((o) => o.escalationPct > 0).map((o) => o.escalationPct))];
+  const programmeTerms = programme
+    ? [
+        ...(programme.escalationPct > 0 ? [`Recurring prices increase by ${programme.escalationPct}% on each anniversary of the start date.`] : []),
+        'Month 1 is the month the order is placed. Quantities, the rollout and the indicative values are a plan; invoices follow actual deliveries and activations.',
+        ...(programme.lines.some((l) => l.group === 'RENTAL') ? ['Equipment supplied on a monthly service remains the property of G Matrix.'] : []),
+      ]
+    : [];
   const keyTerms = [
     `All prices are in rand and exclude VAT unless stated. VAT is charged at ${vatRatePct}%.`,
+    ...programmeTerms,
     ...(escalations.length ? [`Monthly fees increase by ${escalations.join('% or ')}% on each anniversary of the start date.`] : []),
     ...(anyRental ? ['Devices supplied under a monthly service remain the property of G Matrix.', 'The minimum term is the term of the option chosen, from the installation date.'] : []),
     `This proposal is valid until ${fmtDate(validUntil)}.`,
@@ -183,6 +209,7 @@ export function buildProposal(input: {
     intro: settings.intro,
     vatRatePct,
     options,
+    programme,
     roi,
     tco,
     keyTerms,
