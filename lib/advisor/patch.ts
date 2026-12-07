@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { autoScenarioName, fillMissingPrices, lineFromProduct, type CatalogueProduct, type ScenarioDraft } from '@/lib/deals/scenario';
+import { autoScenarioName, fillMissingPrices, isDefaultTiming, lineFromProduct, type CatalogueProduct, type ScenarioDraft } from '@/lib/deals/scenario';
 import { resolveDraft } from '@/lib/deals/worksheet';
 
 /**
@@ -76,6 +76,7 @@ export const scenarioPatchSchema = z.object({
             item: z.string().trim().min(1).describe('Hardware line or service name, or "subscription" for a rental’s all-in fee.'),
             mode: z.enum(['WAVES', 'FIRST']).describe('WAVES: a share with every wave. FIRST: all with the first wave (e.g. gateways, relays, backhaul).'),
             leadMonths: z.number().int().min(-24).max(24).describe('Months ahead of the waves; negative = later.'),
+            lagMonths: z.number().int().min(0).max(24).optional().describe('Months from ordering to go-live for this item; omit to use the rollout’s go-live lag.'),
           }),
         )
         .max(50)
@@ -209,8 +210,11 @@ export function applyScenarioPatch(d: ScenarioDraft, patch: ScenarioPatch, catal
     delete (after as Record<string, unknown>).timing;
     next = { ...next, rollout: after };
     for (const tp of patch.rollout.timing ?? []) {
-      const t = tp.mode === 'WAVES' && tp.leadMonths === 0 ? undefined : { mode: tp.mode, leadMonths: tp.leadMonths };
-      const what = t ? (t.mode === 'FIRST' ? 'all with the first wave' : 'with each wave') + (t.leadMonths ? `, ${Math.abs(t.leadMonths)} months ${t.leadMonths > 0 ? 'ahead' : 'later'}` : '') : 'with each wave';
+      const raw = { mode: tp.mode, leadMonths: tp.leadMonths, ...(tp.lagMonths !== undefined && tp.lagMonths !== next.rollout.activationLagMonths ? { lagMonths: tp.lagMonths } : {}) };
+      const t = isDefaultTiming(raw) ? undefined : raw;
+      const what = t
+        ? (t.mode === 'FIRST' ? 'all with the first wave' : 'with each wave') + (t.leadMonths ? `, ${Math.abs(t.leadMonths)} months ${t.leadMonths > 0 ? 'ahead' : 'later'}` : '') + (t.lagMonths !== undefined ? `, live ${t.lagMonths} months after ordering` : '')
+        : 'with each wave';
       const li = next.lines.findIndex((l) => norm(l.description) === norm(tp.item));
       const si = li < 0 ? next.services.findIndex((sv) => norm(sv.description) === norm(tp.item)) : -1;
       const isSub = li < 0 && si < 0 && next.type === 'RENTAL' && next.subscription.enabled && ['subscription', norm(next.subscription.label)].includes(norm(tp.item));

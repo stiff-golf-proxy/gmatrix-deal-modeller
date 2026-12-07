@@ -39,11 +39,14 @@ export interface ServiceInput {
  *  - WAVES: a share of the quantity with every wave (the default).
  *  - FIRST: the whole quantity with the first wave, e.g. gateways and backhaul before any tags.
  * `leadMonths` moves the line's orders and go-lives that many months earlier (negative = later),
- * never before month 0.
+ * never before month 0. `lagMonths` gives the line its own order-to-go-live time (e.g. gateways live
+ * a month after ordering, tags three).
  */
 export interface RolloutTiming {
   mode: 'WAVES' | 'FIRST';
   leadMonths: number;
+  /** Months from ordering to go-live for this line, instead of the rollout's `activationLagMonths`. */
+  lagMonths?: number;
 }
 
 /** A share of an amount falling in a given month (month 0 = order). */

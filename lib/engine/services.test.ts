@@ -196,6 +196,22 @@ describe('phased rollout', () => {
       expect(later.horizonMonths).toBe(withWaves.horizonMonths + 3);
     });
 
+    it('gives each line its own go-live lag', () => {
+      // Relays live a month after ordering; tags take three to fit across the cylinders. Rollout default: 2.
+      const r = runScenario({
+        ...base,
+        rollout: { waves: [{ month: 0, pct: 100 }], activationLagMonths: 2 },
+        lines: base.lines.map((l) => (l.description === 'Relay' ? { ...l, rolloutTiming: { mode: 'WAVES' as const, leadMonths: 0, lagMonths: 1 } } : l.description === 'Tag' ? { ...l, rolloutTiming: { mode: 'WAVES' as const, leadMonths: 0, lagMonths: 3 } } : l)),
+        services: base.services!.map((sv) => (sv.description === 'Backhaul' ? { ...sv, rolloutTiming: { mode: 'WAVES' as const, leadMonths: 0, lagMonths: 1 } } : sv)),
+      });
+      // All hardware is still bought at month 0; backhaul (relays) bills from month 1, the rest from month 2.
+      expect(r.months[0]!.outflowHardwarePurchase).toBeCloseTo(r.costs.hardware, 4);
+      expect(r.months[1]!.inflowAnnuity).toBeCloseTo(312 * 180, 4);
+      expect(r.months[2]!.inflowAnnuity).toBeCloseTo(5_670_540 - 312 * 180, 2);
+      expect(r.revenue.total).toBeCloseTo(runScenario(base).revenue.total, 2);
+      expect(() => runScenario({ ...base, rollout: { waves: [{ month: 0, pct: 100 }], activationLagMonths: 2 }, lines: [{ ...base.lines[0]!, rolloutTiming: { mode: 'WAVES', leadMonths: 0, lagMonths: 30 } }] })).toThrow(/Go-live lag/);
+    });
+
     it('ignores line timing without a rollout', () => {
       const r = runScenario({ ...base, lines: base.lines.map((l) => ({ ...l, rolloutTiming: { mode: 'WAVES' as const, leadMonths: -6 } })) });
       expect(r.months[0]!.outflowHardwarePurchase).toBeCloseTo(runScenario(base).costs.hardware, 4);

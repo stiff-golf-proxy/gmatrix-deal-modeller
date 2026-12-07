@@ -44,9 +44,16 @@ export const priceRuleSchema = z.discriminatedUnion('mode', [
 /** Cost entered in dollars: unit cost = usd × FX rate (× landed factor when `landed`). */
 export const costSourceSchema = z.object({ currency: z.enum(['ZAR', 'USD']), usd: num(0, 1e9), landed: z.boolean() });
 
-/** When a line or service rolls out within a phased rollout: with each wave or all with the first, shifted earlier by `leadMonths` (negative = later). */
-export const rolloutTimingSchema = z.object({ mode: z.enum(['WAVES', 'FIRST']), leadMonths: z.number().int().min(-24).max(24) });
+/**
+ * When a line, service or the subscription rolls out within a phased rollout: with each wave or all with
+ * the first, shifted earlier by `leadMonths` (negative = later), going live `lagMonths` after ordering
+ * (default: the rollout's go-live lag).
+ */
+export const rolloutTimingSchema = z.object({ mode: z.enum(['WAVES', 'FIRST']), leadMonths: z.number().int().min(-24).max(24), lagMonths: z.number().int().min(0).max(24).optional() });
 export type RolloutTimingDraft = z.infer<typeof rolloutTimingSchema>;
+
+/** Follows the waves exactly — stored as no timing at all. */
+export const isDefaultTiming = (t: RolloutTimingDraft | undefined) => !t || (t.mode === 'WAVES' && t.leadMonths === 0 && t.lagMonths === undefined);
 
 export const lineSchema = z.object({
   id: z.string().optional(),

@@ -78,6 +78,7 @@ function validate(input: ScenarioInput): void {
     for (const it of [...input.lines, ...(input.services ?? []), ...(input.subscription ? [input.subscription] : [])]) {
       const t = it.rolloutTiming;
       if (t && (!Number.isInteger(t.leadMonths) || Math.abs(t.leadMonths) > 24)) throw new EngineInputError(`Rollout shift on "${it.description}" must be a whole number of months from −24 to 24.`);
+      if (t?.lagMonths !== undefined && (!Number.isInteger(t.lagMonths) || t.lagMonths < 0 || t.lagMonths > 24)) throw new EngineInputError(`Go-live lag on "${it.description}" must be 0 to 24 months.`);
     }
   }
   if (input.subscription && (!Number.isFinite(input.subscription.monthlyRate) || input.subscription.monthlyRate < 0 || input.subscription.quantity < 0)) {
@@ -166,14 +167,14 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
   // Per-line timing: all with the first wave and/or shifted earlier (never before month 0).
   let clamped = false;
   const wavesFor = (t: RolloutTiming | undefined): Wave[] => {
-    if (!input.rollout || !t || (t.mode === 'WAVES' && t.leadMonths === 0)) return waves;
+    if (!input.rollout || !t || (t.mode === 'WAVES' && t.leadMonths === 0 && t.lagMonths === undefined)) return waves;
     const first = waves.reduce((a, w) => (w.start < a.start ? w : a), waves[0]!);
     const base = t.mode === 'FIRST' ? [{ share: 1, start: first.start, live: first.live }] : waves;
     return base.map((w) => {
       const start = w.start - t.leadMonths;
       if (start < 0) clamped = true;
       const s = Math.max(0, start);
-      return { share: w.share, start: s, live: s + (w.live - w.start) };
+      return { share: w.share, start: s, live: s + (t.lagMonths ?? w.live - w.start) };
     });
   };
   const lineWaves = lines.map((l) => wavesFor(l.rolloutTiming));
