@@ -26,6 +26,12 @@ See `docs/advisor.md`. In short: same server actions as the UI; every figure fro
 - **Reseller agreement:** generated in DraftSmith from the profile (corporate details, director as signatory, territory, credit terms, price list). Required fields must be filled first. When it is signed, the reseller is recorded as having a reseller agreement (so its deals get order schedules, not a duplicate) and a Prospect becomes Active. The renewal prompt appears 90 days before the agreement end date.
 - **Document reminders** show on the register and profile at 60 and 30 days before expiry. Emailed reminders need a scheduled job, which comes with production hardening (step 12).
 
+## Opportunity models (Dec 2026)
+
+- Multi-part opportunities (development fee + hardware sold or rented + per-unit services + fixed fees on a rollout) are modelled as an **opportunity model** stored on `Deal.programme`, beside the scenarios rather than replacing them. See `docs/programme-model.md`.
+- Saving a model follows the same edit permissions and versioning as scenarios. Pipeline value for a deal with no scenarios uses the model's development and hardware revenue and its peak monthly recurring revenue.
+- Every cost and price is marked Confirmed, Assumed or To be confirmed, and the page shows how much of the cost base is confirmed. Pecanwood and Prodigy are loaded with assumed costs until supplier quotes are in.
+
 ## Open
 
 - Finance to confirm the calculation rules in `engine-assumptions.md`, especially #1, #6, #8, #14 and the custom-deal part of #20.

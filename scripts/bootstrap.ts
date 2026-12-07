@@ -5,6 +5,7 @@
  *  2. Seeds idempotently: SEED_SAMPLE_DATA=true loads the full sample set (staging); SEED_CATALOGUE=true
  *     loads only the sample catalogue, agreement library and selection rules (production go-live).
  *     Existing records are never overwritten.
+ *  3. IMPORT_OPPORTUNITIES=true loads the programme opportunities (scripts/import-programmes.ts).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -30,6 +31,9 @@ async function main() {
   await prisma.$disconnect();
   if (process.env.SEED_SAMPLE_DATA === 'true') execFileSync('npx', ['tsx', 'prisma/seed.ts'], { stdio: 'inherit' });
   else if (process.env.SEED_CATALOGUE === 'true') execFileSync('npx', ['tsx', 'prisma/seed.ts'], { stdio: 'inherit', env: { ...process.env, SEED_CATALOGUE_ONLY: 'true' } });
+  // One-off: load the programme opportunities (scripts/import-programmes.ts). Idempotent, but it
+  // rewrites those deals' programmes — remove the variable once they are in.
+  if (process.env.IMPORT_OPPORTUNITIES === 'true') execFileSync('npx', ['tsx', 'scripts/import-programmes.ts'], { stdio: 'inherit' });
 }
 
 main().catch((e) => {

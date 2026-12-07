@@ -37,6 +37,10 @@ components/ui/         design-system components (tokens in app/globals.css)
 docs/                  engine assumptions, design spec
 ```
 
+## Opportunity models
+
+Deals whose shape is bigger than one quote can carry an **opportunity model**: streams on a rollout timeline, with gates, cases, sensitivity and an assumption register, all charted. The four GMatrix opportunities load with `npx tsx scripts/import-programmes.ts`. See [`docs/programme-model.md`](docs/programme-model.md).
+
 ## Local setup
 
 Requires Node 22 and PostgreSQL 16.
