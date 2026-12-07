@@ -12,6 +12,7 @@ import { CloneButton, StageControl, VersionHistory, type VersionRow } from './De
 import { ApprovalPanel, type ApprovalInfo } from './ApprovalPanel';
 import { PipelineDetails, type PipelineInfo } from './PipelineDetails';
 import { DealConversations } from '@/components/advisor/DealConversations';
+import { OwnerControl, type OwnerOption } from './OwnerControl';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -30,6 +31,8 @@ export interface DealMeta {
   stageLabel: string;
   stageTone: 'positive' | 'negative' | 'caution' | 'neutral';
   ownerName: string;
+  /** Set when the viewer may hand the deal to someone else. */
+  ownership: { ownerId: string; options: OwnerOption[]; reseller: string | null } | null;
   channel: { resellerId: string; endUser: string | null; priceList: string | null } | null;
   pipeline: PipelineInfo | null;
   pipelineEditable: boolean;
@@ -86,6 +89,7 @@ export function DealWorkspace({
           <div className="flex flex-wrap items-center gap-2">
             <VersionHistory currentVersion={version} currentId={deal.currentId} viewingId={deal.id} versions={versions} />
             {deal.pipeline ? <PipelineDetails dealId={deal.id} info={deal.pipeline} editable={deal.pipelineEditable} /> : null}
+            {deal.ownership ? <OwnerControl dealId={deal.currentId} ownerId={deal.ownership.ownerId} ownerName={deal.ownerName} options={deal.ownership.options} reseller={deal.ownership.reseller} /> : null}
             {editable ? <StageControl dealId={deal.id} stage={deal.stage} stageLabel={deal.stageLabel} /> : null}
             <CloneButton dealId={deal.id} title={deal.title} customerId={deal.customerId} customers={customers} />
             {['APPROVED', 'SENT_TO_DRAFTSMITH', 'SIGNED'].includes(deal.stage) ? (
