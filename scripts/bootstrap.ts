@@ -6,6 +6,7 @@
  *     loads only the sample catalogue, agreement library and selection rules (production go-live).
  *     Existing records are never overwritten.
  *  3. IMPORT_OPPORTUNITIES=true loads the programme opportunities (scripts/import-programmes.ts).
+ *     IMPORT_OWNER_EMAIL names who owns them (and reassigns earlier imports to that person).
  */
 
 import { execFileSync } from 'node:child_process';

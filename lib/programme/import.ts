@@ -7,7 +7,8 @@ import type { OpportunityRecord } from './fixtures';
  * Load opportunities with their programme into the deal library. Idempotent on `record.key`: the
  * deal carries "[import:<key>]" at the start of its notes, so a second run updates the same deal
  * (programme, stage, estimates) instead of adding another. Customers are matched by name.
- * The deal is owned by the first active Admin unless `ownerEmail` names someone else.
+ * The deal is owned by the first active Admin unless `ownerEmail` names someone else. Naming an
+ * owner also hands deals that were imported earlier to that person.
  */
 export async function importOpportunities(db: PrismaClient, records: OpportunityRecord[], opts: { ownerEmail?: string; actorLabel?: string } = {}) {
   const owner = opts.ownerEmail
@@ -45,7 +46,10 @@ export async function importOpportunities(db: PrismaClient, records: Opportunity
     let id: string;
     let reference: string;
     if (existing) {
-      await db.deal.update({ where: { id: existing.id }, data });
+      // An explicitly named owner takes over earlier imports; without one, ownership is left alone.
+      const reassign = opts.ownerEmail && existing.ownerId !== owner.id;
+      await db.deal.update({ where: { id: existing.id }, data: reassign ? { ...data, ownerId: owner.id } : data });
+      if (reassign) await db.auditLog.create({ data: { actorLabel: opts.actorLabel ?? 'data import', action: 'deal.owner_changed', entityType: 'Deal', entityId: existing.id, summary: `${existing.reference} now owned by ${owner.email}` } });
       id = existing.id;
       reference = existing.reference;
     } else {
