@@ -9,7 +9,7 @@ import type { OpportunityRecord } from './fixtures';
  * (programme, stage, estimates) instead of adding another. Customers are matched by name.
  * The deal is owned by the first active Admin unless `ownerEmail` names someone else. Naming an
  * owner also hands deals that were imported earlier to that person. With `newOnly`, deals that are
- * already in are left exactly as they are and only missing ones are created.
+ * already in keep their contents (only a named owner takes them over) and missing ones are created.
  */
 export async function importOpportunities(db: PrismaClient, records: OpportunityRecord[], opts: { ownerEmail?: string; actorLabel?: string; newOnly?: boolean } = {}) {
   const owner = opts.ownerEmail
@@ -17,15 +17,22 @@ export async function importOpportunities(db: PrismaClient, records: Opportunity
     : await db.user.findFirst({ where: { role: 'ADMIN', active: true }, orderBy: { createdAt: 'asc' } });
   if (!owner) throw new Error(opts.ownerEmail ? `No active user with the email ${opts.ownerEmail}.` : 'No active Admin to own the imported deals.');
 
-  const out: { key: string; reference: string; created: boolean; skipped?: boolean; customerCreated: boolean }[] = [];
+  const out: { key: string; reference: string; created: boolean; skipped?: boolean; ownerChanged?: boolean; customerCreated: boolean }[] = [];
   for (const rec of records) {
     const programme = parseProgramme(rec.programme);
     const est = pipelineEstimates(runProgramme(programme));
     const mark = `[import:${rec.key}]`;
     if (opts.newOnly) {
-      const already = await db.deal.findFirst({ where: { notes: { startsWith: mark } }, select: { reference: true } });
+      const already = await db.deal.findFirst({ where: { notes: { startsWith: mark }, isCurrentVersion: true }, select: { id: true, reference: true, ownerId: true, rootDealId: true } });
       if (already) {
-        out.push({ key: rec.key, reference: already.reference, created: false, skipped: true, customerCreated: false });
+        // Only ownership moves, and only when an owner is named: the deal's contents stay as edited.
+        const ownerChanged = Boolean(opts.ownerEmail && already.ownerId !== owner.id);
+        if (ownerChanged) {
+          const root = already.rootDealId ?? already.id;
+          await db.deal.updateMany({ where: { OR: [{ id: already.id }, { id: root }, { rootDealId: root }] }, data: { ownerId: owner.id } });
+          await db.auditLog.create({ data: { actorLabel: opts.actorLabel ?? 'data import', action: 'deal.owner_changed', entityType: 'Deal', entityId: already.id, summary: `${already.reference} now owned by ${owner.email}` } });
+        }
+        out.push({ key: rec.key, reference: already.reference, created: false, skipped: true, ownerChanged, customerCreated: false });
         continue;
       }
     }

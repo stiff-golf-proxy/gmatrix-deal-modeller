@@ -25,7 +25,7 @@ async function main() {
     .filter(([k]) => !only || only.includes(k))
     .map(([, r]) => r);
   const out = await importOpportunities(prisma, records, { ownerEmail: arg('owner') ?? process.env.IMPORT_OWNER_EMAIL, actorLabel: 'import-programmes', newOnly: process.argv.includes('--new-only') });
-  for (const r of out) console.info(`[import] ${r.skipped ? 'already in, left alone:' : r.created ? 'created' : 'updated'} ${r.reference} (${r.key})${r.customerCreated ? ' + new customer' : ''}`);
+  for (const r of out) console.info(`[import] ${r.skipped ? (r.ownerChanged ? 'already in, owner changed only:' : 'already in, left alone:') : r.created ? 'created' : 'updated'} ${r.reference} (${r.key})${r.customerCreated ? ' + new customer' : ''}`);
   await prisma.$disconnect();
 }
 
