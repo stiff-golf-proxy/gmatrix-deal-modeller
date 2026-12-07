@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { audit } from '@/lib/audit';
 import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/session';
-import { exclusivityInput, STARTING_EXCLUSIVITIES, type ExclusivityInput } from '@/lib/strategy/exclusivity';
+import { exclusivityInput, type ExclusivityInput } from '@/lib/strategy/exclusivity';
+import { writeStartingExclusivities } from '@/lib/strategy/seed';
 
 type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; error: string };
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : 'Something went wrong.' });
@@ -72,16 +73,7 @@ export async function loadStartingExclusivities(): Promise<ActionResult> {
   try {
     const user = await requirePermission('strategy.edit');
     if ((await prisma.exclusivity.count()) > 0) throw new Error('The exclusivity map already has entries.');
-    const created = await prisma.$transaction(async (tx) => {
-      let n = 0;
-      for (const { entityName, dealKey, ...e } of STARTING_EXCLUSIVITIES) {
-        const entity = entityName ? await tx.structureEntity.findFirst({ where: { name: entityName }, select: { id: true } }) : null;
-        const deal = dealKey ? await tx.deal.findFirst({ where: { notes: { startsWith: `[import:${dealKey}]` }, isCurrentVersion: true }, select: { id: true } }) : null;
-        await tx.exclusivity.create({ data: { ...e, minimums: e.minimums.map((m) => ({ ...m })), triggers: e.triggers.map((t) => ({ ...t })), startDate: e.startDate ? new Date(`${e.startDate}T00:00:00Z`) : null, entityId: entity?.id ?? null, dealId: deal?.id ?? null } });
-        n++;
-      }
-      return n;
-    });
+    const created = await prisma.$transaction((tx) => writeStartingExclusivities(tx));
     await audit({ actorId: user.id, actorLabel: user.email, action: 'strategy.exclusivities_started', entityType: 'Exclusivity', summary: `Started the exclusivity map with ${created} entries` });
     revalidatePath(PATH);
     return { ok: true };

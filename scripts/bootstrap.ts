@@ -8,6 +8,7 @@
  *  3. IMPORT_OPPORTUNITIES=new adds missing programme opportunities; =true reloads them all (scripts/import-programmes.ts).
  *     IMPORT_OWNER_EMAIL names who owns them (and reassigns earlier imports to that person).
  *  4. LOAD_PRICE_LIST=true adds the price list's products to the catalogue (create-only).
+ *  5. SEED_STRATEGY=true brings the Strategy pages up to the signed SHA (scripts/seed-strategy.ts).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -40,6 +41,8 @@ async function main() {
   else if (importMode === 'new') execFileSync('npx', ['tsx', 'scripts/import-programmes.ts', '--new-only'], { stdio: 'inherit' });
   // Add the price list's products to the catalogue. Create-only, so safe to leave on.
   if (process.env.LOAD_PRICE_LIST === 'true') execFileSync('npx', ['tsx', 'scripts/load-price-list.ts'], { stdio: 'inherit' });
+  // Structure from the signed SHA (replaces the earlier draft once) and the starting exclusivities. Safe to leave on.
+  if (process.env.SEED_STRATEGY === 'true') execFileSync('npx', ['tsx', 'scripts/seed-strategy.ts'], { stdio: 'inherit' });
 }
 
 main().catch((e) => {
