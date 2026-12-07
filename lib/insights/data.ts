@@ -5,6 +5,7 @@ import { scenarioToDraft } from '@/lib/deals/repo';
 import { toEngineInput, type ScenarioDraft } from '@/lib/deals/scenario';
 import { runScenario, type ScenarioResult } from '@/lib/engine';
 import { getSetting } from '@/lib/settings';
+import { parseProgramme, runProgramme } from '@/lib/programme';
 import { computeCoverage, monthKey, addMonths, type ContractStream } from '@/lib/coverage/engine';
 
 export const OPEN_STAGES: DealStage[] = ['LEAD', 'QUALIFIED', 'MODELLING', 'PROPOSED', 'NEGOTIATION', 'AWAITING_APPROVAL', 'APPROVED', 'SENT_TO_DRAFTSMITH'];
@@ -29,6 +30,8 @@ export interface DealInsight {
   tcv: number;
   modelled: boolean;
   structure: 'SALE' | 'RENTAL' | 'CUSTOM' | null;
+  /** Set when the figures come from the deal's opportunity model (no quote scenario to run). */
+  programme: { revenue: number; horizonMonths: number; costConfirmed: number } | null;
   probability: number; // 0–1
   channelKey: string; // 'direct' or reseller id
   channelLabel: string;
@@ -48,6 +51,19 @@ export async function loadInsights(where: Prisma.DealWhereInput): Promise<DealIn
         result = null;
       }
     }
+    // No runnable quote scenario: use the opportunity model if the deal has one.
+    let programme: DealInsight['programme'] = null;
+    let programmeGp: number | null = null;
+    if (!result && deal.programme) {
+      try {
+        const r = runProgramme(parseProgramme(deal.programme));
+        const confirmed = r.metrics.confidence.cost;
+        programme = { revenue: r.totals.revenue, horizonMonths: r.horizon, costConfirmed: confirmed.CONFIRMED ?? 0 };
+        programmeGp = r.totals.gp;
+      } catch {
+        programme = null;
+      }
+    }
     const stageProb = (assumptions.stageProbabilities as Record<string, number>)[deal.stage] ?? 0;
     const probability = deal.stage === 'LOST' || deal.stage === 'LAPSED' ? 0 : (deal.probabilityPct ?? stageProb) / 100;
     const reseller = deal.reseller;
@@ -57,10 +73,11 @@ export async function loadInsights(where: Prisma.DealWhereInput): Promise<DealIn
       result,
       hardware: result ? result.revenue.hardware : Number(deal.estHardwareValue ?? 0),
       mrr: result ? result.mrr : Number(deal.estMrr ?? 0),
-      gp: result ? result.grossProfit.total : null,
-      tcv: result ? result.tcv : Number(deal.estHardwareValue ?? 0) + Number(deal.estMrr ?? 0) * 36,
-      modelled: !!result,
+      gp: result ? result.grossProfit.total : programmeGp,
+      tcv: result ? result.tcv : programme ? programme.revenue : Number(deal.estHardwareValue ?? 0) + Number(deal.estMrr ?? 0) * 36,
+      modelled: !!result || !!programme,
       structure: draft?.type ?? null,
+      programme,
       probability,
       channelKey: deal.channel === 'RESELLER' && reseller ? reseller.id : 'direct',
       channelLabel: deal.channel === 'RESELLER' && reseller ? (reseller.tradingName ?? reseller.registeredName) : 'Direct',

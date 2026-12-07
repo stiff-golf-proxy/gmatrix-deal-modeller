@@ -1,6 +1,6 @@
 'use client';
 
-import { Briefcase, ChevronRight, FileUp, Plus } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Briefcase, CalendarClock, ChevronRight, Clock, FileUp, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useMemo, useState } from 'react';
@@ -16,7 +16,9 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
 import { submitKeepingValues } from '@/components/ui/form';
-import { formatRand } from '@/lib/format';
+import { cn } from '@/components/ui/cn';
+import { formatRandCompact } from '@/lib/format';
+import { compareClosing, comparePriority, flagsFor, isOpen, needsAttention, stageStep, STAGE_ORDER, type SortKey } from '@/lib/deals/priority';
 
 export interface DealRow {
   id: string;
@@ -34,8 +36,23 @@ export interface DealRow {
   mine: boolean;
   mrr: number;
   tcv: number;
+  /** Months the value covers (a scenario's term or the model's horizon). */
+  valueMonths: number | null;
+  probability: number;
+  weighted: number;
+  closeDate: string | null;
+  closePast: boolean;
+  nextAction: string | null;
+  nextActionDue: string | null;
+  overdue: boolean;
+  daysInStage: number;
+  stalled: boolean;
+  costConfirmed: number | null;
   updated: string;
 }
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+const daysUntil = (iso: string) => Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
 
 const OPEN = ['LEAD', 'QUALIFIED', 'MODELLING', 'PROPOSED', 'NEGOTIATION', 'AWAITING_APPROVAL', 'APPROVED', 'SENT_TO_DRAFTSMITH'];
 const STAGE_OPTIONS = [
@@ -67,7 +84,8 @@ export function DealList({ deals, customers, resellers, owners, canSeeAll, prese
   const [structure, setStructure] = useState('all');
   const [owner, setOwner] = useState('all');
   const [period, setPeriod] = useState('any');
-  const [sort, setSort] = useState<'updated' | 'value' | 'customer'>('updated');
+  const [sort, setSort] = useState<SortKey>('priority');
+  const [attention, setAttention] = useState(false);
   const [creating, setCreating] = useState(!!preselectParty);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -79,17 +97,34 @@ export function DealList({ deals, customers, resellers, owners, canSeeAll, prese
         (structure === 'all' || d.structureType === structure) &&
         (owner === 'all' || (owner === 'mine' ? d.mine : d.ownerId === owner)) &&
         (days === Infinity || new Date(d.updated).getTime() >= since) &&
+        (!attention || needsAttention(d)) &&
         (!q || [d.customerName, d.title, d.reference].some((s) => s.toLowerCase().includes(q))),
     );
-    return [...rows].sort((a, b) => (sort === 'value' ? b.tcv - a.tcv : sort === 'customer' ? a.customerName.localeCompare(b.customerName) : b.updated.localeCompare(a.updated)));
-  }, [deals, query, stage, structure, owner, period, sort]);
-  const filtered = stage !== 'open' || structure !== 'all' || owner !== 'all' || period !== 'any' || query !== '';
+    const cmp = { priority: comparePriority, closing: compareClosing, value: (a: DealRow, b: DealRow) => b.tcv - a.tcv, updated: (a: DealRow, b: DealRow) => b.updated.localeCompare(a.updated), customer: (a: DealRow, b: DealRow) => a.customerName.localeCompare(b.customerName) }[sort];
+    return [...rows].sort(cmp);
+  }, [deals, query, stage, structure, owner, period, sort, attention]);
+  const filtered = stage !== 'open' || structure !== 'all' || owner !== 'all' || period !== 'any' || query !== '' || attention;
+  // Summary of the open deals in view (ignoring the attention filter, so the count stays put when it's on).
+  const summary = useMemo(() => {
+    const open = deals.filter((d) => isOpen(d.stage) && (owner === 'all' || (owner === 'mine' ? d.mine : d.ownerId === owner)));
+    const soon = open.filter((d) => d.closeDate && !d.closePast && daysUntil(d.closeDate) <= 30);
+    return {
+      count: open.length,
+      value: open.reduce((t, d) => t + d.tcv, 0),
+      weighted: open.reduce((t, d) => t + d.weighted, 0),
+      soon: soon.length,
+      soonWeighted: soon.reduce((t, d) => t + d.weighted, 0),
+      attention: open.filter(needsAttention).length,
+    };
+  }, [deals, owner]);
+  const maxWeighted = Math.max(1, ...visible.map((d) => d.weighted));
   const reset = () => {
     setQuery('');
     setStage('open');
     setStructure('all');
     setOwner('all');
     setPeriod('any');
+    setAttention(false);
   };
 
   const sheet = (
@@ -109,13 +144,33 @@ export function DealList({ deals, customers, resellers, owners, canSeeAll, prese
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <SearchField value={query} onChange={setQuery} placeholder="Search customer, title or reference" label="Search deals" />
+        <div className="flex w-full min-w-0 md:w-auto md:flex-1">
+          <SearchField value={query} onChange={setQuery} placeholder="Search customer, title or reference" label="Search deals" />
+        </div>
         <Link href="/deals/import" className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-semibold text-accent hover:bg-separator">
           <FileUp className="size-4" aria-hidden /> From a document
         </Link>
         <Button onClick={() => setCreating(true)}>
           <Plus className="size-4" aria-hidden /> New deal
         </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <SummaryTile label={`Open pipeline · ${summary.count} deals`} value={formatRandCompact(summary.value)} />
+        <SummaryTile label="Weighted by stage" value={formatRandCompact(summary.weighted)} detail="value × win probability" />
+        <SummaryTile label="Closing in 30 days" value={String(summary.soon)} detail={summary.soon ? `${formatRandCompact(summary.soonWeighted)} weighted` : 'none dated'} />
+        <button
+          type="button"
+          aria-pressed={attention}
+          onClick={() => {
+            setAttention((a) => !a);
+            if (!isOpen(stage) && stage !== 'open') setStage('open');
+          }}
+          className={cn('rounded-[var(--radius-card)] p-4 text-left shadow-card transition-colors', attention ? 'bg-negative-soft ring-2 ring-negative' : 'bg-surface hover:bg-surface-2')}
+        >
+          <div className="text-footnote text-label-2">Needs attention</div>
+          <div className={cn('num mt-0.5 text-title-2 font-semibold', summary.attention ? 'text-negative' : 'text-label')}>{summary.attention}</div>
+          <div className="text-footnote text-label-2">{attention ? 'Showing these only' : 'Overdue, stalled or no next step'}</div>
+        </button>
       </div>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
         <select aria-label="Stage" className={filterCls} value={stage} onChange={(e) => setStage(e.target.value)}>
@@ -150,8 +205,10 @@ export function DealList({ deals, customers, resellers, owners, canSeeAll, prese
           ))}
         </select>
         <select aria-label="Sort by" className={filterCls} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-          <option value="updated">Recently updated</option>
+          <option value="priority">Priority (weighted value)</option>
+          <option value="closing">Closing soonest</option>
           <option value="value">Highest value</option>
+          <option value="updated">Recently updated</option>
           <option value="customer">Customer A–Z</option>
         </select>
         {filtered ? (
@@ -175,23 +232,7 @@ export function DealList({ deals, customers, resellers, owners, canSeeAll, prese
         <ul className="divide-y divide-separator">
           {visible.map((d) => (
             <li key={d.id}>
-              <Link href={`/deals/${d.id}`} className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-surface-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium">{d.customerName}</span>
-                  <span className="block truncate text-footnote text-label-2">
-                    {d.title} · {d.reference}
-                    {d.version > 1 ? ` v${d.version}` : ''} · {d.structure} · {d.ownerName}
-                  </span>
-                  <Badge tone={d.stageTone} className="mt-1.5">
-                    {d.stageLabel}
-                  </Badge>
-                </span>
-                <span className="num shrink-0 text-right text-subhead">
-                  {formatRand(d.mrr)}
-                  <span className="block text-caption text-label-2">/ month · TCV {formatRand(d.tcv)}</span>
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-label-3" aria-hidden />
-              </Link>
+              <DealRowItem d={d} share={d.weighted / maxWeighted} />
             </li>
           ))}
         </ul>
@@ -248,5 +289,91 @@ function NewDealForm({ customers, resellers, preselect, onCancel }: { customers:
         </Button>
       </div>
     </form>
+  );
+}
+
+function SummaryTile({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return (
+    <div className="rounded-[var(--radius-card)] bg-surface p-4 shadow-card">
+      <div className="text-footnote text-label-2">{label}</div>
+      <div className="num mt-0.5 text-title-2 font-semibold">{value}</div>
+      {detail ? <div className="text-footnote text-label-2">{detail}</div> : null}
+    </div>
+  );
+}
+
+/** How far through the sales process a deal is: one segment per stage, Lead to Signed. */
+function StageMeter({ stage, tone }: { stage: string; tone: DealRow['stageTone'] }) {
+  const step = stageStep(stage);
+  const fill = tone === 'negative' ? 'bg-negative' : tone === 'positive' ? 'bg-positive' : 'bg-accent';
+  return (
+    <span className="flex items-center gap-[3px]" role="img" aria-label={step ? `Stage ${step} of ${STAGE_ORDER.length}` : 'Closed'}>
+      {STAGE_ORDER.map((_, i) => (
+        <span key={i} className={cn('h-1.5 w-3 rounded-full', step && i < step ? fill : 'bg-separator')} />
+      ))}
+    </span>
+  );
+}
+
+function DealRowItem({ d, share }: { d: DealRow; share: number }) {
+  const open = isOpen(d.stage);
+  const flags = flagsFor(d);
+  const urgent = flags.some((f) => f.tone === 'negative');
+  const closeIn = d.closeDate ? daysUntil(d.closeDate) : null;
+  return (
+    <Link href={`/deals/${d.id}`} className={cn('relative flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-surface-2 md:flex-row md:gap-4 md:px-5', !open && 'opacity-70')}>
+      {/* Left edge: red when something is overdue, amber when it needs a look. */}
+      <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1', urgent ? 'bg-negative' : flags.length ? 'bg-caution' : 'bg-transparent')} />
+      <span className="min-w-0 flex-1 space-y-1.5">
+        <span className="block">
+          <span className="block truncate text-body font-semibold">{d.customerName}</span>
+          <span className="block truncate text-footnote text-label-2">
+            {d.title} · {d.reference}
+            {d.version > 1 ? ` v${d.version}` : ''} · {d.ownerName}
+          </span>
+        </span>
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <Badge tone={d.stageTone}>{d.stageLabel}</Badge>
+          <StageMeter stage={d.stage} tone={d.stageTone} />
+          <span className="text-footnote text-label-2">{d.structure}</span>
+          {flags.map((f) => (
+            <span key={f.key} className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium', f.tone === 'negative' ? 'bg-negative-soft text-negative' : 'bg-caution-soft text-caution')}>
+              {f.tone === 'negative' ? <AlertTriangle className="size-3" aria-hidden /> : <Clock className="size-3" aria-hidden />}
+              {f.label}
+            </span>
+          ))}
+        </span>
+        {open && d.nextAction ? (
+          <span className={cn('flex items-start gap-1.5 text-footnote', d.overdue ? 'text-negative' : 'text-label-2')}>
+            <ArrowRight className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <span className="line-clamp-2">
+              {d.nextAction}
+              {d.nextActionDue ? <span className="font-medium"> · due {shortDate(d.nextActionDue)}</span> : null}
+            </span>
+          </span>
+        ) : null}
+      </span>
+      <span className="grid shrink-0 grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 md:flex md:w-48 md:flex-col md:items-end md:gap-1 md:text-right">
+        <span className="num text-title-3 font-semibold">{d.tcv > 0 ? formatRandCompact(d.tcv) : '—'}</span>
+        <span className="text-caption text-label-2">{d.tcv > 0 ? (d.valueMonths ? `value over ${d.valueMonths} months` : 'estimated value') : 'not valued yet'}</span>
+        {open && d.tcv > 0 ? (
+          <>
+            <span className="col-span-2 mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`Weighted value ${formatRandCompact(d.weighted)}`}>
+              <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(2, share * 100)}%` }} />
+            </span>
+            <span className="num text-caption text-label-2">
+              {formatRandCompact(d.weighted)} weighted · {Math.round(d.probability * 100)}%
+            </span>
+          </>
+        ) : null}
+        {open ? (
+          <span className={cn('mt-0.5 inline-flex items-center gap-1 text-caption', d.closePast ? 'font-medium text-negative' : closeIn !== null && closeIn <= 30 ? 'font-medium text-caution' : 'text-label-2')}>
+            <CalendarClock className="size-3" aria-hidden />
+            {d.closeDate ? `${d.closePast ? 'Was due' : 'Closes'} ${shortDate(d.closeDate)}` : 'No close date'}
+          </span>
+        ) : null}
+      </span>
+      <ChevronRight className="hidden size-4 shrink-0 self-center text-label-3 md:block" aria-hidden />
+    </Link>
   );
 }
