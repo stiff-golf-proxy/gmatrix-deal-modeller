@@ -19,8 +19,8 @@ export function Sidebar({ user, signOutAction, allowed, badges = {} }: { user: {
         <span className="text-headline font-semibold">G Matrix</span>
       </div>
       <nav aria-label="Main" className="flex-1 space-y-0.5 px-3 py-2">
-        {NAV.filter((n) => allowed.includes(n.href)).map(({ href, label, icon: Icon }) => {
-          const active = isActive(pathname, href);
+        {NAV.filter((n) => allowed.includes(n.href)).map(({ href, section, label, icon: Icon }) => {
+          const active = isActive(pathname, section ?? href);
           return (
             <Link
               key={href}

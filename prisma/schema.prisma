@@ -167,6 +167,12 @@ model Reseller {
   physicalAddress   String?
   postalAddress     String?
   region            String?
+  /// ISO 3166-1 alpha-2 code (US, ZA) — places the reseller on the Strategy network map.
+  country           String?
+  city              String?
+  /// Map pin; blank = the centre of the country.
+  latitude          Float?
+  longitude         Float?
   status            ResellerStatus @default(PROSPECT)
   creditTermsDays   Int?
   creditLimit       Decimal?       @db.Decimal(18, 4)
