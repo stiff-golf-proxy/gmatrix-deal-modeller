@@ -640,3 +640,38 @@ model ReminderSent {
   sentAt DateTime @default(now())
   to     String
 }
+
+// ───────────── Strategy: group structure ─────────────
+
+/** A company, JV, trust or outside party in the group structure. Kind/status are validated in lib/strategy. */
+model StructureEntity {
+  id           String         @id @default(cuid())
+  name         String
+  kind         String // COMPANY | JV | TRUST | PARTNER | PERSON
+  jurisdiction String // ISO country code, e.g. ZA, MU, US
+  status       String         @default("EXISTING") // EXISTING | PROPOSED
+  role         String?
+  notes        String?
+  sortOrder    Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  holds        Shareholding[] @relation("Holder")
+  ownedBy      Shareholding[] @relation("Held")
+}
+
+/** holder owns pct% of held. */
+model Shareholding {
+  id        String          @id @default(cuid())
+  holderId  String
+  holder    StructureEntity @relation("Holder", fields: [holderId], references: [id], onDelete: Cascade)
+  heldId    String
+  held      StructureEntity @relation("Held", fields: [heldId], references: [id], onDelete: Cascade)
+  pct       Decimal         @db.Decimal(7, 4)
+  status    String          @default("EXISTING") // EXISTING | PROPOSED
+  note      String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@unique([holderId, heldId])
+  @@index([heldId])
+}

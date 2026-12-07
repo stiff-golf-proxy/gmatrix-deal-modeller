@@ -20,6 +20,8 @@ export const PERMISSIONS = {
   'overheads.edit': ['ADMIN', 'MANAGEMENT'],
   'users.manage': ['ADMIN'],
   'audit.view': ['ADMIN', 'MANAGEMENT'],
+  'strategy.view': ['ADMIN', 'MANAGEMENT'], // group structure, JVs, IP — not for Sales
+  'strategy.edit': ['ADMIN', 'MANAGEMENT'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
