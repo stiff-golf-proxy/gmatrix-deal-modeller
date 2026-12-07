@@ -36,3 +36,21 @@ export async function writeStartingExclusivities(db: Db): Promise<number> {
   }
   return n;
 }
+
+/**
+ * Fill minimums the starting data now has into matching entries (same holder and product) that still
+ * have none. Never touches an entry whose minimums someone has already set.
+ */
+export async function fillStartingMinimums(db: Db): Promise<string[]> {
+  const filled: string[] = [];
+  for (const e of STARTING_EXCLUSIVITIES) {
+    if (!e.minimums.length) continue;
+    const rows = await db.exclusivity.findMany({ where: { holder: e.holder, product: e.product } });
+    for (const r of rows) {
+      if (Array.isArray(r.minimums) && r.minimums.length) continue;
+      await db.exclusivity.update({ where: { id: r.id }, data: { minimums: e.minimums.map((m) => ({ ...m })), notes: e.notes, fromMonth: r.fromMonth ?? e.fromMonth, unitLabel: r.unitLabel ?? e.unitLabel } });
+      filled.push(e.holder);
+    }
+  }
+  return filled;
+}

@@ -19,6 +19,7 @@ export function Slider({
   detail,
   neutral,
   className,
+  hideLabel,
 }: {
   label: string;
   value: number;
@@ -32,6 +33,8 @@ export function Slider({
   /** The "as modelled" value; when set and different, shows a reset button. */
   neutral?: number;
   className?: string;
+  /** Keep the label for screen readers only (the caller shows the value elsewhere). */
+  hideLabel?: boolean;
 }) {
   const id = useId();
   const moved = neutral !== undefined && value !== neutral;
@@ -39,7 +42,7 @@ export function Slider({
   const neutralPct = neutral !== undefined ? ((neutral - min) / (max - min)) * 100 : null;
   return (
     <div className={cn('space-y-1', className)}>
-      <div className="flex items-baseline justify-between gap-2">
+      <div className={cn('flex items-baseline justify-between gap-2', hideLabel && 'sr-only')}>
         <label htmlFor={id} className="text-footnote font-medium text-label-2">
           {label}
         </label>
@@ -75,7 +78,7 @@ export function Slider({
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
           aria-valuetext={display}
-          className="relative z-10 h-7 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-surface [&::-moz-range-thumb]:shadow-[0_1px_4px_rgb(0_0_0/0.35)] [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-surface [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgb(0_0_0/0.35)] focus-visible:outline-none focus-visible:[&::-webkit-slider-thumb]:ring-4 focus-visible:[&::-webkit-slider-thumb]:ring-accent-soft"
+          className="relative z-10 h-7 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-[0_1px_4px_rgb(0_0_0/0.35)] [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgb(0_0_0/0.35)] focus-visible:outline-none focus-visible:[&::-webkit-slider-thumb]:ring-4 focus-visible:[&::-webkit-slider-thumb]:ring-accent-soft"
         />
       </div>
       {detail ? <p className="text-caption text-label-2">{detail}</p> : null}

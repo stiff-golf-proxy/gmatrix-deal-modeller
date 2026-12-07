@@ -223,3 +223,39 @@ export function overridesBetween(base: ProgrammeInput, adjusted: ProgrammeInput)
   }
   return out;
 }
+
+export interface WhatIfChange {
+  id: string;
+  /** Plain words, e.g. "Rented, not sold" or "Volume +25%". */
+  label: string;
+  /** Applying this to the current what-if undoes just this change. */
+  undo: (w: WhatIf) => WhatIf;
+}
+
+const pctText = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}%`;
+const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
+const rand = (n: number) => `R${Math.round(n).toLocaleString('en-ZA').replace(/,/g, ' ')}`;
+
+/** Each change in a what-if, in plain words, with a way to undo it alone. */
+export function describeChanges(p: ProgrammeInput, w: WhatIf): WhatIfChange[] {
+  const label = (key: string) => p.streams.find((s) => s.key === key)?.label ?? key.replace(/-(rent|buy)$/, '');
+  const out: WhatIfChange[] = [];
+  if (w.supply !== 'AS_MODELLED')
+    out.push({
+      id: 'supply',
+      label: w.supply === 'SALE' ? 'Sold, not rented' : w.supply === 'RENTAL' ? 'Rented, not sold' : `${w.rentalSharePct}% rented, ${100 - w.rentalSharePct}% bought`,
+      undo: (x) => ({ ...x, supply: 'AS_MODELLED', rent: Object.fromEntries(Object.entries(x.rent).filter(([k]) => !k.endsWith(RENT_SUFFIX))) }),
+    });
+  if (w.rentalTermMonths !== null) out.push({ id: 'term', label: `${months(w.rentalTermMonths)} rental term`, undo: (x) => ({ ...x, rentalTermMonths: null }) });
+  for (const [key, v] of Object.entries(w.rent)) out.push({ id: `rent:${key}`, label: `Rent ${rand(v)} a month`, undo: (x) => ({ ...x, rent: Object.fromEntries(Object.entries(x.rent).filter(([k]) => k !== key)) }) });
+  if (w.volumePct !== 100) out.push({ id: 'volume', label: `Volume ${pctText(w.volumePct - 100)}`, undo: (x) => ({ ...x, volumePct: 100 }) });
+  if (w.shiftMonths !== 0) out.push({ id: 'shift', label: w.shiftMonths > 0 ? `Starts ${months(w.shiftMonths)} later` : `Starts ${months(-w.shiftMonths)} sooner`, undo: (x) => ({ ...x, shiftMonths: 0 }) });
+  if (w.renewalPct !== null) out.push({ id: 'renewal', label: `Renewals ${w.renewalPct}%`, undo: (x) => ({ ...x, renewalPct: null }) });
+  for (const [key, v] of Object.entries(w.price)) if (v) out.push({ id: `price:${key}`, label: `${label(key)}: price ${pctText(v)}`, undo: (x) => ({ ...x, price: Object.fromEntries(Object.entries(x.price).filter(([k]) => k !== key)) }) });
+  for (const [key, v] of Object.entries(w.cost)) if (v) out.push({ id: `cost:${key}`, label: `${label(key)}: cost ${pctText(v)}`, undo: (x) => ({ ...x, cost: Object.fromEntries(Object.entries(x.cost).filter(([k]) => k !== key)) }) });
+  for (const [key, on] of Object.entries(w.enabled)) {
+    const s = p.streams.find((x) => x.key === key);
+    if (s && s.enabled !== on) out.push({ id: `on:${key}`, label: `${on ? 'Added' : 'Dropped'}: ${s.label}`, undo: (x) => ({ ...x, enabled: Object.fromEntries(Object.entries(x.enabled).filter(([k]) => k !== key)) }) });
+  }
+  return out;
+}
