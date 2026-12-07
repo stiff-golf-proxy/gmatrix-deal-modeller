@@ -13,9 +13,9 @@ describe('ownership', () => {
     const u = ultimateOwners('fidelity-jv', entities, holdings);
     expect(u.find((s) => s.ownerId === 'fidelity')?.pct).toBe(50);
     expect(u.find((s) => s.ownerId === 'ggg')?.pct).toBe(25);
-    // G-Matrix's unrecorded 50% shows as unallocated, 25% of the JV.
-    expect(u.find((s) => s.ownerId === UNALLOCATED)?.pct).toBe(25);
-    expect(u.find((s) => s.ownerId === 'ggg')?.paths).toEqual([['GGG', 'G-Matrix Systems']]);
+    // V-Matrix is the top of its chain (its owners aren't in the SHA), so it shows at 25%.
+    expect(u.find((s) => s.ownerId === 'vmatrix')?.pct).toBe(25);
+    expect(u.find((s) => s.ownerId === 'ggg')?.paths).toEqual([['Gerber Goldschmidt Group (SA)', 'G Matrix Systems']]);
     expect(u.reduce((s, x) => s + x.pct, 0)).toBeCloseTo(100);
   });
 
@@ -23,6 +23,15 @@ describe('ownership', () => {
     const { entities, holdings } = start();
     const u = ultimateOwners('fidelity-jv', entities, holdings, { includeProposed: false });
     expect(u).toEqual([{ ownerId: UNALLOCATED, pct: 100, proposed: false, paths: [] }]);
+  });
+
+  it('records G Matrix Systems as 50/50 V-Matrix and GGG, per the SHA', () => {
+    const { entities, holdings } = start();
+    const owners = holdings.filter((h) => h.heldId === 'gmatrix').map((h) => [h.holderId, h.pct, h.status]);
+    expect(owners).toEqual([['vmatrix', 50, 'EXISTING'], ['ggg', 50, 'EXISTING']]);
+    expect(structureProblems(entities, holdings)).toEqual([]);
+    const trust = entities.find((e) => e.id === 'gasson-trust')!;
+    expect([trust.jurisdiction, trust.status]).toEqual(['MU', 'PROPOSED']);
   });
 
   it('flags GGG across G-Matrix, crAIg and the JVs', () => {
