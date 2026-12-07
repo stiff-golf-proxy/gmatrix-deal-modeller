@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, FileText, Info, Pencil, RotateCcw, Save } from 'lucide-react';
+import { AlertTriangle, FileText, Info, Pencil, RotateCcw, Save, SlidersHorizontal } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import { saveProgramme } from '@/app/actions/programme';
@@ -10,11 +10,13 @@ import { Card, Stat } from '@/components/ui/Card';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { cn } from '@/components/ui/cn';
 import { formatMonths, formatNumber, formatPercent, formatRand, formatRandCompact } from '@/lib/format';
-import { applyOverrides, runCases, runProgramme, sensitivity, type ProgrammeInput, type ProgrammeResult } from '@/lib/programme';
+import { applyOverrides, parseProgramme, runCases, runProgramme, sensitivity, type ProgrammeInput, type ProgrammeResult } from '@/lib/programme';
+import { applyWhatIf, isUnchanged, NO_CHANGE, overridesBetween, type WhatIf } from '@/lib/programme/whatif';
 import { ARCHETYPES } from '@/lib/programme/schema';
 import { GROUP_COLOUR, GROUP_LABEL, STATUS_LABEL, STATUS_TONE, STREAM_TYPE_LABEL } from '@/lib/programme/labels';
 import { CaseMap, CashChart, DeploymentChart, InflowMixChart, StatusBar, StreamProfitChart, Tornado, type CashLine, type TornadoMetric } from './charts';
 import { ProgrammeEditor } from './ProgrammeEditor';
+import { WhatIfDeltas, WhatIfPanel } from './WhatIfPanel';
 
 const CASE_COLOURS = ['var(--series-hardware)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-other)', 'var(--caution)', 'var(--positive)', 'var(--negative)'];
 
@@ -38,6 +40,8 @@ export function ProgrammeView({ dealId, initial, editable }: { dealId: string; i
   const [metric, setMetric] = useState<TornadoMetric>('npv');
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [whatIf, setWhatIf] = useState<WhatIf>(NO_CHANGE);
+  const [tuning, setTuning] = useState(false);
   const dirty = JSON.stringify(saved) !== JSON.stringify(draft);
 
   const base = useMemo(() => safeRun(draft), [draft]);
@@ -53,8 +57,48 @@ export function ProgrammeView({ dealId, initial, editable }: { dealId: string; i
       return { programme: draft, result: null, error: (e as Error).message };
     }
   }, [draft, caseKey, base]);
-  const programme = view.programme ?? draft;
-  const r = view.result;
+  // What-if changes sit on top of the case being shown and drive everything below.
+  const adjusted = useMemo(() => {
+    if (!tuning || isUnchanged(whatIf) || !view.result) return view;
+    try {
+      const p = applyWhatIf(view.programme ?? draft, whatIf);
+      return { ...safeRun(p), programme: p };
+    } catch (e) {
+      return { programme: view.programme ?? draft, result: null, error: (e as Error).message };
+    }
+  }, [view, whatIf, tuning, draft]);
+  const programme = adjusted.programme ?? draft;
+  const r = adjusted.result;
+
+  const keepAsCase = (label: string) => {
+    if (!adjusted.programme) return;
+    if (draft.cases.length >= 12) return setMessage({ tone: 'error', text: 'A model can hold 12 cases. Remove one in Edit inputs first.' });
+    const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'case';
+    let key = slug;
+    for (let i = 2; draft.cases.some((c) => c.key === key) || key === 'base'; i++) key = `${slug}-${i}`.slice(0, 40);
+    const c = { key, label, description: 'Made with What if.', overrides: overridesBetween(draft, adjusted.programme) };
+    try {
+      applyOverrides(draft, c.overrides);
+    } catch (e) {
+      return setMessage({ tone: 'error', text: (e as Error).message });
+    }
+    setDraft({ ...draft, cases: [...draft.cases, c] });
+    setWhatIf(NO_CHANGE);
+    setCaseKey(key);
+    setMessage({ tone: 'ok', text: `Added the case “${label}”. Save changes to keep it.` });
+  };
+
+  const makeTheModel = () => {
+    if (!adjusted.programme) return;
+    try {
+      setDraft(parseProgramme({ ...adjusted.programme, cases: draft.cases }));
+    } catch (e) {
+      return setMessage({ tone: 'error', text: (e as Error).message });
+    }
+    setWhatIf(NO_CHANGE);
+    setCaseKey('base');
+    setMessage({ tone: 'ok', text: 'The model now uses these settings. Save changes to keep them, or Discard to go back.' });
+  };
   const levers = useMemo(() => (r ? sensitivity(programme) : []), [programme, r]);
 
   const save = () =>
@@ -85,8 +129,12 @@ export function ProgrammeView({ dealId, initial, editable }: { dealId: string; i
               </p>
             ) : null}
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant={tuning ? 'primary' : 'secondary'} onClick={() => setTuning((v) => !v)} aria-expanded={tuning}>
+              <SlidersHorizontal className="size-4" aria-hidden /> What if
+            </Button>
           {editable ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <>
               {dirty ? (
                 <>
                   <Button variant="plain" onClick={() => setDraft(saved)} disabled={pending}>
@@ -100,8 +148,9 @@ export function ProgrammeView({ dealId, initial, editable }: { dealId: string; i
               <Button variant="secondary" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>
                 <Pencil className="size-4" aria-hidden /> {editing ? 'Hide inputs' : 'Edit inputs'}
               </Button>
-            </div>
+            </>
           ) : null}
+          </div>
         </div>
         {message ? (
           <p role="status" className={cn('mt-3 text-footnote', message.tone === 'error' ? 'text-negative' : 'text-positive')}>
@@ -130,10 +179,31 @@ export function ProgrammeView({ dealId, initial, editable }: { dealId: string; i
         </div>
       ) : null}
 
-      {view.error || !r ? (
+      {tuning && view.result ? (
+        <>
+          <WhatIfDeltas before={view.result} after={adjusted.result} />
+          <WhatIfPanel
+            programme={view.programme ?? draft}
+            adjusted={programme}
+            before={view.result}
+            after={adjusted.result}
+            value={whatIf}
+            onChange={setWhatIf}
+            onClose={() => {
+              setTuning(false);
+              setWhatIf(NO_CHANGE);
+            }}
+            onSaveCase={keepAsCase}
+            onApply={makeTheModel}
+            canSave={editable}
+          />
+        </>
+      ) : null}
+
+      {adjusted.error || !r ? (
         <Card>
           <p className="flex items-center gap-2 text-negative">
-            <AlertTriangle className="size-4" aria-hidden /> {view.error ?? 'This programme cannot be calculated.'}
+            <AlertTriangle className="size-4" aria-hidden /> {adjusted.error ?? 'This programme cannot be calculated.'}
           </p>
         </Card>
       ) : (
