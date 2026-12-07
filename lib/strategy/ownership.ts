@@ -223,8 +223,8 @@ export const STARTING_STRUCTURE: { entities: (Omit<Entity, 'id'> & { key: string
       kind: 'COMPANY',
       jurisdiction: 'ZA',
       status: 'EXISTING',
-      role: '50% shareholder in G Matrix Systems; 65% of crAIg',
-      notes: 'Gerber Goldschmidt Group (SA) (Pty) Ltd, 1966/011255/07. The SHA (cl 10.5.1) records its other investments as outside the restraint: Geotab, Sanji Electronics, IOTactics and Trans Africa International Telecommunications (EMCOM).',
+      role: '50% shareholder in G Matrix Systems (bought from Zenzisa 31); 65% of crAIg',
+      notes: 'Gerber Goldschmidt Group (SA) (Pty) Ltd, 1966/011255/07. Bought Zenzisa 31 (Pty) Ltd’s 500 shares and loan account (R3,137,230.79 at 29 Nov 2026) from Graham Crooks under the SPA. Appoints one G-Matrix director (Stuart Harris). The SHA (cl 10.5.1) records its other investments as outside the restraint: Geotab, Sanji Electronics, IOTactics and Trans Africa International Telecommunications (EMCOM); GGG is a minority shareholder in Geotab, Sanji and EMCOM.',
     },
     {
       key: 'vmatrix',
@@ -232,8 +232,8 @@ export const STARTING_STRUCTURE: { entities: (Omit<Entity, 'id'> & { key: string
       kind: 'COMPANY',
       jurisdiction: 'ZA',
       status: 'EXISTING',
-      role: 'Gary Gasson’s company; 50% shareholder in G Matrix Systems',
-      notes: 'V-Matrix Systems (Pty) Ltd, 2018/568580/07. Who owns V-Matrix isn’t in the SHA. The SHA (cl 10.5.2) records V-Matrix and Gary Gasson as invested in Odex, PulseVault and Gideon Tech, and lets them build products for markets G-Matrix doesn’t serve, provided no G-Matrix IP is used. G-Matrix owes V-Matrix R709,000 in consulting fees (30 Nov 2026), paid ahead of shareholder loans.',
+      role: 'Gary and Valerie Gasson’s company; 50% shareholder in G Matrix Systems',
+      notes: 'V-Matrix Systems (Pty) Ltd, 2018/568580/07. Who owns V-Matrix isn’t in the SHA. Appoints one G-Matrix director (Gary Gasson, CEO). Loan account R1,178,657.46 at 29 Nov 2026. A consulting agreement (3 years, then 6 months’ notice) covers Gary’s and Valerie’s fees. The SHA (cl 10.5.2) records V-Matrix and Gary Gasson as invested in Odex, PulseVault and Gideon Tech, and lets them build products for markets G-Matrix doesn’t serve, provided no G-Matrix IP is used. G-Matrix owes V-Matrix R709,000 in consulting fees (30 Nov 2026), paid ahead of shareholder loans.',
     },
     {
       key: 'gmatrix',
@@ -242,7 +242,7 @@ export const STARTING_STRUCTURE: { entities: (Omit<Entity, 'id'> & { key: string
       jurisdiction: 'ZA',
       status: 'EXISTING',
       role: 'Operating company: products, platform, supply. Holds the JV shares.',
-      notes: 'G Matrix Systems (Pty) Ltd, 2013/126413/07; 1,000 shares, 500 each. Each 50% holder appoints one director; the chair has no casting vote, so deadlocks go to negotiation and AFSA mediation. Restraint covers South Africa only, for 24 months after exit. Forming or buying a subsidiary (the JV IP Cos) and material foreign-exchange exposure are reserved matters under the Approvals Framework (Annexure A).',
+      notes: 'G Matrix Systems (Pty) Ltd, 2013/126413/07; 1,000 shares, 500 each. Before the sale the other 50% was Zenzisa 31 (Graham Crooks), which had a casting vote; the amended MOI removes it and needs both shareholders for a quorum. Each 50% holder appoints one director; the chair has no casting vote, so deadlocks go to negotiation and AFSA mediation. Restraint covers South Africa only, for 24 months after exit. Forming or buying a subsidiary (the JV IP Cos) and material foreign-exchange exposure are reserved matters under the Approvals Framework (Annexure A).',
     },
     {
       key: 'craig',
@@ -294,7 +294,7 @@ export const STARTING_STRUCTURE: { entities: (Omit<Entity, 'id'> & { key: string
   ],
   holdings: [
     { holder: 'vmatrix', held: 'gmatrix', pct: 50, status: 'EXISTING', note: 'SHA cl 2.7: 500 shares' },
-    { holder: 'ggg', held: 'gmatrix', pct: 50, status: 'EXISTING', note: 'SHA cl 2.7: 500 shares' },
+    { holder: 'ggg', held: 'gmatrix', pct: 50, status: 'EXISTING', note: 'SHA cl 2.7: 500 shares, bought from Zenzisa 31 (Graham Crooks)' },
     { holder: 'ggg', held: 'craig', pct: 65, status: 'EXISTING' },
     { holder: 'gasson-trust', held: 'mauritius', pct: 50, status: 'PROPOSED' },
     { holder: 'gmatrix', held: 'fidelity-jv', pct: 50, status: 'PROPOSED' },
