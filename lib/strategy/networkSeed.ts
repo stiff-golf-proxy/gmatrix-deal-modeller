@@ -5,12 +5,12 @@
 export const STARTING_RESELLERS = [
   {
     registeredName: 'George Spencer',
+    city: 'Boca Raton',
     region: 'Florida',
     country: 'US',
-    // Approximate centre of Florida: the pin marks the state, not an address. Replace with the real
-    // town on the reseller's Details tab.
-    latitude: 27.99,
-    longitude: -81.76,
+    // Boca Raton city centre (the pin marks the town, not an address).
+    latitude: 26.3683,
+    longitude: -80.1289,
     status: 'PROSPECT' as const,
     territory: 'Florida, USA',
   },
