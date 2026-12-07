@@ -35,4 +35,4 @@ The four opportunities from the GMatrix folder are coded in `lib/programme/fixtu
 npx tsx scripts/import-programmes.ts --owner someone@company   # --only gmx-netstream-cylinders
 ```
 
-On Railway, set `IMPORT_OPPORTUNITIES=true` for one deploy. The bootstrap then runs the same import after the seed.
+On Railway, `IMPORT_OPPORTUNITIES=new` adds any opportunity that is not in yet and leaves the rest alone, so it is safe to leave on. `IMPORT_OPPORTUNITIES=true` reloads every imported deal from the fixtures (overwriting edits made in the app): use it for one deploy only.

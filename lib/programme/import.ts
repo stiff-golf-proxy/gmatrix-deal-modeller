@@ -8,19 +8,27 @@ import type { OpportunityRecord } from './fixtures';
  * deal carries "[import:<key>]" at the start of its notes, so a second run updates the same deal
  * (programme, stage, estimates) instead of adding another. Customers are matched by name.
  * The deal is owned by the first active Admin unless `ownerEmail` names someone else. Naming an
- * owner also hands deals that were imported earlier to that person.
+ * owner also hands deals that were imported earlier to that person. With `newOnly`, deals that are
+ * already in are left exactly as they are and only missing ones are created.
  */
-export async function importOpportunities(db: PrismaClient, records: OpportunityRecord[], opts: { ownerEmail?: string; actorLabel?: string } = {}) {
+export async function importOpportunities(db: PrismaClient, records: OpportunityRecord[], opts: { ownerEmail?: string; actorLabel?: string; newOnly?: boolean } = {}) {
   const owner = opts.ownerEmail
     ? await db.user.findFirst({ where: { email: { equals: opts.ownerEmail, mode: 'insensitive' }, active: true } })
     : await db.user.findFirst({ where: { role: 'ADMIN', active: true }, orderBy: { createdAt: 'asc' } });
   if (!owner) throw new Error(opts.ownerEmail ? `No active user with the email ${opts.ownerEmail}.` : 'No active Admin to own the imported deals.');
 
-  const out: { key: string; reference: string; created: boolean; customerCreated: boolean }[] = [];
+  const out: { key: string; reference: string; created: boolean; skipped?: boolean; customerCreated: boolean }[] = [];
   for (const rec of records) {
     const programme = parseProgramme(rec.programme);
     const est = pipelineEstimates(runProgramme(programme));
     const mark = `[import:${rec.key}]`;
+    if (opts.newOnly) {
+      const already = await db.deal.findFirst({ where: { notes: { startsWith: mark } }, select: { reference: true } });
+      if (already) {
+        out.push({ key: rec.key, reference: already.reference, created: false, skipped: true, customerCreated: false });
+        continue;
+      }
+    }
 
     let customer = await db.customer.findFirst({ where: { companyName: { equals: rec.customer.companyName, mode: 'insensitive' } } });
     const customerCreated = !customer;

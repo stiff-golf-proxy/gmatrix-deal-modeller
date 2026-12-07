@@ -1,12 +1,12 @@
 /**
  * Load the GMatrix-folder opportunities (aMadlozi, Netstream, Pecanwood / Bidvest Protea Coin,
- * Prodigy Digital) with their programme models into the deal library.
+ * Prodigy Digital, Fidelity ADT) with their programme models into the deal library.
  *
- *   npx tsx scripts/import-programmes.ts [--owner someone@company.co.za] [--only amadlozi,netstream]
+ *   npx tsx scripts/import-programmes.ts [--owner someone@company.co.za] [--only amadlozi,netstream] [--new-only]
  *
- * Idempotent: running it again updates the same deals. On Railway, set IMPORT_OPPORTUNITIES=true on the
- * web service for one deploy and bootstrap runs it after migrations; remove the variable afterwards so
- * later deploys don't overwrite edits made in the app.
+ * Idempotent: running it again updates the same deals. --new-only creates missing deals and leaves
+ * the rest untouched. On Railway, IMPORT_OPPORTUNITIES=new runs the safe --new-only import on every
+ * deploy; IMPORT_OPPORTUNITIES=true overwrites the imported deals, so use it for one deploy only.
  */
 
 import { PrismaClient } from '@prisma/client';
@@ -24,8 +24,8 @@ async function main() {
   const records = Object.entries(ALL_PROGRAMMES)
     .filter(([k]) => !only || only.includes(k))
     .map(([, r]) => r);
-  const out = await importOpportunities(prisma, records, { ownerEmail: arg('owner') ?? process.env.IMPORT_OWNER_EMAIL, actorLabel: 'import-programmes' });
-  for (const r of out) console.info(`[import] ${r.created ? 'created' : 'updated'} ${r.reference} (${r.key})${r.customerCreated ? ' + new customer' : ''}`);
+  const out = await importOpportunities(prisma, records, { ownerEmail: arg('owner') ?? process.env.IMPORT_OWNER_EMAIL, actorLabel: 'import-programmes', newOnly: process.argv.includes('--new-only') });
+  for (const r of out) console.info(`[import] ${r.skipped ? 'already in, left alone:' : r.created ? 'created' : 'updated'} ${r.reference} (${r.key})${r.customerCreated ? ' + new customer' : ''}`);
   await prisma.$disconnect();
 }
 
