@@ -5,7 +5,7 @@
  *  2. Seeds idempotently: SEED_SAMPLE_DATA=true loads the full sample set (staging); SEED_CATALOGUE=true
  *     loads only the sample catalogue, agreement library and selection rules (production go-live).
  *     Existing records are never overwritten.
- *  3. IMPORT_OPPORTUNITIES=true loads the programme opportunities (scripts/import-programmes.ts).
+ *  3. IMPORT_OPPORTUNITIES=new adds missing programme opportunities; =true reloads them all (scripts/import-programmes.ts).
  *     IMPORT_OWNER_EMAIL names who owns them (and reassigns earlier imports to that person).
  */
 
@@ -32,9 +32,11 @@ async function main() {
   await prisma.$disconnect();
   if (process.env.SEED_SAMPLE_DATA === 'true') execFileSync('npx', ['tsx', 'prisma/seed.ts'], { stdio: 'inherit' });
   else if (process.env.SEED_CATALOGUE === 'true') execFileSync('npx', ['tsx', 'prisma/seed.ts'], { stdio: 'inherit', env: { ...process.env, SEED_CATALOGUE_ONLY: 'true' } });
-  // One-off: load the programme opportunities (scripts/import-programmes.ts). Idempotent, but it
-  // rewrites those deals' programmes — remove the variable once they are in.
-  if (process.env.IMPORT_OPPORTUNITIES === 'true') execFileSync('npx', ['tsx', 'scripts/import-programmes.ts'], { stdio: 'inherit' });
+  // Load the programme opportunities (scripts/import-programmes.ts). "new" only adds missing deals and
+  // is safe to leave on; "true" rewrites the imported deals' programmes, so use it for one deploy.
+  const importMode = process.env.IMPORT_OPPORTUNITIES;
+  if (importMode === 'true') execFileSync('npx', ['tsx', 'scripts/import-programmes.ts'], { stdio: 'inherit' });
+  else if (importMode === 'new') execFileSync('npx', ['tsx', 'scripts/import-programmes.ts', '--new-only'], { stdio: 'inherit' });
 }
 
 main().catch((e) => {

@@ -1,5 +1,6 @@
 import type { ProgrammeDraft } from '../schema';
 import { AMADLOZI } from './amadlozi';
+import { FIDELITY } from './fidelity';
 import { NETSTREAM } from './netstream';
 import { PECANWOOD } from './pecanwood';
 import { PRODIGY } from './prodigy';
@@ -80,5 +81,19 @@ export const ALL_PROGRAMMES: Record<string, OpportunityRecord> = {
       notes: 'Draft MOU sent 1 Dec 2026. Proposal GMS-PRD-2611-01 submitted 25 Nov 2026.',
     },
     programme: PRODIGY,
+  },
+  fidelity: {
+    key: 'gmx-fidelity-p1u-enclosure',
+    customer: { companyName: 'Fidelity ADT (Fidelity Security Group)' },
+    deal: {
+      title: 'RAMAC P1 Ultra in a co-branded Fidelity ADT enclosure',
+      stage: 'LEAD',
+      reference: 'P1U Enclosure Concepts (Realise Product Design, 8 Nov 2026)',
+      stageChangedAt: '2026-11-08',
+      expectedCloseDate: null,
+      nextAction: 'Agree volumes, plan mix and price tier with Fidelity ADT; get their enclosure concept choice (1–4) and a tooling quote from Realise.',
+      notes: 'Four enclosure concepts drawn by Realise Product Design (R Vorster, 8 Nov 2026), Fidelity and ADT logos on the face, P1 Ultra board inside. Concept 1 detailed: spark-eroded finish, silicone membrane, side button pivoting on a centre rib. Figures in the model are placeholders from the Standard 2026_06 price list.',
+    },
+    programme: FIDELITY,
   },
 };
