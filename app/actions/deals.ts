@@ -9,6 +9,7 @@ import { prisma } from '@/lib/db';
 import { canEditDeal, ensureDraftVersion, ISSUED_STAGES, loadDeal, nextReference, scenarioToDraft, writeScenario } from '@/lib/deals/repo';
 import { autoScenarioName, fillMissingPrices, lineFromProduct, newScenarioDraft, scenarioDraftSchema, type ScenarioDraft, type ScenarioType } from '@/lib/deals/scenario';
 import { channelScenarioDefaults, loadCatalogue } from '@/lib/deals/catalogue';
+import { canChangeOwner, ownerProblem } from '@/lib/deals/ownership';
 import { parseParty, resellerName, resellerScope } from '@/lib/resellers/access';
 import { requirePermission, requireUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
@@ -351,6 +352,31 @@ export async function modelFromEstimate(dealId: string): Promise<ActionResult<{ 
     revalidatePath(`/deals/${dealId}`);
     revalidatePath('/pipeline');
     return { ok: true, data: { draft: scenarioToDraft(fresh) } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ───────────── Owner ─────────────
+
+/**
+ * Hand a deal to someone else. The owner, Admin or Management can do this at any stage. Archived
+ * versions move with the live deal so its history stays visible to whoever owns it.
+ */
+export async function changeDealOwner(dealId: string, newOwnerId: string): Promise<ActionResult> {
+  try {
+    const user = await requireUser();
+    const deal = await prisma.deal.findUnique({ where: { id: dealId }, include: { owner: { select: { name: true, email: true } }, reseller: { select: { registeredName: true, tradingName: true, accountManagerId: true } } } });
+    if (!deal) throw new Error('Deal not found.');
+    if (!canChangeOwner(user, deal)) throw new Error(deal.isCurrentVersion ? 'Only the deal’s owner, Admin or Management can change its owner.' : 'Change the owner on the current version of the deal.');
+    const target = await prisma.user.findUnique({ where: { id: z.string().min(1).parse(newOwnerId) }, select: { id: true, name: true, email: true, role: true, active: true } });
+    if (!target) throw new Error('That user no longer exists.');
+    const problem = ownerProblem(target, { ownerId: deal.ownerId, reseller: deal.reseller ? { name: deal.reseller.tradingName ?? deal.reseller.registeredName, accountManagerId: deal.reseller.accountManagerId } : null });
+    if (problem) throw new Error(problem);
+    await prisma.$transaction([prisma.deal.update({ where: { id: dealId }, data: { ownerId: target.id } }), prisma.deal.updateMany({ where: { rootDealId: dealId }, data: { ownerId: target.id } })]);
+    await audit({ actorId: user.id, actorLabel: user.email, action: 'deal.owner_changed', entityType: 'Deal', entityId: dealId, summary: `${deal.reference} handed from ${deal.owner.name} to ${target.name}`, before: { ownerId: deal.ownerId, owner: deal.owner.email }, after: { ownerId: target.id, owner: target.email } });
+    for (const p of [`/deals/${dealId}`, `/deals/${dealId}/programme`, '/deals', '/pipeline', '/programmes', '/']) revalidatePath(p);
+    return { ok: true };
   } catch (e) {
     return fail(e);
   }
