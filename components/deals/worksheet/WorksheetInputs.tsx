@@ -7,7 +7,7 @@ import { NumberField } from '@/components/ui/NumberField';
 import { formatMonths, formatNumber, formatPercent, formatRand } from '@/lib/format';
 import { cn } from '@/components/ui/cn';
 import { lineFromProduct, type CatalogueProduct, type LineDraft, type RolloutTimingDraft, type ScenarioDraft, type ServiceDraft } from '@/lib/deals/scenario';
-import { compareRollout, newCustomLine, newKey, newService, rolloutPreset, rolloutTimeline, solveSubscriptionRate, stagedItems, type SolveTarget } from '@/lib/deals/worksheet';
+import { compareRollout, newCustomLine, newKey, newService, rolloutPreset, hasSubscription, rolloutTimeline, solveSubscriptionRate, stagedItems, type SolveTarget } from '@/lib/deals/worksheet';
 import { AddButton, Check, CostInput, driverOptions, Field, inputCls, LineFigures, PriceInput, QtyInput, RemoveButton, Section, selectCls } from './controls';
 
 type Update = (patch: Partial<ScenarioDraft> | ((d: ScenarioDraft) => Partial<ScenarioDraft>)) => void;
@@ -399,15 +399,23 @@ type Timed = { description: string; quantity: number; timing?: RolloutTimingDraf
 
 /** Per-line timing: infrastructure (gateways, relays, their backhaul) can go in ahead of the device waves. */
 function LineTimingEditor({ d, update }: { d: ScenarioDraft; update: Update }) {
-  const items: { id: string; kind: 'line' | 'service'; index: number; item: Timed }[] = [
+  type Kind = 'line' | 'service' | 'subscription';
+  const items: { id: string; kind: Kind; index: number; item: Timed }[] = [
+    ...(hasSubscription(d) ? [{ id: 'subscription', kind: 'subscription' as const, index: 0, item: { description: `Subscription · ${d.subscription.label}`, quantity: d.subscription.quantity, timing: d.subscription.timing } }] : []),
     ...d.lines.map((l, index) => ({ id: l.key ?? `line-${index}`, kind: 'line' as const, index, item: l })),
     ...d.services.map((sv, index) => ({ id: sv.key, kind: 'service' as const, index, item: sv as Timed, tbc: sv.tbc })).filter((x) => !x.tbc),
   ].filter((x) => x.item.description.trim());
   if (!items.length) return null;
   const custom = items.filter((x) => x.item.timing).length;
-  const setTiming = (kind: 'line' | 'service', index: number, t: RolloutTimingDraft) => {
+  const setTiming = (kind: Kind, index: number, t: RolloutTimingDraft) => {
     const timing = t.mode === 'WAVES' && t.leadMonths === 0 ? undefined : t;
-    update((x) => (kind === 'line' ? { lines: x.lines.map((l, j) => (j === index ? { ...l, timing } : l)) } : { services: x.services.map((sv, j) => (j === index ? { ...sv, timing } : sv)) }));
+    update((x) =>
+      kind === 'subscription'
+        ? { subscription: { ...x.subscription, timing } }
+        : kind === 'line'
+          ? { lines: x.lines.map((l, j) => (j === index ? { ...l, timing } : l)) }
+          : { services: x.services.map((sv, j) => (j === index ? { ...sv, timing } : sv)) },
+    );
   };
   return (
     <details className="group px-4 py-3.5" open={custom > 0 || undefined}>
@@ -428,7 +436,7 @@ function LineTimingEditor({ d, update }: { d: ScenarioDraft; update: Update }) {
                   {item.description}
                 </div>
                 <div className="text-footnote text-label-2">
-                  {kind === 'line' ? 'Hardware' : 'Service'} · {formatNumber(item.quantity)}
+                  {kind === 'line' ? 'Hardware' : kind === 'service' ? 'Service' : 'Billed units'} · {formatNumber(item.quantity)}
                 </div>
               </div>
               <Field label="Rolls out" className="min-w-0 flex-[2] sm:w-52 sm:flex-none">

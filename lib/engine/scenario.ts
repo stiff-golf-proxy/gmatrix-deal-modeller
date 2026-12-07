@@ -18,7 +18,7 @@
  *  - Rollout: each wave is a share of every quantity. Hardware purchase, funder drawdown and customer
  *    capital milestones follow the wave's order month; commissioning, recurring charges and per-unit
  *    costs start at its go-live and run the full term from there. Installation fee, per-deal costs and a
- *    custom schedule's hardware payments are not phased. A line or service can roll out differently
+ *    custom schedule's hardware payments are not phased. A line, service or the subscription can roll out differently
  *    (`rolloutTiming`): all with the first wave and/or some months ahead of the waves. Items spread
  *    over the waves in aggregate (hardware cost, capital, fees, per-unit costs) are weighted by line.
  *  - Capital schedule (SALE) splits hardware + once-off service income across months; the supplier
@@ -75,7 +75,7 @@ function validate(input: ScenarioInput): void {
     const total = r.waves.reduce((t, w) => t + w.pct, 0);
     if (Math.abs(total - 100) > 0.01) throw new EngineInputError(`Rollout waves add up to ${Math.round(total * 100) / 100}%, not 100%.`);
     if (!Number.isInteger(r.activationLagMonths) || r.activationLagMonths < 0 || r.activationLagMonths > 24) throw new EngineInputError('Go-live lag must be 0 to 24 months.');
-    for (const it of [...input.lines, ...(input.services ?? [])]) {
+    for (const it of [...input.lines, ...(input.services ?? []), ...(input.subscription ? [input.subscription] : [])]) {
       const t = it.rolloutTiming;
       if (t && (!Number.isInteger(t.leadMonths) || Math.abs(t.leadMonths) > 24)) throw new EngineInputError(`Rollout shift on "${it.description}" must be a whole number of months from −24 to 24.`);
     }
@@ -187,8 +187,8 @@ export function runScenario(input: ScenarioInput): ScenarioResult {
     ],
     waves,
   );
-  // The subscription counts the main units, so it follows the deal's waves.
-  const feeWaves = blend([...lines.map((l, i) => ({ weight: l.quantity * (l.monthlyFee ?? 0), waves: lineWaves[i]! })), { weight: subscriptionMonthly, waves }], waves);
+  const subscriptionWaves = wavesFor(input.subscription?.rolloutTiming);
+  const feeWaves = blend([...lines.map((l, i) => ({ weight: l.quantity * (l.monthlyFee ?? 0), waves: lineWaves[i]! })), { weight: subscriptionMonthly, waves: subscriptionWaves }], waves);
   const onceOffCostWaves = blend(onceOffServices.map((sv) => ({ weight: sv.quantity * sv.unitCost, waves: serviceWaves.get(sv)! })), waves);
   const allWaves = [waves, hwWaves, unitWaves, capitalWaves, feeWaves, onceOffCostWaves, ...serviceWaves.values()].flat();
   const lastLive = Math.max(...allWaves.map((w) => w.live));

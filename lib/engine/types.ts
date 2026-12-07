@@ -57,6 +57,8 @@ export interface SubscriptionInput {
   description: string;
   quantity: number;
   monthlyRate: number;
+  /** When the subscription's units go live relative to the deal's waves. Default: with each wave. */
+  rolloutTiming?: RolloutTiming;
 }
 
 export interface LineInput {

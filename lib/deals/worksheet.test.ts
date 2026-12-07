@@ -213,6 +213,22 @@ describe('phased rollout', () => {
     expect(worksheetIssues(resolveDraft({ ...d, lines: d.lines.map((l, i) => (i === 1 ? { ...l, timing: { mode: 'WAVES' as const, leadMonths: 6 } } : l)) })).join(' ')).toMatch(/before month 0/);
   });
 
+  it('lists and checks the subscription’s own timing', () => {
+    const d = phased();
+    expect(stagedItems(d)).toEqual([]);
+    const timed = resolveDraft({ ...d, subscription: { ...d.subscription, timing: { mode: 'FIRST', leadMonths: 0 } } });
+    expect(stagedItems(timed)).toEqual([expect.objectContaining({ key: 'subscription', kind: 'Subscription', orderMonth: 2, liveMonth: 4, orders: 1 })]);
+    expect(runScenario(toEngineInput(timed)).months[5]!.inflowAnnuity).toBeGreaterThan(runScenario(toEngineInput(d)).months[5]!.inflowAnnuity);
+    expect(worksheetIssues(resolveDraft({ ...d, subscription: { ...d.subscription, timing: { mode: 'WAVES', leadMonths: 5 } } })).join(' ')).toMatch(/Per cylinder.*before month 0/);
+    // Infrastructure ahead and the whole fee from the pilot: the cash flow changes sign many times,
+    // which once sent the IRR solver to a spurious root near −100%.
+    const infra = { mode: 'FIRST' as const, leadMonths: 2 };
+    const staged = resolveDraft({ ...timed, lines: timed.lines.map((l, i) => (i === 0 || i === 4 ? l : { ...l, timing: infra })), services: timed.services.map((sv) => (sv.key === 'back' ? { ...sv, timing: infra } : sv)) });
+    const r = runScenario(toEngineInput(staged));
+    expect(r.irrStatus).toBe('OK');
+    expect(r.irr!).toBeGreaterThan(1);
+  });
+
   it('flags waves that do not add up', () => {
     const d = phased();
     expect(worksheetIssues({ ...d, rollout: { ...d.rollout, waves: [{ label: 'A', month: 0, pct: 60 }] } }).some((i) => i.includes('60%'))).toBe(true);

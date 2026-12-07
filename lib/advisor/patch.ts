@@ -73,7 +73,7 @@ export const scenarioPatchSchema = z.object({
       timing: z
         .array(
           z.object({
-            item: z.string().trim().min(1).describe('Hardware line or service name.'),
+            item: z.string().trim().min(1).describe('Hardware line or service name, or "subscription" for a rental’s all-in fee.'),
             mode: z.enum(['WAVES', 'FIRST']).describe('WAVES: a share with every wave. FIRST: all with the first wave (e.g. gateways, relays, backhaul).'),
             leadMonths: z.number().int().min(-24).max(24).describe('Months ahead of the waves; negative = later.'),
           }),
@@ -213,7 +213,9 @@ export function applyScenarioPatch(d: ScenarioDraft, patch: ScenarioPatch, catal
       const what = t ? (t.mode === 'FIRST' ? 'all with the first wave' : 'with each wave') + (t.leadMonths ? `, ${Math.abs(t.leadMonths)} months ${t.leadMonths > 0 ? 'ahead' : 'later'}` : '') : 'with each wave';
       const li = next.lines.findIndex((l) => norm(l.description) === norm(tp.item));
       const si = li < 0 ? next.services.findIndex((sv) => norm(sv.description) === norm(tp.item)) : -1;
-      if (li >= 0) next.lines[li] = { ...next.lines[li]!, timing: t };
+      const isSub = li < 0 && si < 0 && next.type === 'RENTAL' && next.subscription.enabled && ['subscription', norm(next.subscription.label)].includes(norm(tp.item));
+      if (isSub) next = { ...next, subscription: { ...next.subscription, timing: t } };
+      else if (li >= 0) next.lines[li] = { ...next.lines[li]!, timing: t };
       else if (si >= 0) next = { ...next, services: next.services.map((sv, j) => (j === si ? { ...sv, timing: t } : sv)) };
       else throw new Error(`No hardware line or service called “${tp.item}” on this scenario.`);
       changes.push(`${tp.item} rolls out ${what}`);
