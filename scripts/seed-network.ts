@@ -12,7 +12,7 @@ import { STARTING_RESELLERS } from '../lib/strategy/networkSeed';
 
 async function main() {
   const prisma = new PrismaClient();
-  for (const r of STARTING_RESELLERS) {
+  for (const { replaces, ...r } of STARTING_RESELLERS) {
     const existing = await prisma.reseller.findFirst({
       where: { OR: [{ registeredName: { equals: r.registeredName, mode: 'insensitive' } }, { tradingName: { equals: r.registeredName, mode: 'insensitive' } }] },
     });
@@ -24,6 +24,10 @@ async function main() {
       await prisma.reseller.update({ where: { id: existing.id }, data: { country: r.country, region: existing.region ?? r.region, city: existing.city ?? r.city, latitude: r.latitude, longitude: r.longitude } });
       await prisma.auditLog.create({ data: { actorLabel: 'seed-network', action: 'reseller.located', entityType: 'Reseller', entityId: existing.id, summary: `Placed ${r.registeredName} on the network map (${r.region}, ${r.country})` } });
       console.info(`[seed-network] Placed ${r.registeredName} on the map`);
+    } else if (!existing.city && existing.latitude === replaces.latitude && existing.longitude === replaces.longitude) {
+      await prisma.reseller.update({ where: { id: existing.id }, data: { city: r.city, latitude: r.latitude, longitude: r.longitude } });
+      await prisma.auditLog.create({ data: { actorLabel: 'seed-network', action: 'reseller.located', entityType: 'Reseller', entityId: existing.id, summary: `Moved ${r.registeredName}'s map pin from the centre of ${r.region} to ${r.city}` } });
+      console.info(`[seed-network] Moved ${r.registeredName} to ${r.city}`);
     }
   }
   await prisma.$disconnect();
