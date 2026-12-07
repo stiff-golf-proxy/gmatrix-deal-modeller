@@ -7,6 +7,7 @@
  *     Existing records are never overwritten.
  *  3. IMPORT_OPPORTUNITIES=new adds missing programme opportunities; =true reloads them all (scripts/import-programmes.ts).
  *     IMPORT_OWNER_EMAIL names who owns them (and reassigns earlier imports to that person).
+ *  4. LOAD_PRICE_LIST=true adds the price list's products to the catalogue (create-only).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -37,6 +38,8 @@ async function main() {
   const importMode = process.env.IMPORT_OPPORTUNITIES;
   if (importMode === 'true') execFileSync('npx', ['tsx', 'scripts/import-programmes.ts'], { stdio: 'inherit' });
   else if (importMode === 'new') execFileSync('npx', ['tsx', 'scripts/import-programmes.ts', '--new-only'], { stdio: 'inherit' });
+  // Add the price list's products to the catalogue. Create-only, so safe to leave on.
+  if (process.env.LOAD_PRICE_LIST === 'true') execFileSync('npx', ['tsx', 'scripts/load-price-list.ts'], { stdio: 'inherit' });
 }
 
 main().catch((e) => {
