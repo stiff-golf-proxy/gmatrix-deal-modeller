@@ -3,7 +3,7 @@
 import { BellRing, Globe2, Plus, Settings2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { addMarketCountry, dismissCoverageAlert, saveResearchSettings, saveWeights } from '@/app/actions/research';
+import { acceptAllSuggestions, addMarketCountry, dismissCoverageAlert, saveResearchSettings, saveWeights } from '@/app/actions/research';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -29,6 +29,9 @@ export function MarketsView({ rows, weights: saved, fitWeights, maxRunCostZar, r
   const save = useAction();
   const add = useAction();
   const alerts = useAction();
+  const acceptAll = useAction();
+  const [acceptedNote, setAcceptedNote] = useState<string | null>(null);
+  const pending = rows.reduce((t, r) => t + r.pendingSuggestions, 0);
 
   // Live, client-side: the table re-sorts as a slider moves. Only "Save weights" persists.
   const { ranked, needsScores } = useMemo(() => rankCountries(rows, weights), [rows, weights]);
@@ -199,6 +202,27 @@ export function MarketsView({ rows, weights: saved, fitWeights, maxRunCostZar, r
             </h2>
             <p className="text-footnote text-label-2">No rank until all four factors are scored. Coverage never removes a country from the list.</p>
           </div>
+          {editable && pending ? (
+            <div className="mx-5 flex flex-wrap items-center gap-3 rounded-lg bg-accent-soft/60 px-4 py-3">
+              <p className="min-w-0 flex-1 text-subhead">
+                <span className="font-semibold">{pending} suggested scores</span> from research are waiting. Review them country by country, or accept every one that has a source behind it.
+              </p>
+              <Button
+                loading={acceptAll.pending}
+                onClick={() =>
+                  acceptAll.run(async () => {
+                    const r = await acceptAllSuggestions();
+                    if (r.ok && r.data) setAcceptedNote(`Accepted ${r.data.accepted} scores across ${r.data.countries} countries.${r.data.skipped ? ` ${r.data.skipped} without a source were left for review.` : ''}`);
+                    return r;
+                  })
+                }
+              >
+                Accept all suggestions
+              </Button>
+              <ErrorLine error={acceptAll.error} />
+            </div>
+          ) : null}
+          {acceptedNote ? <p className="px-5 text-footnote font-semibold text-positive">{acceptedNote}</p> : null}
           <ul className="divide-y divide-separator border-t border-separator">
             {needsScores.map((r) => {
               const missing = FACTORS.filter((f) => r[f] === null);
