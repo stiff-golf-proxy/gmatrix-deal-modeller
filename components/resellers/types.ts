@@ -14,6 +14,7 @@ export interface ResellerData {
   region: string | null;
   country: string | null;
   city: string | null;
+  website: string | null;
   latitude: number | null;
   longitude: number | null;
   status: 'PROSPECT' | 'ACTIVE' | 'SUSPENDED' | 'TERMINATED';

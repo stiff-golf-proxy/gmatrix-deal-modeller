@@ -56,6 +56,7 @@ const resellerSchema = z.object({
     .refine((v) => v === null || isCountryCode(v), 'Choose a country from the list.')
     .optional(),
   city: optText(80).optional(),
+  website: optText(300).optional(),
   latitude: z.number().finite().min(-90, 'Latitude runs from −90 to 90.').max(90, 'Latitude runs from −90 to 90.').nullable().optional(),
   longitude: z.number().finite().min(-180, 'Longitude runs from −180 to 180.').max(180, 'Longitude runs from −180 to 180.').nullable().optional(),
   status: z.enum(['PROSPECT', 'ACTIVE', 'SUSPENDED', 'TERMINATED']),
