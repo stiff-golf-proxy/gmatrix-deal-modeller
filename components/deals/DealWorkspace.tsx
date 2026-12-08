@@ -305,19 +305,17 @@ export function DealWorkspace({
             <ArrowRight className="size-4 shrink-0 text-label-2" aria-hidden />
           </Link>
         ) : null}
-        {/* A deal modelled only as an opportunity has no quote scenarios; don't offer an empty quote builder in its place. */}
-        {programme && scenarios.length === 0 ? null : (
-          <DealCockpit
-            dealId={deal.id}
-            initial={scenarios}
-            initialSelectedId={selectedId}
-            catalogue={catalogue}
-            rules={rules}
-            editable={editable}
-            onSaveStateChange={onSave}
-            onVersioned={onVersioned}
-          />
-        )}
+        <DealCockpit
+          dealId={deal.id}
+          initial={scenarios}
+          initialSelectedId={selectedId}
+          catalogue={catalogue}
+          rules={rules}
+          editable={editable}
+          onSaveStateChange={onSave}
+          onVersioned={onVersioned}
+          hasProgramme={Boolean(programme)}
+        />
         <div className="pb-24 lg:pb-0">
           <DealConversations items={advice} />
         </div>
