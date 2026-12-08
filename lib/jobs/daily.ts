@@ -6,6 +6,7 @@ import { appUrl, sendEmail } from '@/lib/email';
 import { loadCoverage, OPEN_STAGES } from '@/lib/insights/data';
 import { draftsmithMode } from '@/lib/integrations/draftsmith';
 import { resellerName } from '@/lib/resellers/access';
+import { runCoverageRechecks } from '@/lib/research/jobs';
 import { getSetting } from '@/lib/settings';
 import { STAGE_LABEL } from '@/lib/stages';
 import { dueReminders, weekKey } from './reminders';
@@ -110,6 +111,8 @@ export async function runDailyJobs(opts: { force?: boolean } = {}) {
   await run('resellerReminders', () => resellerReminders(today));
   await run('pipelineDigest', () => pipelineDigest(today, !!opts.force));
   await run('coverageSnapshot', () => coverageSnapshot(today));
+  // Weekly per country (coverageCheckedAt older than 7 days); runs daily to pick up whatever is due.
+  await run('marketCoverage', () => runCoverageRechecks(today));
   await run('templateSync', async () => (draftsmithMode() === 'live' ? syncTemplatesCore() : { skipped: 'DraftSmith in mock mode' }));
   await audit({ actorLabel: 'scheduled job', action: 'jobs.daily', summary: `Daily jobs ran: ${Object.entries(results).map(([k, v]) => `${k} ${v && typeof v === 'object' && 'error' in v ? 'failed' : 'ok'}`).join(', ')}`, after: results });
   console.info('[jobs] daily', JSON.stringify(results));
