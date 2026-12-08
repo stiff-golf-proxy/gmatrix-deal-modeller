@@ -10,7 +10,8 @@
  *  4. LOAD_PRICE_LIST=true adds the price list's products to the catalogue (create-only).
  *  5. SEED_STRATEGY=true brings the Strategy pages up to the signed SHA (scripts/seed-strategy.ts) and
  *     adds the starting resellers to the network map (scripts/seed-network.ts) and the candidate
- *     countries to Markets, unscored (scripts/seed-markets.ts).
+ *     countries to Markets, unscored (scripts/seed-markets.ts), with desk research as suggested scores
+ *     and coverage (scripts/seed-market-research.ts).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -50,6 +51,8 @@ async function main() {
     execFileSync('npx', ['tsx', 'scripts/seed-network.ts'], { stdio: 'inherit' });
     // Candidate countries for Markets, unscored. Create-only.
     execFileSync('npx', ['tsx', 'scripts/seed-markets.ts'], { stdio: 'inherit' });
+    // Desk research for those countries: suggested scores and coverage, as research runs. Once per country.
+    execFileSync('npx', ['tsx', 'scripts/seed-market-research.ts'], { stdio: 'inherit' });
   }
 }
 
