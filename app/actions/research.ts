@@ -2,7 +2,6 @@
 
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { audit } from '@/lib/audit';
 import { prisma } from '@/lib/db';
@@ -11,6 +10,7 @@ import { countryName, isCountryCode } from '@/lib/geo/countries';
 import { canConvert, moveBlocker, normalizeDomain, resellerFromCandidate, type CandidateStatus } from '@/lib/research/candidates';
 import { FIT_FIELDS, fitScore, validateFitWeights, type FitWeights } from '@/lib/research/fit';
 import { canAcceptSuggestion, FACTOR_ENUM, FACTORS, validateWeights, weightedScore, type FactorKey, type Weights } from '@/lib/research/ranking';
+import { acceptSourcedSuggestions } from '@/lib/research/acceptAll';
 import { executeRun, ResearchError, startResearchRun } from '@/lib/research/runner';
 import { PROFILE_FIELDS, type ProfileField, type RunType } from '@/lib/research/schemas';
 import { requirePermission, type CurrentUser } from '@/lib/session';
@@ -162,37 +162,11 @@ export async function dismissSuggestion(countryId: string, factor: FactorKey): P
 export async function acceptAllSuggestions(): Promise<Result<{ accepted: number; skipped: number; countries: number }>> {
   try {
     const u = await editor();
-    const rows = await prisma.marketCountry.findMany({ where: { suggestions: { not: Prisma.DbNull } }, include: { evidence: { where: { candidateId: null }, select: { factor: true, sourceUrl: true, confirmedAt: true } } } });
-    let accepted = 0;
-    let skipped = 0;
-    const touched: string[] = [];
-    const now = new Date();
-    for (const c of rows) {
-      const suggestions = { ...((c.suggestions as Record<string, { score: number }>) ?? {}) };
-      const data: Partial<Record<FactorKey, number>> = {};
-      for (const f of FACTORS) {
-        const s = suggestions[f];
-        if (!s || c[f] !== null) continue;
-        if (!canAcceptSuggestion(c.evidence.filter((e) => e.factor === FACTOR_ENUM[f]))) {
-          skipped++;
-          continue;
-        }
-        data[f] = Math.round(s.score * 10) / 10;
-        delete suggestions[f];
-      }
-      const factors = Object.keys(data) as FactorKey[];
-      if (!factors.length) continue;
-      await prisma.$transaction([
-        prisma.marketEvidence.updateMany({ where: { countryId: c.id, factor: { in: factors.map((f) => FACTOR_ENUM[f]) }, candidateId: null, confirmedAt: null, sourceUrl: { not: null } }, data: { confirmedAt: now, confirmedById: u.id, confirmedByName: u.name } }),
-        prisma.marketCountry.update({ where: { id: c.id }, data: { ...data, suggestions } }),
-      ]);
-      accepted += factors.length;
-      touched.push(c.id);
-    }
-    if (touched.length) await recomputeWeighted(touched);
-    await log(u, 'research.suggestions_accepted', `Accepted ${accepted} suggested score${accepted === 1 ? '' : 's'} across ${touched.length} countr${touched.length === 1 ? 'y' : 'ies'}${skipped ? ` (${skipped} without sourced evidence left for review)` : ''}`, 'MarketCountry');
+    const { weights } = await getSetting('research');
+    const r = await acceptSourcedSuggestions(prisma, { id: u.id, name: u.name }, weights);
+    await log(u, 'research.suggestions_accepted', `Accepted ${r.accepted} suggested score${r.accepted === 1 ? '' : 's'} across ${r.countries} countr${r.countries === 1 ? 'y' : 'ies'}${r.skipped ? ` (${r.skipped} without sourced evidence left for review)` : ''}`, 'MarketCountry');
     refresh();
-    return { ok: true, data: { accepted, skipped, countries: touched.length } };
+    return { ok: true, data: r };
   } catch (e) {
     return fail(e);
   }

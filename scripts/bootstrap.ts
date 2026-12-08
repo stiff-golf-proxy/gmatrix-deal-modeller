@@ -53,6 +53,8 @@ async function main() {
     execFileSync('npx', ['tsx', 'scripts/seed-markets.ts'], { stdio: 'inherit' });
     // Desk research for those countries: suggested scores and coverage, as research runs. Once per country.
     execFileSync('npx', ['tsx', 'scripts/seed-market-research.ts'], { stdio: 'inherit' });
+    // One-time, on the owner's instruction: accept that research's sourced suggestions. Never repeats.
+    execFileSync('npx', ['tsx', 'scripts/accept-market-research.ts'], { stdio: 'inherit' });
   }
 }
 
