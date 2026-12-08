@@ -9,7 +9,8 @@
  *     IMPORT_OWNER_EMAIL names who owns them (and reassigns earlier imports to that person).
  *  4. LOAD_PRICE_LIST=true adds the price list's products to the catalogue (create-only).
  *  5. SEED_STRATEGY=true brings the Strategy pages up to the signed SHA (scripts/seed-strategy.ts) and
- *     adds the starting resellers to the network map (scripts/seed-network.ts).
+ *     adds the starting resellers to the network map (scripts/seed-network.ts) and the candidate
+ *     countries to Markets, unscored (scripts/seed-markets.ts).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -47,6 +48,8 @@ async function main() {
     execFileSync('npx', ['tsx', 'scripts/seed-strategy.ts'], { stdio: 'inherit' });
     // Starting resellers for the network map (George Spencer, Florida). Create-only.
     execFileSync('npx', ['tsx', 'scripts/seed-network.ts'], { stdio: 'inherit' });
+    // Candidate countries for Markets, unscored. Create-only.
+    execFileSync('npx', ['tsx', 'scripts/seed-markets.ts'], { stdio: 'inherit' });
   }
 }
 
