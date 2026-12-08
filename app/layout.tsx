@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   title: { default: 'G Matrix', template: '%s · G Matrix' },
   description: 'Deal modelling, pipeline and annuity management for G Matrix.',
   robots: { index: false, follow: false },
+  applicationName: 'G Matrix',
+  appleWebApp: { capable: true, title: 'G Matrix', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {
