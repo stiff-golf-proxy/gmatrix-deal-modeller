@@ -17,6 +17,7 @@ import { CostSheetView } from '../worksheet/CostSheetView';
 import { AdvancedDetails } from './AdvancedDetails';
 import { CockpitControls } from './CockpitControls';
 import { CockpitResults, ResultsSummaryBar, type CardData } from './CockpitResults';
+import { DealOptions } from './DealOptions';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -322,6 +323,15 @@ export function DealCockpit({
   }
 
   const byType = (t: ScenarioType) => drafts.filter((d) => d.type === t);
+  const optionRows = drafts.map((d) => ({ draft: d, result: compute(d).result }));
+  /** Put an option in the comparison: fill its slot and widen the structure to include its type. */
+  const showOption = (d: ScenarioDraft) => {
+    setSlots((s) => ({ ...s, [d.type]: d.id }));
+    if (d.type === 'CUSTOM') setStructure('CUSTOM');
+    else if (structure === 'CUSTOM') setStructure(d.type);
+    else if (structure !== 'BOTH' && structure !== d.type) setStructure('BOTH');
+    if (d.type !== 'CUSTOM') setAdvancedFor(d.type);
+  };
 
   return (
     <div>
@@ -330,6 +340,8 @@ export function DealCockpit({
           {notice}
         </p>
       ) : null}
+
+      <DealOptions rows={optionRows} shownIds={shown.map((d) => d.id)} selectedId={selectedId} editable={editable} busy={pending} onShow={showOption} onStar={choose} onDuplicate={(d) => addAnother(d.type, d.id, true)} />
 
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
         {/* Controls */}

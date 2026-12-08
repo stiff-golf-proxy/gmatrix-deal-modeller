@@ -55,6 +55,28 @@ function headline(d: ScenarioDraft, r: ScenarioResult) {
   return { label: 'Monthly recurring revenue', value: formatRand(r.mrr), detail: `${r.units} unit${r.units === 1 ? '' : 's'} · ${r.termMonths} months · ${formatPercent(r.grossMargin.total)} margin` };
 }
 
+/** Gross profit split into the hardware sale and the service (annuity) element, with margins. */
+export function GpSplit({ r }: { r: ScenarioResult }) {
+  const parts = [
+    { key: 'hardware', label: 'Sale (hardware)', gp: r.grossProfit.hardware, rev: r.revenue.hardware, margin: r.grossMargin.hardware },
+    { key: 'annuity', label: 'Service', gp: r.grossProfit.annuity, rev: r.revenue.annuity, margin: r.grossMargin.annuity },
+  ].filter((p) => p.rev !== 0 || p.gp !== 0);
+  if (!parts.length) return null;
+  return (
+    <div className={cn('grid gap-2', parts.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
+      {parts.map((p) => (
+        <div key={p.key} className="rounded-[var(--radius-control)] bg-surface-2 px-3 py-2">
+          <div className="text-caption font-medium text-label-2">{p.label} GP</div>
+          <Figure value={formatRand(p.gp)} className="block text-headline font-semibold" />
+          <div className="num text-caption text-label-2">
+            {p.margin === null ? '—' : formatPercent(p.margin)} on {formatRand(p.rev)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A figure that glows briefly whenever its value changes (not on first render). */
 export function Figure({ value, className }: { value: string; className?: string }) {
   const prev = useRef(value);
@@ -133,6 +155,7 @@ function ResultCard({
             <Figure value={h.value} className="block text-[30px] font-semibold leading-9 tracking-tight" />
             <div className="text-footnote text-label-2">{h.detail}</div>
           </div>
+          <GpSplit r={r} />
           <dl className="space-y-0.5 border-t border-separator pt-2 text-subhead">
             {COMPARED_ROWS.map((row) => {
               const won = compared && wins[row.key] === side;
