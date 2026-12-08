@@ -47,6 +47,7 @@ export function DealCockpit({
   editable,
   onSaveStateChange,
   onVersioned,
+  hasProgramme = false,
 }: {
   dealId: string;
   initial: ScenarioDraft[];
@@ -56,6 +57,8 @@ export function DealCockpit({
   editable: boolean;
   onSaveStateChange?: (s: SaveState, message?: string) => void;
   onVersioned?: (version: number) => void;
+  /** The deal already has an opportunity model (imported deals); the empty state says so. */
+  hasProgramme?: boolean;
 }) {
   const router = useRouter();
   const [drafts, setDrafts] = useState(initial);
@@ -285,8 +288,12 @@ export function DealCockpit({
   if (drafts.length === 0) {
     return (
       <div className="rounded-[var(--radius-card)] bg-surface p-8 text-center shadow-card">
-        <h2 className="text-title-3 font-semibold">Not modelled yet</h2>
-        <p className="mx-auto mt-1.5 max-w-md text-subhead text-label-2">This opportunity only has estimates. Model it to see margin, cash flow and approval status — the estimates become a first rental you can change.</p>
+        <h2 className="text-title-3 font-semibold">{hasProgramme ? 'No quote yet' : 'Not modelled yet'}</h2>
+        <p className="mx-auto mt-1.5 max-w-md text-subhead text-label-2">
+          {hasProgramme
+            ? 'This deal has an opportunity model but no sale or rental quote. Start one to open the Deal Cockpit: compare sale and rental, see the return and submit for approval. The opportunity model stays as it is.'
+            : 'This opportunity only has estimates. Model it to see margin, cash flow and approval status — the estimates become a first rental you can change.'}
+        </p>
         {notice ? (
           <p role="alert" className="mt-3 text-subhead text-negative">
             {notice}
@@ -307,7 +314,7 @@ export function DealCockpit({
               })
             }
           >
-            Model this deal
+            {hasProgramme ? 'Start a quote' : 'Model this deal'}
           </Button>
         ) : null}
       </div>
