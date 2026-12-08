@@ -12,7 +12,7 @@ import { canConvert, moveBlocker, type CandidateStatus } from '@/lib/research/ca
 import { FIT_FIELDS, FIT_LABEL, fitScore, type FitField } from '@/lib/research/fit';
 import type { CandidateView, CountryData } from '@/lib/research/load';
 import { CATEGORIES } from '@/lib/research/schemas';
-import { ErrorLine, EvidenceList, scoreText, useAction } from './shared';
+import { ErrorLine, EvidenceList, fmtDate, useSynced, scoreText, useAction } from './shared';
 
 const areaCls = 'block w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3.5 py-2.5 text-body text-label focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent-soft';
 const inputCls = 'block min-h-11 w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3.5 text-body text-label focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent-soft';
@@ -103,7 +103,7 @@ export function CandidatesSection({ data, editable, isRunning }: { data: Country
 
 function CandidateCard({ k, data, editable, running }: { k: CandidateView; data: CountryData; editable: boolean; running: boolean }) {
   const [open, setOpen] = useState(k.status === 'FOUND' || k.status === 'QUALIFIED');
-  const [form, setForm] = useState<CandidateInput>({
+  const [form, setForm] = useSynced<CandidateInput>({
     companyName: k.companyName,
     website: k.website ?? '',
     contactEmail: k.contactEmail ?? '',
@@ -238,7 +238,7 @@ function CandidateCard({ k, data, editable, running }: { k: CandidateView; data:
             <label className="block space-y-1">
               <span className={labelCls}>Send to</span>
               <input disabled={locked} type="email" inputMode="email" value={form.contactEmail ?? ''} onChange={(e) => setForm((x) => ({ ...x, contactEmail: e.target.value }))} className={inputCls} />
-              {k.introSentAt ? <span className="block px-1 text-caption text-positive">Sent {new Date(k.introSentAt).toLocaleDateString('en-ZA')}</span> : null}
+              {k.introSentAt ? <span className="block px-1 text-caption text-positive">Sent {fmtDate(k.introSentAt)}</span> : null}
             </label>
           </div>
 

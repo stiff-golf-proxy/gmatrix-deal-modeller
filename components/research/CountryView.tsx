@@ -13,7 +13,7 @@ import type { CountryData } from '@/lib/research/load';
 import { canAcceptSuggestion, FACTOR_ENUM, FACTOR_HELP, FACTOR_LABEL, FACTORS, weightedScore, type FactorKey, type NetworkStatus } from '@/lib/research/ranking';
 import { PROFILE_FIELDS, PROFILE_LABEL, type ProfileField } from '@/lib/research/schemas';
 import { CandidatesSection } from './CandidatesSection';
-import { CoverageBadge, ErrorLine, EvidenceList, RunsList, scoreText, STAGE_LABEL, usePollWhileRunning, useAction } from './shared';
+import { CoverageBadge, ErrorLine, fmtDate, useSynced, EvidenceList, RunsList, scoreText, STAGE_LABEL, usePollWhileRunning, useAction } from './shared';
 
 const selectCls = 'min-h-11 rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3 text-body text-label';
 const areaCls = 'block w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3.5 py-2.5 text-body text-label focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent-soft';
@@ -122,7 +122,7 @@ export function CountryView({ data, editable }: { data: CountryData; editable: b
 }
 
 function Notes({ countryId, notes }: { countryId: string; notes: string | null }) {
-  const [v, setV] = useState(notes ?? '');
+  const [v, setV] = useSynced(notes ?? '');
   const a = useAction();
   return (
     <div className="space-y-1.5">
@@ -144,7 +144,7 @@ function FactorCard({ factor, data, editable }: { factor: FactorKey; data: Count
   const c = data.country;
   const items = data.evidence.filter((e) => e.factor === FACTOR_ENUM[factor] && !e.candidateId);
   const suggestion = c.suggestions[factor];
-  const [draft, setDraft] = useState(c[factor] === null ? '' : String(c[factor]));
+  const [draft, setDraft] = useSynced(c[factor] === null ? '' : String(c[factor]));
   const [adding, setAdding] = useState(false);
   const a = useAction();
   const acceptable = canAcceptSuggestion(items);
@@ -244,7 +244,7 @@ function CoverageCard({ data, editable, running }: { data: CountryData; editable
   const items = data.evidence.filter((e) => e.factor === 'COVERAGE');
   const a = useAction();
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ sigfoxStatus: c.sigfoxStatus, sigfoxOperator: c.sigfoxOperator ?? '', lorawanStatus: c.lorawanStatus, lorawanBand: c.lorawanBand ?? '' });
+  const [form, setForm] = useSynced({ sigfoxStatus: c.sigfoxStatus, sigfoxOperator: c.sigfoxOperator ?? '', lorawanStatus: c.lorawanStatus, lorawanBand: c.lorawanBand ?? '' });
   return (
     <Card className="space-y-3">
       <h2 className="text-headline font-semibold">Network coverage</h2>
@@ -261,7 +261,7 @@ function CoverageCard({ data, editable, running }: { data: CountryData; editable
           {c.lorawanBand ? ` · ${c.lorawanBand}` : ''}
         </dd>
         <dt className="text-label-2">Checked</dt>
-        <dd>{c.coverageCheckedAt ? new Date(c.coverageCheckedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never'}</dd>
+        <dd>{c.coverageCheckedAt ? fmtDate(c.coverageCheckedAt) : 'Never'}</dd>
       </dl>
       <p className="text-caption text-label-2">Rechecked weekly once the country is shortlisted or profiled. A change raises an alert; the stage never changes by itself.</p>
       {editable ? (
@@ -344,7 +344,7 @@ function ProfileSection({ data, editable, running, evidence }: { data: CountryDa
 }
 
 function ProfileField({ field, countryId, value, proposal, evidence, editable }: { field: ProfileField; countryId: string; value: string | null; proposal: string | null; evidence: CountryData['evidence']; editable: boolean }) {
-  const [draft, setDraft] = useState(value ?? '');
+  const [draft, setDraft] = useSynced(value ?? '');
   const a = useAction();
   const blocker = BLOCKER_FIELDS.includes(field);
   return (

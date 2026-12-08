@@ -59,7 +59,7 @@ export function mockReply(type: RunType, ctx: PromptContext) {
     case 'CANDIDATE_PROFILE': {
       const name = ctx.candidate?.companyName ?? 'the company';
       body = {
-        summary: `[Mock] ${name} installs security systems for utilities and telecoms in ${c}.`,
+        summary: `${name.startsWith('[Mock]') ? '' : '[Mock] '}${name} installs security systems for utilities and telecoms in ${c}.`,
         introEmail: `Hello,\n\nWe make an underground cable-theft prevention device that reports over Sigfox and LoRaWAN. Given your work with utilities in ${c}, would you be open to a call about reselling it?\n\nRegards,\nG Matrix`,
         contactEmail: 'info@example.org',
         suggestedFit: {

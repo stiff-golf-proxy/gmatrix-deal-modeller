@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { confirmEvidence, deleteEvidence } from '@/app/actions/research';
 import { cn } from '@/components/ui/cn';
+import { formatNumber } from '@/lib/format';
 import type { EvidenceView, RunView } from '@/lib/research/load';
 import { coverageFlag, isUnsourced, type CoverageFlag, type NetworkStatus } from '@/lib/research/ranking';
 
@@ -71,7 +72,33 @@ export function UnsourcedBadge({ count }: { count: number }) {
   );
 }
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+/**
+ * Local edit state that follows the server: when the saved value changes (a research run finished,
+ * another person saved), the field resets to it. Edits in progress survive ordinary refreshes.
+ */
+export function useSynced<T>(server: T): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const sig = JSON.stringify(server);
+  const [value, setValue] = useState(server);
+  const [seen, setSeen] = useState(sig);
+  if (seen !== sig) {
+    setSeen(sig);
+    setValue(server);
+  }
+  return [value, setValue];
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n: number) => String(n).padStart(2, '0');
+/** South African time (UTC+2, no daylight saving), built by hand so server and browser render the same text. */
+const sast = (iso: string) => new Date(new Date(iso).getTime() + 2 * 3600_000);
+export const fmtDate = (iso: string) => {
+  const d = sast(iso);
+  return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
+export const fmtDateTime = (iso: string) => {
+  const d = sast(iso);
+  return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+};
 
 /** Evidence with its source one click away; AI-proposed items can be confirmed or removed. */
 export function EvidenceList({ items, editable, empty = 'No evidence yet.' }: { items: EvidenceView[]; editable: boolean; empty?: string }) {
@@ -88,7 +115,7 @@ export function EvidenceList({ items, editable, empty = 'No evidence yet.' }: { 
                 {e.claim}
                 {e.value !== null ? (
                   <span className="num ml-1 font-semibold">
-                    ({e.value.toLocaleString('en-ZA')}
+                    ({formatNumber(e.value, Number.isInteger(e.value) ? 0 : 2)}
                     {e.unit ? ` ${e.unit}` : ''})
                   </span>
                 ) : null}
@@ -165,7 +192,7 @@ export function RunsList({ runs, empty = 'No research has run yet.' }: { runs: R
             <p className="font-semibold text-label">
               {RUN_LABEL[r.type] ?? r.type}
               <span className="ml-2 font-normal text-label-2">
-                {new Date(r.startedAt).toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {r.startedBy ?? 'scheduled job'}
+                {fmtDateTime(r.startedAt)} · {r.startedBy ?? 'scheduled job'}
               </span>
             </p>
             <p className={cn(r.status === 'FAILED' ? 'text-negative' : 'text-label-2')}>{r.status === 'RUNNING' ? (r.progress ?? 'Working…') : r.status === 'FAILED' ? r.error : r.outcome}</p>
@@ -181,4 +208,4 @@ export function RunsList({ runs, empty = 'No research has run yet.' }: { runs: R
   );
 }
 
-export const scoreText = (v: number | null) => (v === null ? '—' : Number.isInteger(v) ? String(v) : v.toFixed(1));
+export const scoreText = (v: number | null) => (v === null ? '—' : v.toFixed(1));

@@ -15,9 +15,13 @@ try {
   display = null;
 }
 
+/** Names where Node's and the browser's ICU disagree; fixed here so server and client render the same text. */
+const FIXED: Record<string, string> = { FK: 'Falkland Islands', HK: 'Hong Kong', MO: 'Macao', PS: 'Palestine' };
+
 export function countryName(code: string | null | undefined): string {
   if (!code) return '';
   const c = code.toUpperCase();
+  if (FIXED[c]) return FIXED[c];
   try {
     const n = display?.of(c);
     if (n && n !== c) return n;
