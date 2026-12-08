@@ -3,41 +3,31 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { NumberField } from '@/components/ui/NumberField';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { cn } from '@/components/ui/cn';
 import { formatRand } from '@/lib/format';
-import { fillMissingPrices, type AdditionalCostDraft, type CatalogueProduct, type ScenarioDraft } from '@/lib/deals/scenario';
+import { type AdditionalCostDraft, type CatalogueProduct, type ScenarioDraft } from '@/lib/deals/scenario';
 import { worksheetIssues } from '@/lib/deals/worksheet';
-import { MilestoneEditor, Section, selectCls } from './worksheet/controls';
-import { HardwareSection, PricingBasisSection, RolloutSection, ServicesSection, SizingSection, SubscriptionSection } from './worksheet/WorksheetInputs';
+import { MilestoneEditor, Section, selectCls } from '../worksheet/controls';
+import { HardwareSection, PricingBasisSection, RolloutSection, ServicesSection, SizingSection, SubscriptionSection } from '../worksheet/WorksheetInputs';
 
 type Update = (patch: Partial<ScenarioDraft> | ((d: ScenarioDraft) => Partial<ScenarioDraft>)) => void;
 
-const TERMS = [12, 24, 36, 60] as const;
-
-export function ScenarioInputs({ draft: d, update, catalogue, editable, highlight = [] }: { draft: ScenarioDraft; update: Update; catalogue: CatalogueProduct[]; editable: boolean; highlight?: string[] }) {
+/**
+ * Everything behind the cockpit's Advanced section: the worksheet (sizing, hardware lines, services,
+ * subscription, rollout waves, pricing basis), payment terms, funder details, a custom schedule,
+ * additional costs and assumptions. The headline controls (structure, quantity, term, fees, funding,
+ * escalation) live on the cockpit itself.
+ */
+export function AdvancedDetails({ draft: d, update, catalogue, editable, highlight = [] }: { draft: ScenarioDraft; update: Update; catalogue: CatalogueProduct[]; editable: boolean; highlight?: string[] }) {
   const hl = (...areas: string[]) => areas.some((a) => highlight.includes(a));
   const issues = worksheetIssues(d);
   const setCost = (i: number, patch: Partial<AdditionalCostDraft>) => update((s) => ({ additionalCosts: s.additionalCosts.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
   const units = d.lines.reduce((s, l) => s + l.quantity, 0);
-  const isCustomTerm = !(TERMS as readonly number[]).includes(d.termMonths);
   const monthlyCosts = d.additionalCosts.filter((c) => c.frequency === 'MONTHLY').reduce((s, c) => s + (c.basis === 'PER_UNIT' ? c.amount * units : c.amount), 0);
 
   return (
     <fieldset disabled={!editable} className="min-w-0 space-y-7">
-      <legend className="sr-only">Scenario inputs</legend>
+      <legend className="sr-only">Advanced inputs</legend>
 
-      <SegmentedControl
-        label="Structure"
-        value={d.type}
-        onChange={(type) => update({ type, escalationPct: type === 'SALE' ? 0 : d.escalationPct, lines: fillMissingPrices(d.lines, type, catalogue) })}
-        segments={[
-          { value: 'SALE', label: 'Sale' },
-          { value: 'RENTAL', label: 'Rental' },
-          { value: 'CUSTOM', label: 'Custom' },
-        ]}
-        className={cn('w-full ring-2 ring-transparent transition-[box-shadow,--tw-ring-color] duration-700 sm:w-auto', hl('type') && 'ring-accent')}
-      />
 
       {issues.length ? (
         <ul className="space-y-1 rounded-[var(--radius-control)] bg-caution-soft px-4 py-2.5 text-footnote">
@@ -54,31 +44,10 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable, highligh
       <RolloutSection d={d} update={update} flash={hl('rollout')} />
       <PricingBasisSection d={d} update={update} flash={hl('pricing')} />
 
-      <Section flash={hl('deal')} title="Deal">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-          <span className="text-body">Term</span>
-          <div className="flex items-center gap-2">
-            <SegmentedControl
-              label="Term"
-              value={isCustomTerm ? 'custom' : String(d.termMonths)}
-              onChange={(v) => (v === 'custom' ? update({ termMonths: isCustomTerm ? d.termMonths : 48 }) : update({ termMonths: Number(v) }))}
-              segments={[...TERMS.map((t) => ({ value: String(t), label: String(t) })), { value: 'custom', label: 'Other' }]}
-            />
-            {isCustomTerm ? <NumberField label="Term in months" hideLabel integer min={1} max={120} suffix="mo" value={d.termMonths} onChange={(termMonths) => update({ termMonths })} className="w-28" /> : null}
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-2">
-          <NumberField label="Installation fee (once off)" prefix="R" value={d.installationFee} onChange={(installationFee) => update({ installationFee })} />
-          {d.type === 'SALE' ? <NumberField label="Platform fee per unit / year" prefix="R" value={d.platformFeeAnnual} onChange={(platformFeeAnnual) => update({ platformFeeAnnual })} /> : null}
-        </div>
-      </Section>
 
-      <Section flash={hl('more', 'funding', 'custom', 'costs')} title="More">
-        <Disclosure label="Escalation" summary={d.escalationPct || d.costEscalationPct ? `${d.escalationPct}% price · ${d.costEscalationPct}% cost` : 'None'}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <NumberField label="Annual increase on fees" suffix="%" max={50} value={d.escalationPct} onChange={(escalationPct) => update({ escalationPct })} hint="Monthly fees, subscription and recurring services, each anniversary." />
-            <NumberField label="Annual increase on recurring costs" suffix="%" max={50} value={d.costEscalationPct} onChange={(costEscalationPct) => update({ costEscalationPct })} hint="What suppliers charge for recurring services." />
-          </div>
+      <Section flash={hl('more', 'funding', 'custom', 'costs')} title="Terms and costs">
+        <Disclosure label="Cost escalation" summary={d.costEscalationPct ? `${d.costEscalationPct}% a year` : 'None'}>
+          <NumberField label="Annual increase on recurring costs" suffix="%" max={50} value={d.costEscalationPct} onChange={(costEscalationPct) => update({ costEscalationPct })} hint="What suppliers charge for recurring services. The fee escalation slider is on the cockpit." />
         </Disclosure>
 
         <Disclosure label="Payment terms" summary={paymentSummary(d)}>
@@ -109,30 +78,16 @@ export function ScenarioInputs({ draft: d, update, catalogue, editable, highligh
         </Disclosure>
 
         {d.type !== 'SALE' ? (
-          <Disclosure label="Hardware funding" summary={d.fundingType === 'FUNDER' ? `Funder · ${d.funder.annualRatePct}% · ${d.funder.termMonths}m` : 'Own cash'}>
-            <div className="space-y-4">
-              <SegmentedControl
-                label="Who pays for the devices"
-                value={d.fundingType}
-                onChange={(fundingType) => update({ fundingType })}
-                segments={[
-                  { value: 'OWN_CASH', label: 'Own cash' },
-                  { value: 'FUNDER', label: 'Funder' },
-                ]}
-              />
-              {d.fundingType === 'FUNDER' ? (
-                <div className="grid grid-cols-2 gap-3">
-                  <NumberField label="Funded share of cost" suffix="%" max={100} value={d.funder.fundedPct} onChange={(v) => update((s) => ({ funder: { ...s.funder, fundedPct: v } }))} />
-                  <NumberField label="Deposit to funder" suffix="%" max={100} value={d.funder.depositPct} onChange={(v) => update((s) => ({ funder: { ...s.funder, depositPct: v } }))} />
-                  <NumberField label="Interest rate (annual)" suffix="%" max={100} value={d.funder.annualRatePct} onChange={(v) => update((s) => ({ funder: { ...s.funder, annualRatePct: v } }))} />
-                  <NumberField label="Funding term" suffix="mo" integer min={1} max={120} value={d.funder.termMonths} onChange={(v) => update((s) => ({ funder: { ...s.funder, termMonths: v } }))} />
-                  <NumberField label="Balloon" suffix="%" max={100} value={d.funder.balloonPct} onChange={(v) => update((s) => ({ funder: { ...s.funder, balloonPct: v } }))} />
-                  <NumberField label="Upfront funder fee" prefix="R" value={d.funder.upfrontFee} onChange={(v) => update((s) => ({ funder: { ...s.funder, upfrontFee: v } }))} />
-                </div>
-              ) : (
-                <p className="text-footnote text-label-2">G Matrix pays for the devices upfront. Switch to Funder to compare cash need and margin.</p>
-              )}
-            </div>
+          <Disclosure label="Funder terms" summary={d.fundingType === 'FUNDER' ? `${d.funder.depositPct}% deposit · ${d.funder.balloonPct}% balloon` : 'Own cash'}>
+            {d.fundingType === 'FUNDER' ? (
+              <div className="grid grid-cols-2 gap-3">
+                <NumberField label="Deposit to funder" suffix="%" max={100} value={d.funder.depositPct} onChange={(v) => update((s) => ({ funder: { ...s.funder, depositPct: v } }))} />
+                <NumberField label="Balloon" suffix="%" max={100} value={d.funder.balloonPct} onChange={(v) => update((s) => ({ funder: { ...s.funder, balloonPct: v } }))} />
+                <NumberField label="Upfront funder fee" prefix="R" value={d.funder.upfrontFee} onChange={(v) => update((s) => ({ funder: { ...s.funder, upfrontFee: v } }))} className="col-span-2" />
+              </div>
+            ) : (
+              <p className="text-footnote text-label-2">Choose Funder under Funding to set the deposit, balloon and fee.</p>
+            )}
           </Disclosure>
         ) : null}
 
