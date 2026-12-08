@@ -42,6 +42,9 @@ async function main() {
   const importMode = process.env.IMPORT_OPPORTUNITIES;
   if (importMode === 'true') execFileSync('npx', ['tsx', 'scripts/import-programmes.ts'], { stdio: 'inherit' });
   else if (importMode === 'new') execFileSync('npx', ['tsx', 'scripts/import-programmes.ts', '--new-only'], { stdio: 'inherit' });
+  // Nova Solis BTT2 deal with options A, B and C (create-only). It writes through lib/deals/repo,
+  // which is server-only, hence the react-server condition.
+  if (importMode === 'true' || importMode === 'new') execFileSync('npx', ['tsx', '--conditions=react-server', 'scripts/seed-nova-solis.ts'], { stdio: 'inherit' });
   // Add the price list's products to the catalogue. Create-only, so safe to leave on.
   if (process.env.LOAD_PRICE_LIST === 'true') execFileSync('npx', ['tsx', 'scripts/load-price-list.ts'], { stdio: 'inherit' });
   // Structure from the signed SHA (replaces the earlier draft once) and the starting exclusivities. Safe to leave on.
