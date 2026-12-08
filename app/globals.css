@@ -203,6 +203,23 @@
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
+/* Deal cockpit: a result figure that just changed glows briefly, so cause and effect is visible. */
+@keyframes figure-flash {
+  0% {
+    background-color: var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+@utility flash-change {
+  animation: figure-flash 0.9s ease-out;
+  border-radius: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

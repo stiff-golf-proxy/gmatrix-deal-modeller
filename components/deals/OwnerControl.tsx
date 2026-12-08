@@ -17,7 +17,7 @@ export interface OwnerOption {
 const selectCls = 'min-h-11 w-full rounded-[var(--radius-control)] border border-separator-strong bg-surface px-3 text-body text-label';
 
 /** Hand the deal to someone else. Shown to the owner, Admin and Management. */
-export function OwnerControl({ dealId, ownerId, ownerName, options, reseller }: { dealId: string; ownerId: string; ownerName: string; options: OwnerOption[]; reseller: string | null }) {
+export function OwnerControl({ dealId, ownerId, ownerName, options, reseller, label }: { dealId: string; ownerId: string; ownerName: string; options: OwnerOption[]; reseller: string | null; label?: string }) {
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +36,8 @@ export function OwnerControl({ dealId, ownerId, ownerName, options, reseller }: 
         className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-medium text-label hover:bg-separator"
       >
         <UserRound className="size-4 text-label-2" aria-hidden />
-        <span>{ownerName}</span>
+        {label ? <span className="flex-1 text-left">{label}</span> : null}
+        <span className={label ? 'text-label-2' : undefined}>{ownerName}</span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Change owner" subtitle={`Owned by ${ownerName}. The new owner can edit the deal and sees it in their pipeline. Earlier versions move with it.`}>
         <div className="space-y-5">

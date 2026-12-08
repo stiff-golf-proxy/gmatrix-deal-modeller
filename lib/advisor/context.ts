@@ -8,7 +8,6 @@ import type { ScreenContext } from './types';
 
 const PAGES: [RegExp, string][] = [
   [/^\/present\//, 'Customer presentation (Customer mode)'],
-  [/^\/deals\/[^/]+\/compare/, 'Scenario comparison'],
   [/^\/deals\/[^/]+\/proposal/, 'Proposal editor'],
   [/^\/deals\/[^/]+\/agreement/, 'Convert to Agreement'],
   [/^\/deals\/import/, 'Add from a document'],

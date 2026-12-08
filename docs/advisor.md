@@ -13,7 +13,7 @@ Without a key the panel opens and explains that the advisor isn't switched on. `
 
 - **One code path.** Every action tool calls the same server actions the UI uses (`saveScenario`, `addScenario`, `updateDealStage`, `submitForApproval`, …), so chat and manual edits behave identically and enforce the same permissions. Tool inputs are validated server-side with zod.
 - **Numbers come from the engine.** The model is told never to calculate; `run_scenario`, `compare_scenarios` and `get_overhead_coverage` run the real engine and return the figures it quotes.
-- **Live on screen.** Changes stream to the panel as cards; the open Deal Builder reloads and briefly highlights the sections that changed.
+- **Live on screen.** Changes stream to the panel as cards; the open Deal Cockpit reloads and briefly highlights the control groups that changed.
 - **Undo.** Each change records the state before it. Undo one change, or "Undo all these changes" for a whole reply. Undo runs as the user through the normal actions. Creating or cloning a deal isn't undoable (nothing is deleted by the advisor).
 - **Confirmation.** Generating a proposal and submitting for approval show a Confirm card; nothing happens until the user taps it. Convert to Agreement only opens the pre-flight review.
 - **Can't:** approve, send to DraftSmith, change catalogue prices, assumptions, approval limits or users, or delete anything. These tools don't exist (a test pins the exact toolset).
