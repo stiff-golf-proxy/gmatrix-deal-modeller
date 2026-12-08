@@ -22,6 +22,8 @@ export const PERMISSIONS = {
   'audit.view': ['ADMIN', 'MANAGEMENT'],
   'strategy.view': ['ADMIN', 'MANAGEMENT'], // group structure, JVs, IP — not for Sales
   'strategy.edit': ['ADMIN', 'MANAGEMENT'],
+  'research.view': ['ADMIN', 'MANAGEMENT'], // market research: country ranking, profiles, reseller search
+  'research.edit': ['ADMIN', 'MANAGEMENT'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

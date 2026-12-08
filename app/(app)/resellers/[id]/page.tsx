@@ -77,6 +77,7 @@ export default async function ResellerPage({ params, searchParams }: { params: P
         region: r.region,
         country: r.country,
         city: r.city,
+        website: r.website,
         latitude: r.latitude,
         longitude: r.longitude,
         status: r.status,

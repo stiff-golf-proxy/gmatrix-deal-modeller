@@ -129,6 +129,7 @@ export function DetailsPanel({ reseller, editable, canAssign, users, contacts }:
               )}
             </Field>
             {text('city', 'City or town')}
+            {text('website', 'Website', { className: 'sm:col-span-2' })}
             <CoordField label="Latitude" hint="e.g. 27.99 (south is negative)" value={v.latitude} min={-90} max={90} onChange={(n) => set('latitude', n)} disabled={!editable} />
             <CoordField label="Longitude" hint="e.g. −81.76 (west is negative)" value={v.longitude} min={-180} max={180} onChange={(n) => set('longitude', n)} disabled={!editable} />
           </div>

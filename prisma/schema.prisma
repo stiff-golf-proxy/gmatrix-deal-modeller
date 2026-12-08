@@ -173,6 +173,9 @@ model Reseller {
   /// Map pin; blank = the centre of the country.
   latitude          Float?
   longitude         Float?
+  website           String?
+  /// Where the reseller came from, e.g. "market-research" (a converted ResellerCandidate).
+  source            String?
   status            ResellerStatus @default(PROSPECT)
   creditTermsDays   Int?
   creditLimit       Decimal?       @db.Decimal(18, 4)
@@ -194,6 +197,7 @@ model Reseller {
   deals             Deal[]
   notes             ResellerNote[]
   agreementsInForce PartyAgreement[]
+  marketCandidates  ResellerCandidate[]
 }
 
 model ResellerContact {
@@ -286,20 +290,20 @@ enum LostReason {
 
 // A pipeline opportunity and a modelled deal are the same record (§6.2).
 model Deal {
-  id                String      @id @default(cuid())
-  reference         String      @unique // human-friendly, e.g. GM-2026-0042
+  id                String        @id @default(cuid())
+  reference         String        @unique // human-friendly, e.g. GM-2026-0042
   title             String
-  channel           Channel     @default(DIRECT)
+  channel           Channel       @default(DIRECT)
   customerId        String?
-  customer          Customer?   @relation(fields: [customerId], references: [id])
+  customer          Customer?     @relation(fields: [customerId], references: [id])
   resellerId        String?
-  reseller          Reseller?   @relation(fields: [resellerId], references: [id])
+  reseller          Reseller?     @relation(fields: [resellerId], references: [id])
   endUserReference  String?
   ownerId           String
-  owner             User        @relation("DealOwner", fields: [ownerId], references: [id])
-  stage             DealStage   @default(LEAD)
-  stageChangedAt    DateTime    @default(now())
-  inPipeline        Boolean     @default(true)
+  owner             User          @relation("DealOwner", fields: [ownerId], references: [id])
+  stage             DealStage     @default(LEAD)
+  stageChangedAt    DateTime      @default(now())
+  inPipeline        Boolean       @default(true)
   expectedCloseDate DateTime?
   probabilityPct    Float? // null → use stage default from settings
   nextAction        String?
@@ -309,31 +313,31 @@ model Deal {
   contractStartDate DateTime?
   // Quick-add estimates (before modelling); replaced by the selected scenario's results once modelled.
   estUnits          Int?
-  estHardwareValue  Decimal?    @db.Decimal(18, 4)
-  estMrr            Decimal?    @db.Decimal(18, 4)
-  version           Int         @default(1)
+  estHardwareValue  Decimal?      @db.Decimal(18, 4)
+  estMrr            Decimal?      @db.Decimal(18, 4)
+  version           Int           @default(1)
   // Set when the current version is issued (deal moved to Proposed or later). The next edit then
   // archives this version as a read-only snapshot and starts version + 1 (brief §8).
   versionLockedAt   DateTime?
   // Versions: editing a Proposed-or-later deal creates a new version row; older rows point at the root.
   rootDealId        String?
-  rootDeal          Deal?       @relation("DealVersions", fields: [rootDealId], references: [id])
-  versions          Deal[]      @relation("DealVersions")
-  isCurrentVersion  Boolean     @default(true)
+  rootDeal          Deal?         @relation("DealVersions", fields: [rootDealId], references: [id])
+  versions          Deal[]        @relation("DealVersions")
+  isCurrentVersion  Boolean       @default(true)
   clonedFromId      String?
   // Customer-facing proposal settings: theft-cost lines, assumed reduction, options shown, validity.
   proposal          Json?
   // Special features that drive agreement selection (SLA, PERSONAL_DATA) and the pre-flight inputs
   // (signatory, start date, overrides) saved while preparing the agreement pack.
-  features          String[]    @default([])
+  features          String[]      @default([])
   agreementSetup    Json?
   // Programme model (lib/programme): the opportunity as revenue streams on a shared rollout, with
   // cases and an assumption register. Null on deals modelled only as Sale / Rental scenarios.
   programme         Json?
   exclusivities     Exclusivity[]
   notes             String?
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
   scenarios    DealScenario[]
   documents    OpportunityDocument[]
@@ -601,7 +605,7 @@ model AdvisorConversation {
   systemPrompt String?
   model        String?
   /// Started on the customer presentation screen: internal tools and figures are never available in it.
-  customerMode Boolean  @default(false)
+  customerMode Boolean         @default(false)
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   actions      AdvisorAction[]
@@ -650,24 +654,28 @@ model ReminderSent {
 
 // ───────────── Strategy: group structure ─────────────
 
-/** A company, JV, trust or outside party in the group structure. Kind/status are validated in lib/strategy. */
+/**
+ * A company, JV, trust or outside party in the group structure. Kind/status are validated in lib/strategy.
+ */
 model StructureEntity {
-  id           String         @id @default(cuid())
-  name         String
-  kind         String // COMPANY | JV | TRUST | PARTNER | PERSON
-  jurisdiction String // ISO country code, e.g. ZA, MU, US
-  status       String         @default("EXISTING") // EXISTING | PROPOSED
-  role         String?
-  notes        String?
-  sortOrder    Int            @default(0)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  holds        Shareholding[] @relation("Holder")
-  ownedBy      Shareholding[] @relation("Held")
+  id            String         @id @default(cuid())
+  name          String
+  kind          String // COMPANY | JV | TRUST | PARTNER | PERSON
+  jurisdiction  String // ISO country code, e.g. ZA, MU, US
+  status        String         @default("EXISTING") // EXISTING | PROPOSED
+  role          String?
+  notes         String?
+  sortOrder     Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  holds         Shareholding[] @relation("Holder")
+  ownedBy       Shareholding[] @relation("Held")
   exclusivities Exclusivity[]
 }
 
-/** holder owns pct% of held. */
+/**
+ * holder owns pct% of held.
+ */
 model Shareholding {
   id        String          @id @default(cuid())
   holderId  String
@@ -689,28 +697,230 @@ model Shareholding {
  * or partner, kept by meeting yearly minimums. Validated in lib/strategy/exclusivity.
  */
 model Exclusivity {
-  id          String           @id @default(cuid())
-  holder      String
-  entityId    String?
-  entity      StructureEntity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
-  dealId      String?
-  deal        Deal?            @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  product     String
-  sector      String
-  territory   String
-  status      String           @default("PROPOSED") // PROPOSED | AGREED | LAPSED
-  startDate   DateTime?        @db.Date
-  termMonths  Int?
-  fromMonth   Int?             // programme month the exclusivity starts (for volume checks); null = month 1
-  unitLabel   String?
-  /** [{ year, units }]: contract-year minimums that keep the exclusivity. */
-  minimums    Json             @default("[]")
-  /** [{ units, label }]: cumulative volumes that trigger something, e.g. a new PCB. */
-  triggers    Json             @default("[]")
-  carveOuts   String?
-  notes       String?
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id         String           @id @default(cuid())
+  holder     String
+  entityId   String?
+  entity     StructureEntity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
+  dealId     String?
+  deal       Deal?            @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  product    String
+  sector     String
+  territory  String
+  status     String           @default("PROPOSED") // PROPOSED | AGREED | LAPSED
+  startDate  DateTime?        @db.Date
+  termMonths Int?
+  fromMonth  Int? // programme month the exclusivity starts (for volume checks); null = month 1
+  unitLabel  String?
+  /**
+   * [{ year, units }]: contract-year minimums that keep the exclusivity.
+   */
+  minimums   Json             @default("[]")
+  /**
+   * [{ units, label }]: cumulative volumes that trigger something, e.g. a new PCB.
+   */
+  triggers   Json             @default("[]")
+  carveOuts  String?
+  notes      String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
 
   @@index([dealId])
+}
+
+// ─── Market research (Strategy → Markets) ────────────────────────────────────────────────────────
+// Code decides, AI researches: the AI proposes evidence and suggestions; scores, weights, ranks,
+// stages and statuses are only ever set by a person (lib/research, docs/decisions.md).
+
+enum MarketStage {
+  CANDIDATE
+  SHORTLISTED
+  PROFILED
+  ACTIVE
+  PARKED
+}
+
+enum MarketFactor {
+  SEVERITY
+  NETWORK
+  ABILITY_TO_PAY
+  EASE_OF_ENTRY
+  COVERAGE
+  PROFILE
+}
+
+enum NetworkCoverage {
+  UNKNOWN
+  NONE
+  PARTIAL
+  LIVE
+}
+
+enum CandidateCategory {
+  SECURITY_INTEGRATOR
+  IOT_TELEMETRY
+  SIGFOX_PARTNER
+  LORAWAN_PARTNER
+  UTILITY_CONTRACTOR
+  OTHER
+}
+
+enum CandidateStatus {
+  FOUND
+  QUALIFIED
+  APPROVED
+  REJECTED
+  CONVERTED
+}
+
+enum ResearchRunType {
+  COUNTRY_SCORES
+  COUNTRY_PROFILE
+  COVERAGE_CHECK
+  FIND_RESELLERS
+  CANDIDATE_PROFILE
+}
+
+enum ResearchRunStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model MarketCountry {
+  id                String          @id @default(cuid())
+  /// ISO 3166-1 alpha-2.
+  countryCode       String          @unique
+  /// Factor scores 0–10, set by a person (never by the AI). Null = not scored yet.
+  severity          Float?
+  easeOfEntry       Float?
+  network           Float?
+  abilityToPay      Float?
+  /// Computed in code (lib/research/ranking.ts) with the saved weights; null while any factor is unscored.
+  weightedScore     Float?
+  /// AI-suggested scores awaiting a person: { [factor]: { score, reasoning, runId } }.
+  suggestions       Json?
+  sigfoxStatus      NetworkCoverage @default(UNKNOWN)
+  sigfoxOperator    String?
+  lorawanStatus     NetworkCoverage @default(UNKNOWN)
+  /// LoRaWAN regional band, e.g. EU868, US915, AS923, AU915.
+  lorawanBand       String?
+  coverageCheckedAt DateTime?
+  /// Set when a recheck finds a change; cleared when a person dismisses it.
+  coverageAlert     String?
+  shortlisted       Boolean         @default(false)
+  stage             MarketStage     @default(CANDIDATE)
+  notes             String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  evidence   MarketEvidence[]
+  profile    MarketProfile?
+  candidates ResellerCandidate[]
+  runs       ResearchRun[]
+}
+
+model MarketEvidence {
+  id              String             @id @default(cuid())
+  countryId       String
+  country         MarketCountry      @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  factor          MarketFactor
+  /// For PROFILE evidence: the profile field it supports (cableOwners, typeApproval, …).
+  profileField    String?
+  candidateId     String?
+  candidate       ResellerCandidate? @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  claim           String
+  value           Float?
+  unit            String?
+  sourceUrl       String?
+  sourceTitle     String?
+  retrievedAt     DateTime           @default(now())
+  /// Null = AI-proposed, not yet trusted. Unsourced and unconfirmed evidence never counts.
+  confirmedById   String?
+  confirmedByName String?
+  confirmedAt     DateTime?
+  runId           String?
+  run             ResearchRun?       @relation(fields: [runId], references: [id], onDelete: SetNull)
+  createdAt       DateTime           @default(now())
+
+  @@index([countryId, factor])
+  @@index([candidateId])
+}
+
+model MarketProfile {
+  id            String        @id @default(cuid())
+  countryId     String        @unique
+  country       MarketCountry @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  cableOwners   String?
+  targetBuyers  String?
+  typeApproval  String?
+  importRules   String?
+  usdPayment    String?
+  language      String?
+  summary       String?
+  /// AI-proposed values awaiting review: { [field]: { value, runId } }. A person saves field by field.
+  proposed      Json?
+  updatedByName String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model ResellerCandidate {
+  id             String            @id @default(cuid())
+  countryId      String
+  country        MarketCountry     @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  companyName    String
+  website        String?
+  /// Normalised domain for de-duplication (example.co.za).
+  domain         String?
+  contactEmail   String?
+  category       CandidateCategory @default(OTHER)
+  sectors        String[]          @default([])
+  /// Fit scores 0–10, set by a person. Fit score is computed in code (lib/research/fit.ts).
+  fitSectors     Float?
+  fitInstall     Float?
+  fitFinance     Float?
+  fitNetwork     Float?
+  fitScore       Float?
+  /// AI suggestions shown alongside: { [field]: { score, reasoning } }.
+  suggestedFit   Json?
+  profileSummary String?
+  introEmail     String?
+  introSentAt    DateTime?
+  status         CandidateStatus   @default(FOUND)
+  resellerId     String?
+  reseller       Reseller?         @relation(fields: [resellerId], references: [id], onDelete: SetNull)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  evidence MarketEvidence[]
+
+  @@index([countryId])
+  @@index([domain])
+}
+
+/// Audit trail for every AI research call.
+model ResearchRun {
+  id           String            @id @default(cuid())
+  type         ResearchRunType
+  countryId    String?
+  country      MarketCountry?    @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  candidateId  String?
+  startedById  String?
+  startedBy    String?
+  status       ResearchRunStatus @default(RUNNING)
+  progress     String?
+  model        String?
+  inputTokens  Int               @default(0)
+  outputTokens Int               @default(0)
+  searches     Int               @default(0)
+  costZar      Float             @default(0)
+  outcome      String?
+  error        String?
+  startedAt    DateTime          @default(now())
+  finishedAt   DateTime?
+
+  evidence MarketEvidence[]
+
+  @@index([countryId, startedAt])
+  @@index([status])
 }

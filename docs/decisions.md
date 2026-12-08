@@ -32,6 +32,16 @@ See `docs/advisor.md`. In short: same server actions as the UI; every figure fro
 - Saving a model follows the same edit permissions and versioning as scenarios. Pipeline value for a deal with no scenarios uses the model's development and hardware revenue and its peak monthly recurring revenue.
 - Every cost and price is marked Confirmed, Assumed or To be confirmed, and the page shows how much of the cost base is confirmed. Pecanwood and Prodigy are loaded with assumed costs until supplier quotes are in.
 
+## Market research (Dec 2026)
+
+- **The AI never decides.** Research runs only write unconfirmed evidence, suggested scores (`MarketCountry.suggestions`), proposed profile fields (`MarketProfile.proposed`), coverage flags and candidates in *Found*. Scores, weights, ranks, stages, candidate statuses and the intro email's approval are set by a person. The one automatic write that changes what people see is coverage status, and a change there raises an alert rather than moving the stage.
+- **Evidence rules:** a source URL survives only if the web search returned it in that run; otherwise the claim is saved without a URL and marked Unsourced. Unsourced, unconfirmed evidence never counts. Accepting an AI score needs at least one usable item of evidence and confirms that factor's sourced evidence. Evidence a person adds is confirmed by them.
+- **Ranking:** a weighted score exists only when all four factors are scored; otherwise the country is listed under "Needs scores". Ties sort by country code. Weights must total 100 (the sliders move in steps of 5).
+- **Coverage cadence:** weekly recheck for shortlisted or profiled countries (stage past Candidate), at most 5 per daily run, skipped when there is no API key. An Unknown result never raises an alert.
+- **Candidates:** de-duplicated by normalised domain, then by name, against existing candidates and reseller websites (resellers gained a Website field for this). *Qualified* needs a fit score; *Approved* needs a profile and an intro email, and editing the approved email withdraws the approval. The intro email is sent only from *Approved*, only to the address shown, and only when email delivery is configured. Converting creates a Prospect reseller (country, territory, website, `source = market-research`).
+- **Spend:** each run is capped (default R 60, Markets settings) and counted against the Advisor monthly budget; scheduled runs count too. Runs stuck for 20 minutes are marked failed.
+- **Not built:** read-only market tools for the AI Advisor (optional in the brief) — left for a follow-up.
+
 ## Deal Cockpit (Dec 2026)
 
 The owner wanted to look at a deal and see straight away whether it is a rental or a sale, its terms and the return, and to shape it with radio buttons and sliders without moving between pages. The deal page is now one **Deal Cockpit** (`components/deals/cockpit`, logic in `lib/deals/cockpit.ts`). It is a presentation change only: the engine and its results are unchanged.

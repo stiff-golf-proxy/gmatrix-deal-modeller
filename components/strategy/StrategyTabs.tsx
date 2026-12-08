@@ -6,6 +6,7 @@ import { cn } from '@/components/ui/cn';
 
 const TABS = [
   { href: '/strategy/network', label: 'Network' },
+  { href: '/strategy/markets', label: 'Markets' },
   { href: '/strategy', label: 'Ownership' },
   { href: '/strategy/exclusivity', label: 'Exclusivity' },
 ];
@@ -13,9 +14,9 @@ const TABS = [
 export function StrategyTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Strategy" className="inline-flex rounded-[var(--radius-control)] bg-surface-2 p-0.5">
+    <nav aria-label="Strategy" className="inline-flex max-w-full overflow-x-auto rounded-[var(--radius-control)] bg-surface-2 p-0.5">
       {TABS.map((t) => {
-        const active = pathname === t.href;
+        const active = pathname === t.href || (t.href !== '/strategy' && pathname.startsWith(`${t.href}/`));
         return (
           <Link
             key={t.href}

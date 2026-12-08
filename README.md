@@ -32,6 +32,7 @@ app/api/webhooks/      DraftSmith webhook (public, signature-verified)
 lib/engine/            calculation engine + tests  ← see docs/engine-assumptions.md
 lib/auth/              passwords, TOTP, tokens, role permissions
 lib/integrations/draftsmith/   interface, mock client, webhook signatures
+lib/research/          market ranking, coverage, candidate rules, research runner + tests
 prisma/                schema, migrations, seed
 components/ui/         design-system components (tokens in app/globals.css)
 docs/                  engine assumptions, design spec
@@ -40,6 +41,18 @@ docs/                  engine assumptions, design spec
 ## Opportunity models
 
 Deals whose shape is bigger than one quote can carry an **opportunity model**: streams on a rollout timeline, with gates, cases, sensitivity and an assumption register, all charted. The four GMatrix opportunities load with `npx tsx scripts/import-programmes.ts`. See [`docs/programme-model.md`](docs/programme-model.md).
+
+## Market research
+
+**Strategy → Markets** ranks countries for expansion and runs the reseller search there (Admin and Management; permissions `research.view` and `research.edit`).
+
+- **Ranking:** each country is scored 0–10 on Severity, Ease of entry, Network size and Ability to pay. The weighted score uses weights that must total 100% (default 40 / 30 / 20 / 10), stored in Settings under `research`. Dragging a slider re-sorts the table at once; Save stores the weights. Countries missing a score sit in a "Needs scores" list and are never dropped.
+- **Code decides, AI researches:** a research run (Claude with web search, using `ANTHROPIC_API_KEY` and the Advisor model setting) gathers evidence and suggests scores, coverage, profile fields and reseller candidates. It never sets a score, weight, rank, stage or status — a person accepts, edits or dismisses each suggestion. A source URL is kept only if the search actually returned it; anything else is shown as **Unsourced** and never counts until a person confirms it.
+- **Coverage:** Sigfox and LoRaWAN status per country, shown as a flag in the ranking. Shortlisted or profiled countries are rechecked weekly by the daily job (at most 5 a day); a change raises an alert and never changes the stage.
+- **Profiles:** cable owners, target buyers, type approval, import rules, USD payment, language and a summary. AI drafts are held as proposals until a person saves them; type approval and import rules are flagged first.
+- **Resellers:** for a shortlisted country, the search finds candidates (de-duplicated by domain against candidates and existing resellers). A person scores fit (sectors, installation, finance, network — weighted), qualifies, approves the drafted profile and intro email, and only then can the email be sent. **Add to resellers** creates a Prospect reseller with the country and website set and `source = market-research`.
+- **Cost:** every run is logged in `ResearchRun` with tokens, searches and cost in rand, counted against the Advisor monthly budget, with a per-run cap (default R 60) in the Markets settings sheet.
+- **Local testing:** `ADVISOR_MODE=mock` gives scripted "[Mock]" research replies with example.org sources. About 40 candidate countries are seeded with `npx tsx scripts/seed-markets.ts` (also run by the bootstrap under `SEED_STRATEGY`).
 
 ## Local setup
 
