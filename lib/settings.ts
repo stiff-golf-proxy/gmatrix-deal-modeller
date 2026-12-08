@@ -38,6 +38,20 @@ export const SETTINGS = {
     schema: z.object({ targetDate: z.string().nullable() }),
     defaults: { targetDate: null },
   },
+  research: {
+    // Market research (Strategy → Markets). Weights are percent and must total 100 (lib/research).
+    schema: z.object({
+      weights: z.object({ severity: z.number(), easeOfEntry: z.number(), network: z.number(), abilityToPay: z.number() }),
+      fitWeights: z.object({ fitSectors: z.number(), fitInstall: z.number(), fitFinance: z.number(), fitNetwork: z.number() }),
+      /** Spend cap per AI research run, in rand. */
+      maxRunCostZar: z.number().positive(),
+    }),
+    defaults: {
+      weights: { severity: 40, easeOfEntry: 30, network: 20, abilityToPay: 10 },
+      fitWeights: { fitSectors: 25, fitInstall: 25, fitFinance: 25, fitNetwork: 25 },
+      maxRunCostZar: 60,
+    },
+  },
   advisor: {
     schema: z.object({
       model: z.enum(['claude-sonnet-5-5', 'claude-opus-5-5']),
