@@ -20,7 +20,7 @@ const inputCls = 'min-h-11 w-full rounded-[var(--radius-control)] border border-
 const label = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }) : 'no date');
 
 /** Close date, probability override and next action — pipeline hygiene, not versioned terms. */
-export function PipelineDetails({ dealId, info, editable }: { dealId: string; info: PipelineInfo; editable: boolean }) {
+export function PipelineDetails({ dealId, info, editable, label: rowLabel }: { dealId: string; info: PipelineInfo; editable: boolean; label?: string }) {
   const [open, setOpen] = useState(false);
   const [close, setClose] = useState(info.expectedCloseDate?.slice(0, 10) ?? '');
   const [override, setOverride] = useState(info.probabilityPct !== null);
@@ -35,7 +35,8 @@ export function PipelineDetails({ dealId, info, editable }: { dealId: string; in
     <>
       <button type="button" onClick={() => setOpen(true)} disabled={!editable} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-medium text-label hover:bg-separator disabled:opacity-60">
         <CalendarClock className="size-4 text-label-2" aria-hidden />
-        <span className="num">Close {label(info.expectedCloseDate)} · {prob}%</span>
+        {rowLabel ? <span className="flex-1 text-left">{rowLabel}</span> : null}
+        <span className={rowLabel ? 'num text-label-2' : 'num'}>Close {label(info.expectedCloseDate)} · {prob}%</span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Pipeline details" subtitle="Used for the forecast and hygiene flags. Changing these doesn’t start a new version.">
         <div className="space-y-5">
