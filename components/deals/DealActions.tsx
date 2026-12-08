@@ -1,6 +1,6 @@
 'use client';
 
-import { Copy, History } from 'lucide-react';
+import { Copy, History, ArrowRightLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -46,7 +46,8 @@ export interface VersionRow {
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Stage picker. Lost needs a reason; approval and DraftSmith stages come from their own workflows. */
-export function StageControl({ dealId, stage, stageLabel }: { dealId: string; stage: string; stageLabel: string }) {
+/** `label`: show as a labelled row (e.g. in the More menu) — "Stage … Modelling". */
+export function StageControl({ dealId, stage, stageLabel, label }: { dealId: string; stage: string; stageLabel: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [next, setNext] = useState(stage);
   const [reason, setReason] = useState('');
@@ -65,7 +66,15 @@ export function StageControl({ dealId, stage, stageLabel }: { dealId: string; st
   return (
     <>
       <Button variant="secondary" onClick={() => setOpen(true)} aria-label={`Stage: ${stageLabel}. Change stage`}>
-        {stageLabel}
+        {label ? (
+          <>
+            <ArrowRightLeft className="size-4 text-label-2" aria-hidden />
+            <span className="flex-1 text-left">{label}</span>
+            <span className="text-label-2">{stageLabel}</span>
+          </>
+        ) : (
+          stageLabel
+        )}
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Change stage" subtitle={manual ? 'Moving to Proposed or later marks this version as issued.' : 'This stage is set by the approval or DraftSmith workflow.'}>
         <div className="space-y-5">
@@ -117,12 +126,20 @@ export function StageControl({ dealId, stage, stageLabel }: { dealId: string; st
   );
 }
 
-export function VersionHistory({ currentVersion, currentId, viewingId, versions }: { currentVersion: number; currentId: string; viewingId: string; versions: VersionRow[] }) {
+export function VersionHistory({ currentVersion, currentId, viewingId, versions, label }: { currentVersion: number; currentId: string; viewingId: string; versions: VersionRow[]; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant="plain" onClick={() => setOpen(true)}>
-        <History className="size-4" aria-hidden /> Version {currentVersion}
+        <History className={label ? 'size-4 text-label-2' : 'size-4'} aria-hidden />
+        {label ? (
+          <>
+            <span className="flex-1 text-left">{label}</span>
+            <span className="text-label-2">Version {currentVersion}</span>
+          </>
+        ) : (
+          <> Version {currentVersion}</>
+        )}
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Versions" subtitle="Each time a proposed deal is edited, the previous version is kept as it was.">
         <ul className="overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-card [&>*+*]:border-t [&>*+*]:border-separator">

@@ -2,7 +2,7 @@
 
 import {
   AlertCircle,
-  BarChart3,
+  ArrowRight,
   Layers,
   Building2,
   Check,
@@ -16,7 +16,8 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import type { CatalogueProduct, ScenarioDraft } from "@/lib/deals/scenario";
 import type { ApprovalRules } from "@/lib/engine";
-import { DealBuilder } from "./DealBuilder";
+import { DealCockpit } from "./cockpit/DealCockpit";
+import { MoreGroup, MoreMenu } from "./cockpit/MoreMenu";
 import {
   CloneButton,
   StageControl,
@@ -31,6 +32,7 @@ import {
   ProgrammeCard,
   type ProgrammeBrief,
 } from "@/components/programme/ProgrammeCard";
+import { formatRand } from "@/lib/format";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -120,76 +122,82 @@ export function DealWorkspace({
   return (
     <>
       <PageHeader
-        width="max-w-6xl"
+        width="max-w-7xl"
         back={{ href: "/deals", label: "Deals" }}
         title={deal.customerName}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <VersionHistory
-              currentVersion={version}
-              currentId={deal.currentId}
-              viewingId={deal.id}
-              versions={versions}
-            />
-            {deal.pipeline ? (
-              <PipelineDetails
-                dealId={deal.id}
-                info={deal.pipeline}
-                editable={deal.pipelineEditable}
-              />
-            ) : null}
-            {deal.ownership ? (
-              <OwnerControl
-                dealId={deal.currentId}
-                ownerId={deal.ownership.ownerId}
-                ownerName={deal.ownerName}
-                options={deal.ownership.options}
-                reseller={deal.ownership.reseller}
-              />
-            ) : null}
-            {editable ? (
-              <StageControl
-                dealId={deal.id}
-                stage={deal.stage}
-                stageLabel={deal.stageLabel}
-              />
-            ) : null}
-            <CloneButton
-              dealId={deal.id}
-              title={deal.title}
-              customerId={deal.customerId}
-              customers={customers}
-            />
-            {["APPROVED", "SENT_TO_DRAFTSMITH", "SIGNED"].includes(
-              deal.stage,
-            ) ? (
-              <Link
-                href={`/deals/${deal.id}/agreement`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-positive px-4 text-subhead font-semibold text-white hover:opacity-90 dark:text-black"
-              >
-                <FileSignature className="size-4" aria-hidden />{" "}
-                {deal.stage === "APPROVED"
-                  ? "Convert to Agreement"
-                  : "Agreements"}
-              </Link>
-            ) : null}
+            <MoreMenu>
+              <MoreGroup label="This deal">
+                <VersionHistory
+                  currentVersion={version}
+                  currentId={deal.currentId}
+                  viewingId={deal.id}
+                  versions={versions}
+                  label="Version history"
+                />
+                {editable ? (
+                  <StageControl
+                    dealId={deal.id}
+                    stage={deal.stage}
+                    stageLabel={deal.stageLabel}
+                    label="Stage"
+                  />
+                ) : null}
+                {deal.ownership ? (
+                  <OwnerControl
+                    dealId={deal.currentId}
+                    ownerId={deal.ownership.ownerId}
+                    ownerName={deal.ownerName}
+                    options={deal.ownership.options}
+                    reseller={deal.ownership.reseller}
+                    label="Owner"
+                  />
+                ) : null}
+                {deal.pipeline ? (
+                  <PipelineDetails
+                    dealId={deal.id}
+                    info={deal.pipeline}
+                    editable={deal.pipelineEditable}
+                    label="Pipeline"
+                  />
+                ) : null}
+                <CloneButton
+                  dealId={deal.id}
+                  title={deal.title}
+                  customerId={deal.customerId}
+                  customers={customers}
+                />
+              </MoreGroup>
+              <MoreGroup label="Documents and tools">
+                {["APPROVED", "SENT_TO_DRAFTSMITH", "SIGNED"].includes(
+                  deal.stage,
+                ) ? (
+                  <Link href={`/deals/${deal.id}/agreement`}>
+                    <FileSignature className="size-4 text-label-2" aria-hidden />
+                    {deal.stage === "APPROVED"
+                      ? "Convert to agreement"
+                      : "Agreements"}
+                  </Link>
+                ) : null}
+                <Link href={`/deals/${deal.id}/programme`}>
+                  <Layers className="size-4 text-label-2" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    Opportunity model
+                    <span className="block text-caption text-label-2">
+                      {programme
+                        ? `${formatRand(programme.summary.revenue)} over ${programme.summary.horizon} months`
+                        : "For multi-site programmes"}
+                    </span>
+                  </span>
+                </Link>
+              </MoreGroup>
+            </MoreMenu>
             <Link
               href={`/deals/${deal.id}/proposal`}
               className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-accent px-4 text-subhead font-semibold text-accent-text hover:bg-accent-hover"
             >
               <FileText className="size-4" aria-hidden /> Proposal
-            </Link>
-            <Link
-              href={`/deals/${deal.id}/programme`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-semibold text-accent hover:bg-separator"
-            >
-              <Layers className="size-4" aria-hidden /> Opportunity model
-            </Link>
-            <Link
-              href={`/deals/${deal.id}/compare`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-surface-2 px-4 text-subhead font-semibold text-accent hover:bg-separator"
-            >
-              <BarChart3 className="size-4" aria-hidden /> Compare
             </Link>
           </div>
         }
@@ -220,7 +228,7 @@ export function DealWorkspace({
           </span>
         }
       />
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         {!deal.isCurrent ? (
           <p className="mb-6 rounded-[var(--radius-card)] bg-surface-2 px-4 py-3 text-subhead">
             You’re looking at version {deal.version}, exactly as it was
@@ -277,14 +285,29 @@ export function DealWorkspace({
             On a sale, the reseller pays a monthly service fee per unit.
           </p>
         ) : null}
-        {programme ? (
-          <div className={scenarios.length ? "mb-6" : undefined}>
-            <ProgrammeCard dealId={deal.id} brief={programme} />
-          </div>
+        {programme && scenarios.length === 0 ? (
+          <ProgrammeCard dealId={deal.id} brief={programme} />
+        ) : programme ? (
+          <Link
+            href={`/deals/${deal.id}/programme`}
+            className="mb-6 flex items-center gap-3 rounded-[var(--radius-card)] bg-surface px-4 py-3 shadow-card hover:bg-surface-2"
+          >
+            <Layers className="size-5 shrink-0 text-accent" aria-hidden />
+            <span className="min-w-0 flex-1 text-subhead">
+              <span className="font-semibold">Opportunity model</span>
+              <span className="text-label-2">
+                {" "}
+                · {programme.headline} ·{" "}
+                {formatRand(programme.summary.revenue)} over{" "}
+                {programme.summary.horizon} months
+              </span>
+            </span>
+            <ArrowRight className="size-4 shrink-0 text-label-2" aria-hidden />
+          </Link>
         ) : null}
         {/* A deal modelled only as an opportunity has no quote scenarios; don't offer an empty quote builder in its place. */}
         {programme && scenarios.length === 0 ? null : (
-          <DealBuilder
+          <DealCockpit
             dealId={deal.id}
             initial={scenarios}
             initialSelectedId={selectedId}

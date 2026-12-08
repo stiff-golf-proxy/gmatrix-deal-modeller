@@ -1,7 +1,7 @@
 'use client';
 
 import { useReducedMotion } from 'framer-motion';
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { niceTicks, spreadLabels } from '@/lib/chart-scale';
 import { formatRand, formatRandCompact } from '@/lib/format';
 
@@ -11,6 +11,8 @@ export interface CashSeries {
   colour: string;
   cumulative: number[];
   emphasis?: boolean;
+  /** Marks the month cumulative cash turns positive for good (null/undefined = no marker). */
+  paybackMonth?: number | null;
 }
 
 /**
@@ -35,7 +37,10 @@ export function CumulativeChart({ series, height = 300 }: { series: CashSeries[]
   const rawY = series.map((s) => ((ticks.at(-1)! - (s.cumulative.at(-1) ?? 0)) / span) * plotH);
   const spread = spreadLabels(rawY);
   const offsets = Object.fromEntries(series.map((s, i) => [s.id, spread[i]! - rawY[i]!]));
-  const summary = series.map((s) => `${s.name}: ends at ${formatRand(s.cumulative.at(-1) ?? 0)}, lowest ${formatRand(Math.min(0, ...s.cumulative))}`).join('; ');
+  const summary = series
+    .map((s) => `${s.name}: ends at ${formatRand(s.cumulative.at(-1) ?? 0)}, lowest ${formatRand(Math.min(0, ...s.cumulative))}${s.paybackMonth ? `, pays back in month ${s.paybackMonth}` : ''}`)
+    .join('; ');
+  const paybacks = series.filter((s) => s.paybackMonth != null && s.paybackMonth > 0 && s.paybackMonth < s.cumulative.length);
 
   return (
     <figure role="img" aria-label={`Cumulative cash flow by month. ${summary}.`} className="w-full">
@@ -79,6 +84,19 @@ export function CumulativeChart({ series, height = 300 }: { series: CashSeries[]
               animationDuration={350}
               connectNulls={false}
               label={endLabel(s, offsets[s.id] ?? 0)}
+            />
+          ))}
+          {paybacks.map((s) => (
+            <ReferenceDot
+              key={`pb-${s.id}`}
+              x={s.paybackMonth!}
+              y={s.cumulative[s.paybackMonth!]!}
+              r={5}
+              fill="var(--surface)"
+              stroke={s.colour}
+              strokeWidth={2.5}
+              ifOverflow="extendDomain"
+              label={{ value: `Payback m${s.paybackMonth}`, position: 'top', fill: s.colour, fontSize: 11, fontWeight: 600 }}
             />
           ))}
         </LineChart>
