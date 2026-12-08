@@ -8,7 +8,7 @@ This is a record of decisions made with the product owner. When a decision affec
 | 2026-11-28 | The DraftSmith side (template listing with field schemas, create contract from template, signed contract events) will be built in the DraftSmith repo at build step 9. Until then the app uses a mock. | `lib/integrations/draftsmith` |
 | 2026-11-28 | **Brand colours:** blue and orange. Blue is the accent and the Annuity series. G Matrix orange is the Hardware series. The logo keeps its own teal and lime, which are used nowhere else. | `app/globals.css` |
 | 2026-11-28 | **Landing page:** Sales lands on the Pipeline. Admin and Management land on Overview (Overhead Coverage). A deep link is still honoured after login. | `app/(app)/start/page.tsx` |
-| 2026-11-28 | **Deal Builder:** two panes (inputs and live results) on desktop and iPad landscape. On iPad portrait and phones, results sit in a bottom bar that expands into a sheet. | build step 4 |
+| 2026-11-28 | **Deal Builder:** two panes (inputs and live results) on desktop and iPad landscape. On iPad portrait and phones, results sit in a bottom bar that expands into a sheet. *Superseded by the Deal Cockpit (Dec 2026).* | build step 4 |
 | 2026-11-28 | **Proposal ROI:** the customer-ROI section appears only when the customer's theft-cost figures have been entered. Otherwise it is omitted. | build step 7 |
 | 2026-11-28 | **Reseller sale deals** bill a per-product monthly service fee, billed monthly as annuity (not the yearly platform fee). | `lib/deals/scenario.ts`, engine-assumptions #19 |
 | 2026-11-28 | **Reseller discount %** applies to hardware only. Monthly fees come from the reseller's rate, else list. | `lib/resellers/pricing.ts`, #20 |
@@ -31,6 +31,20 @@ See `docs/advisor.md`. In short: same server actions as the UI; every figure fro
 - Multi-part opportunities (development fee + hardware sold or rented + per-unit services + fixed fees on a rollout) are modelled as an **opportunity model** stored on `Deal.programme`, beside the scenarios rather than replacing them. See `docs/programme-model.md`.
 - Saving a model follows the same edit permissions and versioning as scenarios. Pipeline value for a deal with no scenarios uses the model's development and hardware revenue and its peak monthly recurring revenue.
 - Every cost and price is marked Confirmed, Assumed or To be confirmed, and the page shows how much of the cost base is confirmed. Pecanwood and Prodigy are loaded with assumed costs until supplier quotes are in.
+
+## Deal Cockpit (Dec 2026)
+
+The owner wanted to look at a deal and see straight away whether it is a rental or a sale, its terms and the return, and to shape it with radio buttons and sliders without moving between pages. The deal page is now one **Deal Cockpit** (`components/deals/cockpit`, logic in `lib/deals/cockpit.ts`). It is a presentation change only: the engine and its results are unchanged.
+
+- **One screen.** Controls on the left (about 360 px), live results on the right. The header keeps one primary action (Proposal); version history, stage, owner, pipeline details, clone, agreement and the opportunity model sit in a **More** menu.
+- **Structure is a choice, not a tab.** Sale / Rental / Both side by side. Both is the default when the deal has a sale and a rental. Choosing a structure the deal doesn't have yet creates it from the existing scenario (`addScenario` with `fromScenarioId`); on an issued version that starts a new version, as any edit does.
+- **Linked scenarios.** In Both, the sale and the rental stay separate `DealScenario` rows. The hardware lines (products, quantities, costs), installation and sizing are shared: changing them on one copies them to the other, which keeps its own prices. Quantity, term, installation and escalation are set on both at once. The rental fee, funding, sale price or margin and platform fee belong to their own structure.
+- **Sliders with number boxes.** Ranges come from the deal itself: quantity 1 to max(500, 3 × current); rental fee from the cost-recovery fee over the term to three times that; sale price from cost to the 70%-margin price (or margin 0–70%); escalation 0–15%. The number box accepts values outside the range. Quantity keeps the mix of lines and moves sizing drivers the lines follow.
+- **Live, then saved.** Every move recomputes with `runScenario` on the client, batched to one recompute per animation frame. Autosave stays per scenario at 700 ms and the server stays authoritative. Changed figures flash.
+- **Results.** A card per structure: headline (hardware margin on a sale, MRR on a rental), gross profit, NPV, IRR, payback, peak cash and contract value, with the better figure on each row marked by a tick and a tint (never colour alone). The ★ on a card chooses the scenario for the proposal. Approval status sits on each card. One **verdict line** is computed in code (`verdict()`), never written by AI. The cumulative cash chart shows both structures and marks payback.
+- **Folded in.** The Compare page's sensitivity sliders are the **Stress test** toggle (what-if only, never saved) and its month-by-month table and CSV export sit under the results. `/deals/[id]/compare` redirects to the deal. The opportunity model stays a separate tool, linked from More and from a compact card on the deal.
+- **Narrow screens.** On iPad portrait and phones the controls come first, with a sticky summary (headline and peak cash per structure) pinned at the bottom while they scroll; the full results and chart follow the controls.
+- **Locked versions** disable every control and keep the existing banners. The advisor's change highlight lights the matching control group.
 
 ## Open
 

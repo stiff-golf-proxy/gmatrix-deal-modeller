@@ -13,7 +13,7 @@ import { COMPARED_ROWS, paybackText, verdict, winners, type ComparedRow } from '
 import type { ScenarioDraft } from '@/lib/deals/scenario';
 import { cashFlowCsv, NO_SENSITIVITY, SENSITIVITY_RANGE, type Sensitivity } from '@/lib/deals/sensitivity';
 import { checkApproval, type ApprovalRules, type ScenarioResult } from '@/lib/engine';
-import { formatPercent, formatRand } from '@/lib/format';
+import { formatNumber, formatPercent, formatRand } from '@/lib/format';
 import { CashFlowTable } from './CashFlowTable';
 
 export interface CardData {
@@ -72,12 +72,14 @@ export function Figure({ value, className }: { value: string; className?: string
   );
 }
 
-function Delta({ now, was, better }: { now: number | null; was: number | null; better: 'high' | 'low' }) {
+/** Change against the as-modelled figure: rand, months (payback) or percentage points (IRR). */
+function Delta({ row, now, was }: { row: ComparedRow; now: number | null; was: number | null }) {
   if (now === null || was === null || !Number.isFinite(now) || !Number.isFinite(was)) return null;
   const d = now - was;
-  if (Math.abs(d) < 0.5) return null;
-  const good = better === 'high' ? d > 0 : d < 0;
-  return <span className={cn('num block text-caption font-medium', good ? 'text-positive' : 'text-negative')}>{`${d > 0 ? '▲' : '▼'} ${formatRand(Math.abs(d))}`}</span>;
+  if (Math.abs(d) < (row.key === 'irr' ? 0.0005 : 0.5)) return null;
+  const good = row.better === 'high' ? d > 0 : d < 0;
+  const size = row.key === 'payback' ? `${Math.abs(d)} month${Math.abs(d) === 1 ? '' : 's'}` : row.key === 'irr' ? `${formatNumber(Math.abs(d) * 100, 1)} pts` : formatRand(Math.abs(d));
+  return <span className={cn('num block text-caption font-medium', good ? 'text-positive' : 'text-negative')}>{`${d > 0 ? '▲' : '▼'} ${size}`}</span>;
 }
 
 function ResultCard({
@@ -147,7 +149,7 @@ function ResultCard({
                       ) : null}
                       <Figure value={rowText(row.key, r)} className={cn(row.key === 'peakCash' && 'font-semibold', won && 'font-semibold')} />
                     </span>
-                    {stressed && c.base ? <Delta now={row.value(r)} was={row.value(c.base)} better={row.better} /> : null}
+                    {stressed && c.base ? <Delta row={row} now={row.value(r)} was={row.value(c.base)} /> : null}
                   </dd>
                 </div>
               );
@@ -239,7 +241,7 @@ export function CockpitResults({
             {(Object.keys(SENSITIVITY_RANGE) as (keyof Sensitivity)[]).map((k) => (
               <Slider
                 key={k}
-                label={SENSITIVITY_RANGE[k].label}
+                label={`${SENSITIVITY_RANGE[k].label} change`}
                 value={stress.values[k]}
                 min={SENSITIVITY_RANGE[k].min}
                 max={SENSITIVITY_RANGE[k].max}
