@@ -305,6 +305,303 @@
    }
   },
   {
+   "countryCode": "AU",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 4.5,
+     "reasoning": "Copper theft from rail signalling is a recurring problem in Australia, especially on Victorian ARTC corridors (231 incidents on the North-East line in two years; about 6 km of signalling copper stolen at Deep Lead in 2026) and occasionally on NSW lines, and copper price rallies have prompted crackdowns. It is less disruptive nationally than in the UK (~6), and power/telecom impacts are sporadic. Similar to Germany (~4.5).",
+     "evidence": [
+      {
+       "claim": "About six kilometres of copper line was stolen from signalling infrastructure at Deep Lead on the Melbourne-Adelaide corridor, forcing changed train procedures (July 2026).",
+       "value": 6,
+       "unit": "km stolen",
+       "sourceUrl": "https://www.westvicnews.com.au/six-kilometres-gone-theft-forces-rail-changes-2026-07-18",
+       "sourceTitle": "West Vic News: Six kilometres gone - theft forces rail changes"
+      },
+      {
+       "claim": "Copper wire theft on the North-East rail line near Wallan removed more than 2.4 km of signalling wire, causing 60-90 minute delays.",
+       "value": 2.4,
+       "unit": "km stolen",
+       "sourceUrl": "https://www.railexpress.com.au/theft-copper-wire-during-north-east-rail-line-repairs-wallan/",
+       "sourceTitle": "Rail Express: Theft of copper wire during North East rail line repairs at Wallan"
+      },
+      {
+       "claim": "Australia clamped down on copper thefts as the copper price rally made the metal the 'new oil'.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.scmp.com/week-asia/economics/article/3262659/australia-clamps-down-copper-thefts-dizzying-rally-powers-metal-new-oil-status",
+       "sourceTitle": "SCMP: Australia clamps down on copper thefts"
+      },
+      {
+       "claim": "Australian police arrested six people over copper theft worth A$780,000.",
+       "value": 780000,
+       "unit": "AUD",
+       "sourceUrl": "https://datacenterdynamics.com/en/news/australian-police-arrest-six-people-over-copper-theft-worth-au780000",
+       "sourceTitle": "DCD: Australian police arrest six people over copper theft worth AU$780,000"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 8.0,
+     "reasoning": "English-speaking, no exchange controls, a deep security/IoT integrator market, and low tariffs. LPWAN devices in 915-928 MHz operate under the ACMA LIPD class licence with no individual licence, needing only compliance with ACMA technical standards and RCM labelling. Comparable to the UK (~8).",
+     "evidence": [
+      {
+       "claim": "Devices operated under the ACMA LIPD class licence need no individual licence but must comply with ACMA technical standards and labelling rules.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.acma.gov.au/licences/low-interference-potential-devices-lipd-class-licence",
+       "sourceTitle": "ACMA: Low interference potential devices (LIPD) class licence"
+      },
+      {
+       "claim": "ACMA remade the LIPD class licence in 2025, replacing the 2015 instrument.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.acma.gov.au/sites/default/files/2025-09/outcomes_paper_remaking_the_lipd_class_licence.pdf",
+       "sourceTitle": "ACMA: Outcomes paper - remaking the LIPD class licence"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 7.0,
+     "reasoning": "Australia has a large distribution network (about 747,000 km circuit length, of which about 114,000 km underground in AER data), a long rail network with copper signalling on major freight and passenger corridors, and remaining copper in the NBN/Telstra access network. Below the UK/Germany (~8) given low density.",
+     "evidence": [
+      {
+       "claim": "AER distribution performance data list underground circuit length of 113,823 km out of 747,359 km total circuit length.",
+       "value": 113823,
+       "unit": "km underground circuit",
+       "sourceUrl": "https://aer.gov.au/system/files/Electricity%20Distribution%20Networks%20Performance%20data%20report%20-%202006-2018%20-%20PDF_2.pdf",
+       "sourceTitle": "AER: Electricity Distribution Networks Performance data report 2006-2018"
+      },
+      {
+       "claim": "The AER regulates 21 electricity networks with combined regulated assets of more than $120 billion.",
+       "value": 120000000000,
+       "unit": "AUD RAB",
+       "sourceUrl": "https://www.aer.gov.au/system/files/2025-08/State%20of%20the%20energy%20market%202025%20-%20Chapter%203%20-%20Electricity%20networks.pdf",
+       "sourceTitle": "AER: State of the energy market 2025, Chapter 3 Electricity networks"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 8.5,
+     "reasoning": "Australian distributors, ARTC/state rail operators and Telstra/NBN are well-funded, regulated entities; distribution networks increased capex in 2024 and overspent their allowances. Close to the US/UK (~9).",
+     "evidence": [
+      {
+       "claim": "In 2024 electricity distribution networks increased capex and in aggregate overspent their annual capex allowance, increasing the RAB in real terms.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.aer.gov.au/system/files/2025-12/AER%20-%202025%20Electricity%20and%20gas%20networks%20performance%20report%20-%20December%202025.pdf",
+       "sourceTitle": "AER: 2025 Electricity and gas networks performance report"
+      },
+      {
+       "claim": "AER final decision on Ausgrid's 2024-29 capital expenditure allowance.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://aer.gov.au/system/files/2024-04/AER%20-%20Final%20Decision%20Attachment%205%20-%20Capital%20expenditure%20-%20Ausgrid%20-%202024%E2%80%9329%20Distribution%20revenue%20proposal%20-%20April%202024_0.pdf",
+       "sourceTitle": "AER Final Decision Attachment 5 - Capex - Ausgrid 2024-29"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "LIVE",
+     "operator": "Thinxtra (0G network operated with UnaBiz)",
+     "evidence": [
+      {
+       "claim": "Thinxtra is listed as the Sigfox 0G network operator in Australia, New Zealand, Hong Kong and Macau.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://partners.sigfox.com/companies/thinxtra-solutions",
+       "sourceTitle": "Sigfox partners: Thinxtra Solutions"
+      },
+      {
+       "claim": "Konvoy Group used Thinxtra's Sigfox network across a 70,000-keg fleet in Australia and New Zealand (2020).",
+       "value": 70000,
+       "unit": "kegs",
+       "sourceUrl": "https://sigfox.com/konvoy-group-world-first-keg-tracking-technology/",
+       "sourceTitle": "Sigfox: Konvoy Group keg tracking"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "PARTIAL",
+     "band": "AU915",
+     "evidence": [
+      {
+       "claim": "The Things Network in Australia uses the AU915 plan, with 43 communities and over 500 gateways (2019).",
+       "value": 500,
+       "unit": "gateways (2019)",
+       "sourceUrl": "https://www.thethingsnetwork.org/country/australia/",
+       "sourceTitle": "The Things Network Australia"
+      },
+      {
+       "claim": "NNNCo built a city-wide LoRaWAN network in Sydney reaching 80% of the local population, and a Tasmanian network with TasNetworks.",
+       "value": 80,
+       "unit": "% Sydney population",
+       "sourceUrl": "https://rcrwireless.com/?p=166283",
+       "sourceTitle": "RCR Wireless: NNNCo builds LoRaWAN in Sydney"
+      },
+      {
+       "claim": "TasNetworks launched a LoRaWAN grid network in Tasmania.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.rcrwireless.com/20200715/carriers/australian-utility-tasnetworks-launches-lorawan-grid-network",
+       "sourceTitle": "RCR Wireless: TasNetworks launches LoRaWAN grid network"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "countryCode": "BE",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 4.5,
+     "reasoning": "Belgian rail suffers persistent cable theft. Infrabel recorded 451 thefts in 2023, causing 24,849 delay minutes (about 1h15 a day), after thefts tripled in 2022. 2024 fell to about 255 thefts as Infrabel switched to aluminium and marked its cables. Telecom and grid theft is less documented. Overall level with the Germany anchor (~4.5).",
+     "evidence": [
+      {
+       "claim": "Infrabel recorded 255 cable thefts in 2024, down from 451 in 2023. They caused 10,781 cumulative delay minutes.",
+       "value": 255,
+       "unit": "thefts (2024)",
+       "sourceUrl": "https://www.brusselstimes.com/belgium/1492832/significant-drop-in-cable-theft-on-rail-network-in-2024/",
+       "sourceTitle": "Significant drop in cable theft on rail network in 2024 (Brussels Times)"
+      },
+      {
+       "claim": "Cable thefts on the Belgian rail network caused an average of 1h15 of delay a day; 451 thefts in 2023 caused 24,849 minutes of delay.",
+       "value": 24849,
+       "unit": "delay minutes (2023)",
+       "sourceUrl": "https://www.rtbf.be/article/les-vols-de-cable-causent-chaque-jour-en-moyenne-1h15-de-retard-sur-le-rail-de-notre-pays-11376846",
+       "sourceTitle": "Les vols de cable causent chaque jour en moyenne 1h15 de retard (RTBF)"
+      },
+      {
+       "claim": "Railway cable thefts tripled in 2022, causing extensive delays and cancellations.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.brusselstimes.com/belgium/365047/railway-cable-thefts-tripled-in-2022-causing-extensive-delays-and-cancellations/",
+       "sourceTitle": "Railway cable thefts tripled in 2022 (Brussels Times)"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 7.5,
+     "reasoning": "EU single-market CE/RED rules cover an EU868 device, there are no exchange controls on payments to South Africa, and EU-SADC EPA preferences apply. English is widely used in business, but tenders are in Dutch or French. Local integrators such as Citymesh (the Sigfox operator) and Proximus (LoRaWAN) exist. Slightly below the UK (~8).",
+     "evidence": [
+      {
+       "claim": "Article 63 TFEU prohibits restrictions on capital movements and payments between EU Member States and third countries.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://eur-lex.europa.eu/eli/treaty/tfeu_2016/art_63/oj/eng",
+       "sourceTitle": "TFEU Article 63 (EUR-Lex)"
+      },
+      {
+       "claim": "The EU-SADC EPA has been provisionally applied since 10 October 2016, subject to rules of origin.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://trade.ec.europa.eu/access-to-markets/en/content/epa-sadc-southern-african-development-community",
+       "sourceTitle": "EPA SADC (EU Access2Markets)"
+      },
+      {
+       "claim": "Citymesh, a Belgian telecom integrator, acquired the Belgian Sigfox operator Engie M2M in 2021, including its customers and team.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.rcrwireless.com/20210625/5g/citymesh-snaps-up-belgian-sigfox-operator-sigfox-seeks-buyers-in-france-us",
+       "sourceTitle": "Citymesh snaps up Belgian Sigfox operator (RCR Wireless)"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 5.0,
+     "reasoning": "Flanders alone has about 47,000 km of medium-voltage and 88,000 km of low-voltage lines and cables, and much of it is underground. Wallonia and Brussels add more, as do Infrabel's dense rail network and Proximus copper, which is being phased out. A small country, so mid-scale: above Botswana/New Zealand but well below Germany (~8).",
+     "evidence": [
+      {
+       "claim": "The Flemish regulator reports 47,146 km of medium-voltage and 87,761 km of low-voltage lines and cables in Flanders.",
+       "value": 134907,
+       "unit": "km MV+LV (Flanders)",
+       "sourceUrl": "https://vlaamsenutsregulator.be/sites/default/files/document/rapp-2024-07.pdf",
+       "sourceTitle": "VREG report RAPP-2024-07"
+      },
+      {
+       "claim": "Proximus is phasing out copper five years after fibre is deployed in an area, shrinking the telecom copper estate over time.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.proximus.be/en/fiber/copper-network-end",
+       "sourceTitle": "End of the copper network (Proximus)"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 8.0,
+     "reasoning": "Belgium is wealthy. Fluvius plans billions in grid investment, including EUR4bn extra for electrification over 10 years, and the Flemish government is injecting EUR1.56bn. Political resistance to tariff rises limits budgets somewhat, so below the Germany/UK anchor (~9).",
+     "evidence": [
+      {
+       "claim": "The Flemish government is injecting EUR1.56bn into grid operator Fluvius to strengthen the electricity network.",
+       "value": 1560000000,
+       "unit": "EUR",
+       "sourceUrl": "https://www.vrt.be/vrtnws/nl/2025/07/18/de-vlaamse-regering-investeert-1-56-miljard-euro-in-netbeheerder/",
+       "sourceTitle": "De Vlaamse regering investeert 1,56 miljard euro in netbeheerder (VRT)"
+      },
+      {
+       "claim": "Fluvius plans EUR4bn of extra investment over 10 years on top of about EUR7bn of regular investment.",
+       "value": 4000000000,
+       "unit": "EUR extra (10 yrs)",
+       "sourceUrl": "https://solarmagazine.nl/nieuws-zonne-energie/i27353/fluvius-investeert-4-miljard-euro-extra-in-stroomnet-voor-zonnepanelen-en-warmtepompen",
+       "sourceTitle": "Fluvius investeert 4 miljard euro extra in stroomnet (Solar Magazine)"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "LIVE",
+     "operator": "Citymesh",
+     "evidence": [
+      {
+       "claim": "Citymesh acquired the Belgian Sigfox network from Engie M2M in 2021; the network connected over 250,000 devices.",
+       "value": 250000,
+       "unit": "devices",
+       "sourceUrl": "https://sigfox.com/citymesh-acquires-belgian-sigfox-iot-network-experts/",
+       "sourceTitle": "Citymesh acquires Belgian Sigfox IoT network (Sigfox)"
+      },
+      {
+       "claim": "In 2022 Sensolus moved its tracking estate onto Citymesh's Sigfox network in Belgium (latest status confirmation found).",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.rcrwireless.com/20220927/carriers/citymesh-and-sensolus-strike-two-way-deal-on-sigfox-tracking-in-belgium",
+       "sourceTitle": "Citymesh and Sensolus strike deal on Sigfox tracking (RCR Wireless)"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "LIVE",
+     "band": "EU868",
+     "evidence": [
+      {
+       "claim": "Proximus rolled out a nationwide LoRaWAN network with Actility across Belgium and Luxembourg; a 2017 Kerlink contract added 800 stations.",
+       "value": 800,
+       "unit": "added stations (2017)",
+       "sourceUrl": "https://www.rcrwireless.com/20171222/internet-of-things/belgium-increases-iot-coverage-new-deployment",
+       "sourceTitle": "Belgium increases IoT coverage with new deployment (RCR Wireless)"
+      },
+      {
+       "claim": "The Things Network lists community LoRaWAN coverage across Belgium.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.thethingsnetwork.org/country/belgium/",
+       "sourceTitle": "The Things Network Belgium"
+      }
+     ]
+    }
+   }
+  },
+  {
    "countryCode": "BR",
    "factors": [
     {
@@ -1306,6 +1603,151 @@
    }
   },
   {
+   "countryCode": "ES",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 5.5,
+     "reasoning": "Spain has a persistent, rising copper-theft problem on rail. The government reported 296 theft incidents affecting Adif communications and safety installations in 2024, and repeated thefts have disrupted the Madrid-Andalucia high-speed line, prompting the transport ministry to seek tougher penalties. Police have dismantled organised networks responsible for stealing 134 km of copper. Somewhat below the UK anchor (~6) because the impact on utilities and telecoms is less documented.",
+     "evidence": [
+      {
+       "claim": "A Spanish government parliamentary answer put incidents caused by theft in Adif and Adif AV communications and safety installations (IISS) at 296 in 2024.",
+       "value": 296,
+       "unit": "incidents (2024)",
+       "sourceUrl": "https://www.congreso.es/entradap/l15p/e4/e_0043770_n_000.pdf",
+       "sourceTitle": "Respuesta del Gobierno, Congreso de los Diputados"
+      },
+      {
+       "claim": "Cable theft caused heavy delays on the Madrid-Andalucia high-speed line on 17 December 2024.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.que.es/2024/12/17/la-red-de-alta-velocidad-entre-madrid-y-andalucia-con-fuertes-retrasos-por-robo-de-cables/",
+       "sourceTitle": "La red de Alta Velocidad entre Madrid y Andalucia, con fuertes retrasos por robo de cables (Que!)"
+      },
+      {
+       "claim": "Spain's Interior Ministry reported 39 people arrested for stealing 134 km of copper through an international network.",
+       "value": 134,
+       "unit": "km copper",
+       "sourceUrl": "https://www.interior.gob.es/opencms/es/detalle/articulo/Detenidas-39-personas-que-robaron-134-km-de-cobre-mediante-un-entramado-internacional/",
+       "sourceTitle": "Detenidas 39 personas que robaron 134 km de cobre (Ministerio del Interior)"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 6.5,
+     "reasoning": "Regulatory entry is straightforward: EU CE/RED rules for an EU868 device, no exchange controls, and EU-SADC EPA preferences for South African goods. Spain also has active IoT operators and integrators (Everynet/Redexia LoRaWAN, Cellnex). Spanish-language procurement and a market dominated by large domestic utilities put it below the UK (~8), similar to France.",
+     "evidence": [
+      {
+       "claim": "Article 63 TFEU prohibits restrictions on capital movements and payments between EU Member States and third countries.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://eur-lex.europa.eu/eli/treaty/tfeu_2016/art_63/oj/eng",
+       "sourceTitle": "TFEU Article 63 (EUR-Lex)"
+      },
+      {
+       "claim": "The EU has fully or partially removed duties on 97.8% of South African imports under the EU-SADC EPA.",
+       "value": 97.8,
+       "unit": "% of SA imports",
+       "sourceUrl": "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/south-africa_en",
+       "sourceTitle": "EU trade relations with South Africa (European Commission)"
+      },
+      {
+       "claim": "Redexia launched a connectivity service on Everynet's neutral-host national LoRaWAN infrastructure in Spain, giving local integrators a ready network.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://lora-alliance.org/member-press-release/spains-national-iot-network-goes-live-with-redexia-launching-their-connectivity-service-built-on-everynets-neutral-host-infrastructure/",
+       "sourceTitle": "Spain's national IoT network goes live with Redexia (LoRa Alliance)"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 7.0,
+     "reasoning": "The two largest distributors alone run about 584,000 km of lines: Endesa about 319,000 km (much of it overhead) and i-DE (Iberdrola) over 265,000 km. Adif's large conventional and high-speed rail estate and Telefonica's copper network (being switched off) add to this. Below Germany/UK (~8) because a higher share of the grid is overhead.",
+     "evidence": [
+      {
+       "claim": "Endesa's distribution network is about 319,000 km, much of it overhead; Endesa plans to invest EUR5.5bn in distribution networks.",
+       "value": 319000,
+       "unit": "km (Endesa)",
+       "sourceUrl": "https://es.ara.cat/economia/energia/endesa-invertira-10-600-m-2028-mitad-ira-redes-distribucion_1_5657738.html",
+       "sourceTitle": "Endesa invertira 10.600 M hasta 2028, la mitad en redes de distribucion (Ara)"
+      },
+      {
+       "claim": "i-DE (Iberdrola) has more than 99,000 transformer centres, over 1,100 substations and more than 265,000 km of lines; e-distribucion and i-DE hold 41% and 37% of the country's networks by customers.",
+       "value": 265000,
+       "unit": "km lines (i-DE)",
+       "sourceUrl": "https://fundacionrenovables.org/wp-content/uploads/2025/12/Enmiendas-FR_Limite-de-inversion.pdf",
+       "sourceTitle": "Enmiendas limite de inversion (Fundacion Renovables)"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 7.0,
+     "reasoning": "Spanish utilities are large and investing heavily. Endesa plans EUR5.5bn for distribution and has EUR650m of EIB loans for grid reinforcement, and the government has raised investment ceilings, with over EUR13.5bn planned to 2030. Regulatory caps on distribution investment and Adif's public budget constraints keep it below the Germany/UK anchor (~9) and the UAE (~8).",
+     "evidence": [
+      {
+       "claim": "The Spanish Economy Ministry, the EIB and Endesa agreed EUR650m in financing to strengthen and digitalise Spain's electricity networks.",
+       "value": 650000000,
+       "unit": "EUR",
+       "sourceUrl": "https://www.eib.org/de/press/all/2025-354-spanish-ministry-of-economy-eib-and-endesa-agree-eur650-million-in-financing-to-strengthen-and-digitalise-spain-s-electricity-networks?lang=es",
+       "sourceTitle": "Spanish Ministry of Economy, EIB and Endesa agree EUR650m financing (EIB)"
+      },
+      {
+       "claim": "MITECO announced over EUR13.5bn of grid investment to the end of the decade under the 2030 electricity planning proposal.",
+       "value": 13500000000,
+       "unit": "EUR to 2030",
+       "sourceUrl": "https://www.miteco.gob.es/es/prensa/ultimas-noticias/2025/septiembre/sara-aagesen-anuncia-las-lineas-generales-de-la-propuesta-de-pla.html",
+       "sourceTitle": "Sara Aagesen anuncia las lineas generales de la planificacion electrica a 2030 (MITECO)"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "LIVE",
+     "operator": "UnaBiz (Sigfox Spain; network historically run with Cellnex)",
+     "evidence": [
+      {
+       "claim": "RCR Wireless (September 2025) reports that Unabiz operates Sigfox networks in France, Spain and Portugal.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.rcrwireless.com/20250912/internet-of-things/six-months-sigfox-unabiz",
+       "sourceTitle": "Six months for Sigfox: Unabiz gets court reprieve (RCR Wireless)"
+      },
+      {
+       "claim": "UnaBiz's 2022 takeover of Sigfox included Sigfox Spain and Portugal, which RCR described as owned in part by Cellnex Telecom; Cellnex had long run the Spanish Sigfox network (e.g. for Securitas Direct).",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.rcrwireless.com/20220523/carriers/an-identity-crisis-a-catch-22-a-e3-3m-problem-whats-in-the-unabiz-sigfox-in-tray",
+       "sourceTitle": "What's in the Unabiz Sigfox in-tray (RCR Wireless)"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "LIVE",
+     "band": "EU868",
+     "evidence": [
+      {
+       "claim": "Spain's national LoRaWAN IoT network went live with Redexia's service on Everynet's neutral-host infrastructure; AT Espana towers support expansion.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://lora-alliance.org/member-press-release/spains-national-iot-network-goes-live-with-redexia-launching-their-connectivity-service-built-on-everynets-neutral-host-infrastructure/",
+       "sourceTitle": "Spain's national IoT network goes live with Redexia (LoRa Alliance)"
+      },
+      {
+       "claim": "In April 2024 AWS IoT Core for LoRaWAN added public network support in Spain via Everynet.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://aws.amazon.com/about-aws/whats-new/2024/04/aws-iot-core-lorawan-public-network-support-spain",
+       "sourceTitle": "AWS IoT Core for LoRaWAN public network support now available in Spain (AWS)"
+      }
+     ]
+    }
+   }
+  },
+  {
    "countryCode": "FR",
    "factors": [
     {
@@ -1720,6 +2162,165 @@
    }
   },
   {
+   "countryCode": "ID",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 5.0,
+     "reasoning": "PLN copper cable theft is regularly reported and causes local outages (a June 2026 West Jakarta switchyard theft by a former PLN technician disrupted supply, with losses up to IDR 220 million), Telkom cable has been stolen by organised groups (39 arrested in one case), and copper catenary was stolen from the Jakarta-Bandung high-speed rail. Losses are significant but individually modest and not a national crisis; scored slightly above Germany (~4.5) and below UK (~6).",
+     "evidence": [
+      {
+       "claim": "Theft of PLN cable from a switchyard by a gang including a former PLN technician interrupted electricity in Pekojan, West Jakarta, with frequent supply disruptions in West and North Jakarta; PLN estimated losses up to IDR 220 million.",
+       "value": 220000000,
+       "unit": "IDR",
+       "sourceUrl": "https://voi.id/en/amp/549178",
+       "sourceTitle": "VOI: Electricity flow in Pekojan interrupted due to former PLN technician stealing cable"
+      },
+      {
+       "claim": "39 people were arrested for stealing cable from Telkom during subcontracted excavation work in Jakarta.",
+       "value": 39,
+       "unit": "arrests",
+       "sourceUrl": "https://coconuts.co/jakarta/news/39-arrested-stealing-fiber-optic-cable-telkom",
+       "sourceTitle": "Coconuts Jakarta: 39 arrested for stealing fiber optic cable from Telkom"
+      },
+      {
+       "claim": "Police arrested a syndicate that stole catenary overhead copper cables and bolts from the Karawang section of the Jakarta-Bandung high-speed rail.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://en.tempo.co/read/1734383/police-nab-gang-of-thieves-stealing-at-jakarta-bandung-high-speed-rail",
+       "sourceTitle": "Tempo: Police nab gang of thieves stealing at Jakarta-Bandung high-speed rail"
+      },
+      {
+       "claim": "Two thieves of PLN copper cable were arrested in Kutai Timur, East Kalimantan.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.metrotvnews.com/read/NQAC01aJ-dua-pencuri-kabel-tembaga-pln-di-kutai-timur-ditangkap",
+       "sourceTitle": "Metro TV News: Dua pencuri kabel tembaga PLN di Kutai Timur ditangkap"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 4.0,
+     "reasoning": "Indonesia is a hard market: SDPPI/DJID certification requires a locally registered applicant and, from 2025, foreign lab reports are not recognised unless re-accredited; local-content (TKDN) rules apply to many telecom devices and state buyers. Business is mostly in Bahasa Indonesia. There are no hard exchange controls on paying for imports, and capable integrators exist via Telkom's ecosystem. Scored around Nigeria (~4).",
+     "evidence": [
+      {
+       "claim": "From 1 January 2025, DJID (formerly SDPPI) no longer recognises foreign laboratory test reports for telecom equipment unless labs are re-accredited under new regulations.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.trade.gov/knowledge-product/indonesia-standards-trade",
+       "sourceTitle": "trade.gov Indonesia Country Commercial Guide: Standards for Trade"
+      },
+      {
+       "claim": "An SDPPI certificate of approval is required for telecom equipment sold or imported into Indonesia; applications need a letter from a local registered company.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.tuvsud.com/en-us/services/product-certification/indonesia-sdppi",
+       "sourceTitle": "TÜV SÜD: Indonesian SDPPI certification"
+      },
+      {
+       "claim": "Indonesia's TKDN local content regulations impose demanding local-content requirements on multinationals, including in telecom.",
+       "value": 35,
+       "unit": "% TKDN (4G/5G devices)",
+       "sourceUrl": "https://www.rolandberger.com/en/Insights/Publications/What-Indonesia-s-TKDN-regulation-demands-from-MNCs.html",
+       "sourceTitle": "Roland Berger: What Indonesia's TKDN regulation demands from MNCs"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 6.0,
+     "reasoning": "Indonesia has a very large national grid run by PLN, with tens of thousands of km of medium- and low-voltage distribution being added (RUPTL), underground cabling in Jakarta and other cities, a large Telkom copper legacy and an expanding urban rail system. However much distribution is overhead and spread across islands. Below India (~8), well above NZ (~3).",
+     "evidence": [
+      {
+       "claim": "RUPTL 2025-2034 plans 47,758 circuit-km of new transmission, and PLN FAQ projects about 16,595 kms of medium-voltage and 13,453 kms of low-voltage distribution lines.",
+       "value": 47758,
+       "unit": "kms transmission (2025-34)",
+       "sourceUrl": "https://gatrik.esdm.go.id/assets/uploads/download_index/files/daa0b-faq-ruptl-pln-2025-2034.pdf",
+       "sourceTitle": "ESDM: FAQ RUPTL PLN 2025-2034"
+      },
+      {
+       "claim": "Energy Ministry eyes $35 billion investment to expand the electricity network.",
+       "value": 35000000000,
+       "unit": "USD",
+       "sourceUrl": "https://jakartaglobe.id/news/energy-ministry-eyes-35-billion-investment-to-expand-electricity-network",
+       "sourceTitle": "Jakarta Globe: Energy Ministry eyes $35 billion investment to expand electricity network"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 5.0,
+     "reasoning": "PLN and Telkom are large state-owned companies with sizeable capex (PLN projects projected to reach Rp3,000 trillion under RUPTL), but PLN depends on state subsidies and prioritises generation and transmission, and procurement favours local content and low price. Comparable to South Africa (~5).",
+     "evidence": [
+      {
+       "claim": "PLN's electricity projects under RUPTL are projected to reach Rp3,000 trillion.",
+       "value": 3000000000000000,
+       "unit": "IDR",
+       "sourceUrl": "https://www.pwc.com/id/en/media-centre/infrastructure-news/june-2025/pln-electricity-projects-projected-to-reach-rp3000-trillion.html",
+       "sourceTitle": "PwC Indonesia: PLN's electricity projects projected to reach Rp3,000 trillion"
+      },
+      {
+       "claim": "PLN opened transmission investment to the private sector as $5 billion is needed, indicating funding constraints.",
+       "value": 5000000000,
+       "unit": "USD",
+       "sourceUrl": "https://www.petromindo.com/news/article/pln-opens-transmission-investment-to-private-sector-as-5-billion-needed",
+       "sourceTitle": "Petromindo: PLN opens transmission investment to private sector"
+      },
+      {
+       "claim": "PLN's president director said electricity theft costs the company Rp 10 trillion a year (2018).",
+       "value": 10000000000000,
+       "unit": "IDR/yr",
+       "sourceUrl": "https://www.thejakartapost.com/news/2018/04/25/electricity-theft-costs-pln-rp-10-trillion.html",
+       "sourceTitle": "Jakarta Post: Electricity theft costs PLN Rp 10 trillion"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "PARTIAL",
+     "operator": "Sigfox Indonesia (PT Kirana Solusi Utama)",
+     "evidence": [
+      {
+       "claim": "Sigfox Indonesia, operated by PT Kirana Solusi Utama, launched its 0G network on 20 February 2020, initially in Greater Jakarta and Bandung.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://sigfox.com/sigfox-network-indonesia/",
+       "sourceTitle": "Sigfox officially launches its operation in Indonesia"
+      },
+      {
+       "claim": "GSMA (2023) notes one Sigfox network operating in Indonesia alongside two LoRaWAN networks.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.gsma.com/mobilefordevelopment/wp-content/uploads/2023/04/IoT-and-Essential-Utility-Services-Indonesia-market-case-study.pdf",
+       "sourceTitle": "GSMA: IoT and Essential Utility Services - Indonesia market case study"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "LIVE",
+     "band": "AS923-2",
+     "evidence": [
+      {
+       "claim": "Everynet and Telkom Indonesia partnered to build and operate a national LoRaWAN IoT network.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.prweb.com/releases/telkom_indonesia_everynet_bv_accelerate_national_iot_network_roll_out_enabling_indonesia_industrial_revolution_4_0_vision/prweb17457272.htm",
+       "sourceTitle": "PRWeb: Telkom Indonesia and Everynet accelerate national IoT network roll-out"
+      },
+      {
+       "claim": "Telkom's Antares platform requires devices to use the Indonesian AS923-2 frequency plan.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://docs.antares.id/en/code-and-library-examples/lorawan-device-register",
+       "sourceTitle": "Antares docs: LoRaWAN device register"
+      }
+     ]
+    }
+   }
+  },
+  {
    "countryCode": "IE",
    "factors": [
     {
@@ -2018,6 +2619,144 @@
        "unit": null,
        "sourceUrl": "https://www.tatacommunications.com/hubfs/Press%20Release%20PDF/IOT-Brochure-LoRa-IoT-GATE.pdf",
        "sourceTitle": "Tata Communications IoT Brochure"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "countryCode": "IT",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 5.5,
+     "reasoning": "Copper theft is a chronic problem in Italy. A national Copper Theft Observatory brings together police, FS, Enel and TIM. Copper thefts reportedly delayed about 600 trains in the first months of 2026 alone, and organised gangs target Enel substations and TIM cables (for example in Catania). Below the UK anchor (~6) because few aggregate loss figures are published.",
+     "evidence": [
+      {
+       "claim": "Tampering with rail infrastructure and copper theft were named among the main causes of train delays; copper thefts reportedly delayed about 600 trains in the first months of 2026.",
+       "value": 600,
+       "unit": "trains delayed (early 2026)",
+       "sourceUrl": "https://www.ferrovie.it/portale/articoli/18031/pdf",
+       "sourceTitle": "Ferrovie.it article on causes of delays"
+      },
+      {
+       "claim": "Four suspects were investigated in the Catania area for a series of thefts of Telecom and Enel copper cables in March-May 2024; police note a resurgence of thefts from Enel substations.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.italpress.com/?p=557027",
+       "sourceTitle": "Italpress report on copper cable thefts, Catania"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 6.0,
+     "reasoning": "EU rules make regulatory entry simple: CE/RED for EU868, no exchange controls, EU-SADC EPA preferences. Italy removed legal constraints on public LoRaWAN deployment in 2020 and has capable integrators (A2A Smart City, Unidata). Italian-language procurement, bureaucratic tendering and slow payment practices put it below France/Spain.",
+     "evidence": [
+      {
+       "claim": "Italy's 2020 'Decreto Semplificazioni' amendments, backed by A2A Smart City, Everynet and Unidata, removed constraints on full LoRaWAN network deployment.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://blog.lora-alliance.org/lorawan-investment-unlocked-in-italy",
+       "sourceTitle": "LoRaWAN investment unlocked in Italy (LoRa Alliance)"
+      },
+      {
+       "claim": "Article 63 TFEU prohibits restrictions on capital movements and payments between EU Member States and third countries.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://eur-lex.europa.eu/eli/treaty/tfeu_2016/art_63/oj/eng",
+       "sourceTitle": "TFEU Article 63 (EUR-Lex)"
+      },
+      {
+       "claim": "Radio equipment on the EU market is regulated by the Radio Equipment Directive 2014/53/EU with CE marking.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://single-market-economy.ec.europa.eu/sectors/electrical-and-electronic-engineering-industries-eei/radio-equipment-directive-red_en?prefLang=it",
+       "sourceTitle": "Radio Equipment Directive (European Commission)"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 7.5,
+     "reasoning": "E-Distribuzione alone reports about 162,500 km of underground MV cable (of 364,700 km MV) and about 271,500 km of underground LV cable, roughly 434,000 km underground. A2A, the RFI rail network and TIM's copper add to this. Comparable to France but a little below the Germany/UK anchor (~8).",
+     "evidence": [
+      {
+       "claim": "E-Distribuzione's 2026 output report gives about 162,520 km of underground MV cable out of about 364,727 km of MV lines, and about 271,482 km of underground LV cable.",
+       "value": 434002,
+       "unit": "km underground MV+LV (E-Distribuzione)",
+       "sourceUrl": "https://www.e-distribuzione.it/content/dam/e-distribuzione/documenti/rapporto-annuale-degli-output-2026.pdf",
+       "sourceTitle": "Rapporto annuale degli output 2026 (E-Distribuzione)"
+      },
+      {
+       "claim": "A2A plans EUR3.8bn over ten years for its Lombardy grids, including 7,300 km of underground cable beneath Milan.",
+       "value": 7300,
+       "unit": "km underground (Milan)",
+       "sourceUrl": "https://en.ilsole24ore.com/art/reti-elettriche-a2a-investira-lombardia-38-miliardi-10-anni-AGOCuqfD",
+       "sourceTitle": "Reti elettriche, A2A investira in Lombardia 3,8 miliardi in 10 anni (Il Sole 24 Ore)"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 8.0,
+     "reasoning": "Enel's 2026-2028 plan puts about EUR26bn into grids, roughly 55% in Italy (about EUR14bn), and A2A, FS/RFI and TIM are large owners. Budgets are substantial, though public-sector payment delays and RFI's dependence on state funding keep it below the Germany/UK anchor (~9).",
+     "evidence": [
+      {
+       "claim": "Enel's 2026-2028 plan allocates about EUR26bn to grids, about 55% of it in Italy.",
+       "value": 26000000000,
+       "unit": "EUR 2026-28 (group grids)",
+       "sourceUrl": "https://www.soldionline.it/notizie/azioni-italia/enel-piano-strategico-2026-2028-target-finanziari",
+       "sourceTitle": "Enel piano strategico 2026-2028 target finanziari (Soldionline)"
+      },
+      {
+       "claim": "Enel's 2025-2027 plan foresaw about EUR43bn of gross investment, EUR26bn in grids (+40%), with over EUR22bn in Italy.",
+       "value": 22000000000,
+       "unit": "EUR Italy 2025-27",
+       "sourceUrl": "https://quifinanza.it/economia/finanza/enel-piano-investoimenti-utile-2027/865072/",
+       "sourceTitle": "Enel, Piano 2025-2027: investimenti per 43 miliardi (QuiFinanza)"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "PARTIAL",
+     "operator": "NetTrotter (EI Towers)",
+     "evidence": [
+      {
+       "claim": "NetTrotter, an EI Towers subsidiary, was the exclusive Sigfox network licensee in Italy and covered 60% of the population within four months of launch (2016). No later operator change was found.",
+       "value": 60,
+       "unit": "% population (2016)",
+       "sourceUrl": "https://www.corrierecomunicazioni.it/digital-economy/nettrotter-estende-la-rete-iot-al-60-della-popolazione",
+       "sourceTitle": "Nettrotter estende la rete IoT al 60% della popolazione (CorCom)"
+      },
+      {
+       "claim": "A recent Italian article notes that Sigfox coverage in Italy is concentrated in large cities and main logistics corridors, with some trackers moving to LTE-M.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://pasqualepillitteri.it/news/13878/sigfox-rete-0g-come-funziona-iot",
+       "sourceTitle": "Sigfox, cos'e e come funziona la rete 0G (Pasquale Pillitteri)"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "PARTIAL",
+     "band": "EU868",
+     "evidence": [
+      {
+       "claim": "Unidata manages a LoRaWAN network in Rome on Everynet's platform and is expanding coverage in Italy; A2A Smart City runs LoRaWAN testing and deployments.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.prweb.com/releases/unidata_partners_with_everynet_to_deliver_a_lorawan_network_in_rome_and_an_innovation_lab/prweb13782493.htm",
+       "sourceTitle": "Unidata partners with Everynet to deliver a LoRaWAN network in Rome (PRWeb)"
+      },
+      {
+       "claim": "Cellnex and Everynet agreed to roll out IoT (LoRaWAN) networks in Italy, the UK and Ireland.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.cellnex.com/news/cellnex-everynet-agreement-roll-out-iot-networks-italy-uk-ireland/",
+       "sourceTitle": "Cellnex-Everynet agreement to roll out IoT networks (Cellnex)"
       }
      ]
     }
@@ -2439,6 +3178,144 @@
        "unit": null,
        "sourceUrl": "https://www.thethingsnetwork.org/docs/lorawan/frequencies-by-country/",
        "sourceTitle": "The Things Network: Frequencies by country"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "countryCode": "MY",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 6.5,
+     "reasoning": "Malaysia has a serious, growing and well-quantified cable theft problem across rail, power and telecoms: rail cable theft has cost RM50 million since 2024 and caused 381 hours of KTMB delays in 2025, TNB lost RM62.7 million in Selangor alone across 439 cases since 2023, and Prasarana MRT/LRT incidents are rising. This is comparable to or slightly above the UK (~6).",
+     "evidence": [
+      {
+       "claim": "Deputy Transport Minister: rail cable theft has cost Malaysia RM50.05 million since 2024 and caused 381 hours of KTMB delays in 2025; KTMB alone had 432 cases involving about 19,756 m of cable.",
+       "value": 50050000,
+       "unit": "MYR since 2024",
+       "sourceUrl": "https://www.malaymail.com/amp/news/malaysia/2026/08/03/deputy-transport-minister-rail-cable-theft-costs-malaysia-rm50m-since-2024-causes-381-hours-of-ktmb-delays/230075",
+       "sourceTitle": "Malay Mail: Rail cable theft costs Malaysia RM50m since 2024, 381 hours of KTMB delays"
+      },
+      {
+       "claim": "Selangor recorded 439 TNB cable theft cases from 1 January 2023 to 30 September 2026, with losses of RM62.7 million.",
+       "value": 62700000,
+       "unit": "MYR",
+       "sourceUrl": "https://www.malaymail.com/news/malaysia/2026/11/19/selangor-records-439-tnb-cable-theft-cases-since-2023-losses-hit-rm627m/243908",
+       "sourceTitle": "Malay Mail: Selangor records 439 TNB cable theft cases since 2023, losses hit RM62.7m"
+      },
+      {
+       "claim": "Prasarana pleaded with thieves to stop stealing rail cables as incidents rose from 41 in 2024 to 69 in 2025.",
+       "value": 69,
+       "unit": "incidents (2025)",
+       "sourceUrl": "https://www.businesstoday.com.my/2025/12/18/prasarana-pleads-to-those-stealing-rail-cables-to-stop/",
+       "sourceTitle": "Business Today: Prasarana pleads to those stealing rail cables to stop"
+      },
+      {
+       "claim": "Cable theft disrupted services on a busy northern rail route (November 2026).",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.nst.com.my/amp/news/nation/2026/11/1581062/cable-theft-disrupts-services-busy-northern-rail-route",
+       "sourceTitle": "NST: Cable theft disrupts services on busy northern rail route"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 6.5,
+     "reasoning": "English is widely used in business, the ringgit is convertible for trade payments, and there are capable integrators. Radio devices must obtain SIRIM/MCMC certification (5-year validity), and new EMC immunity requirements apply from November 2026, which is a moderate hurdle. Scored slightly below US (~7).",
+     "evidence": [
+      {
+       "claim": "Telecom products in Malaysia must obtain type approval through SIRIM QAS International, the single government-appointed certifying agency; Compliance Approval certificates are valid 5 years.",
+       "value": 5,
+       "unit": "years validity",
+       "sourceUrl": "https://www.nemko.com/blog/malaysia-type-approval-sirim-certification",
+       "sourceTitle": "Nemko: Malaysia type approval / SIRIM certification"
+      },
+      {
+       "claim": "SIRIM will implement full EMC emissions and immunity requirements under MCMC MTSFB TC T022:2026 from 5 November 2026.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://gma.caict.ac.cn/en/update/country/MY",
+       "sourceTitle": "CAICT GMA: Malaysia SIRIM EMC immunity requirements"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 5.5,
+     "reasoning": "TNB runs a large, partly underground distribution network in the Klang Valley and other cities, KTMB and Prasarana operate electrified rail with copper signalling cables, and TM has a legacy copper network. The country is mid-sized, so the network is below Germany/UK (~8) but well above NZ (~3).",
+     "evidence": [
+      {
+       "claim": "KTMB recorded 432 cable theft cases involving an estimated 19,756 metres of cable between 2024 and mid-2026, showing extensive rail copper cabling.",
+       "value": 19756,
+       "unit": "m stolen",
+       "sourceUrl": "https://malaymail.com/news/malaysia/2026/08/03/deputy-transport-minister-rail-cable-theft-costs-malaysia-rm50m-since-2024-causes-381-hours-of-ktmb-delays/230075",
+       "sourceTitle": "Malay Mail: Rail cable theft costs Malaysia RM50m since 2024"
+      },
+      {
+       "claim": "Telekom Malaysia was losing more than RM50 million annually to cable thefts nationwide (2010), reflecting a large legacy copper network.",
+       "value": 50000000,
+       "unit": "MYR/yr",
+       "sourceUrl": "https://www.thestar.com.my/news/nation/2010/10/09/telekom-losing-rm50mil-annually-to-cable-thefts",
+       "sourceTitle": "The Star: Telekom losing RM50mil annually to cable thefts"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 7.0,
+     "reasoning": "TNB is a large, profitable regulated utility that more than doubled its RP4 (2025-2027) capex budget to RM42.9 billion with a 7.3% regulated return, and Prasarana/KTMB are state-backed with explicit losses to recover. Below UAE (~8), well above South Africa (~5).",
+     "evidence": [
+      {
+       "claim": "TNB more than doubled its budgeted RP4 capex to RM42.9 billion (RM26.6 billion base, RM16.3 billion contingent) for 2025-2027.",
+       "value": 42900000000,
+       "unit": "MYR",
+       "sourceUrl": "https://www.thestar.com.my/business/business-news/2025/04/24/tnb-doubles-capex-to-rm429bil-to-back-energy-transition-efforts",
+       "sourceTitle": "The Star: TNB doubles capex to RM42.9bil"
+      },
+      {
+       "claim": "TNB puts grid first in a RM43 billion modernisation push.",
+       "value": 43000000000,
+       "unit": "MYR",
+       "sourceUrl": "https://www.malaymail.com/amp/news/money/2026/11/11/tnb-puts-grid-first-in-rm43b-modernisation-push-to-power-malaysias-economic-growth/242852",
+       "sourceTitle": "Malay Mail: TNB puts grid first in RM43b modernisation push"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "UNKNOWN",
+     "operator": "Xperanti",
+     "evidence": [
+      {
+       "claim": "Xperanti partnered with Sigfox to launch a nationwide IoT network as Malaysia's exclusive Sigfox operator, reporting over 80% population coverage by 2018; current operating status not confirmed.",
+       "value": 80,
+       "unit": "% population (2018)",
+       "sourceUrl": "https://www.digitalnewsasia.com/digital-economy/xperanti-partners-sigfox-launch-nationwide-iot-network",
+       "sourceTitle": "Digital News Asia: Xperanti partners Sigfox to launch nationwide IoT network"
+      },
+      {
+       "claim": "Sigfox's coverage page lists Xperanti as the Malaysian 0G operator.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://sigfox.com/en/coverage",
+       "sourceTitle": "Sigfox 0G Network Coverage"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "PARTIAL",
+     "band": "AS923",
+     "evidence": [
+      {
+       "claim": "LoRaWAN was being tested by edotco, Atilze Digital, MDEC and Telekom Malaysia; no nationwide public LoRaWAN operator was found.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.theedgemarkets.com/article/iot-enabling-iot-network",
+       "sourceTitle": "The Edge: IoT - Enabling the IoT network"
       }
      ]
     }
@@ -2915,6 +3792,296 @@
    }
   },
   {
+   "countryCode": "NL",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 4.0,
+     "reasoning": "Copper theft keeps recurring on Dutch rail. ProRail cites it among the causes of major disruptions; in 2025 attempted thefts shut the Lelystad-Zwolle line and lines in Zeeland. Grid incidents happen too, for example an Enexis transformer theft that caused a voltage surge and cut power to about 240 customers. The scale is smaller than the UK (~6) and a little below the Germany anchor (~4.5).",
+     "evidence": [
+      {
+       "claim": "An attempted copper theft near Zwolle on 30 November 2025 did considerable damage and halted train traffic to the northern Netherlands, according to ProRail.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://nltimes.nl/2025/12/01/attempted-copper-theft-halts-train-traffic-northern-netherlands",
+       "sourceTitle": "Attempted copper theft halts train traffic northern Netherlands (NL Times)"
+      },
+      {
+       "claim": "ProRail had 586 major disruptions in 2025, above its agreed maximum of 520, and was fined EUR2.75m. It cited copper theft as one of the causes outside its control.",
+       "value": 586,
+       "unit": "major disruptions (2025)",
+       "sourceUrl": "https://nos.nl/l/2615469",
+       "sourceTitle": "ProRail krijgt miljoenenboete vanwege te veel grote storingen (NOS)"
+      },
+      {
+       "claim": "A rail disruption-statistics site tracks copper theft as a distinct, recurring cause of Dutch train disruptions.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://rijdendetreinen.nl/en/statistics/causes/copper-theft",
+       "sourceTitle": "Disruption cause: copper theft (Rijden de Treinen)"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 8.0,
+     "reasoning": "Close to the UK anchor (~8). English is widely used in Dutch business. EU single-market CE/RED rules cover an EU868 device, the EU bans restrictions on payments to third countries, and South African goods get EU-SADC EPA preferences. A mature IoT ecosystem exists: KPN runs a national LoRaWAN network and VolkerWessels' Sigfox Netherlands is the Sigfox operator.",
+     "evidence": [
+      {
+       "claim": "Article 63 TFEU prohibits restrictions on capital movements and payments between EU Member States and third countries.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://eur-lex.europa.eu/eli/treaty/tfeu_2016/art_63/oj/eng",
+       "sourceTitle": "TFEU Article 63 (EUR-Lex)"
+      },
+      {
+       "claim": "The EU has fully or partially removed duties on 97.8% of South African imports under the EU-SADC EPA.",
+       "value": 97.8,
+       "unit": "% of SA imports",
+       "sourceUrl": "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/south-africa_en",
+       "sourceTitle": "EU trade relations with South Africa (European Commission)"
+      },
+      {
+       "claim": "Radio equipment on the EU market is regulated by the Radio Equipment Directive 2014/53/EU with CE marking.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://single-market-economy.ec.europa.eu/sectors/electrical-and-electronic-engineering-industries-eei/radio-equipment-directive-red_en?prefLang=uk",
+       "sourceTitle": "Radio Equipment Directive (European Commission)"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 6.5,
+     "reasoning": "The Dutch electricity network is about 324,600 km. Medium and low voltage, about 308,000 km together, is laid almost entirely underground, which makes it unusually cable-dense for a small country. ProRail also has a dense signalling cable estate. The absolute scale is well below Germany/UK (~8) but far above New Zealand (~3).",
+     "evidence": [
+      {
+       "claim": "Netbeheer Nederland gives the electricity network as about 324,600 km, including about 112,000 km of medium voltage and 196,300 km of low voltage.",
+       "value": 324600,
+       "unit": "km electricity network",
+       "sourceUrl": "https://www.netbeheernederland.nl/sites/default/files/2025-11/2025-11_explainer_-_het_fundament_van_onze_maatschappij_0.pdf",
+       "sourceTitle": "Het fundament van onze maatschappij (Netbeheer Nederland explainer, Nov 2025)"
+      },
+      {
+       "claim": "Liander alone manages more than 90,000 km of electricity network and expects to lay nearly 40,000 km of new cable by 2033.",
+       "value": 90000,
+       "unit": "km (Liander)",
+       "sourceUrl": "https://www.enlit.world/library/dutch-demand-continues-to-outstrip-supply-despite-record-grid-investments",
+       "sourceTitle": "Dutch demand continues to outstrip supply despite record grid investments (Enlit)"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 8.5,
+     "reasoning": "The Netherlands is wealthy and grid operators are investing at record levels: ACM says over EUR200bn of grid investment will be needed in the coming years, and in 2023 Alliander invested more than EUR1.4bn, Enexis EUR1.2bn and Stedin EUR832m. Budgets are mostly committed to capacity expansion, so slightly below the Germany/UK anchor (~9).",
+     "evidence": [
+      {
+       "claim": "ACM: Dutch system operators expect that over EUR200bn of investment will be needed in the coming years.",
+       "value": 200000000000,
+       "unit": "EUR",
+       "sourceUrl": "https://www.acm.nl/en/publications/acm-system-operators-investment-plans-show-improvement-further-sharpening-needed",
+       "sourceTitle": "ACM: system operators' investment plans show improvement (ACM)"
+      },
+      {
+       "claim": "Enexis's updated plan includes a record EUR7bn over three years for gas and electricity networks.",
+       "value": 7000000000,
+       "unit": "EUR (3 years)",
+       "sourceUrl": "https://publications.enexis.nl/annual-report/annual-report-2025/report/build-build-build/continued-investments-in-network-expansion",
+       "sourceTitle": "Continued investments in network expansion (Enexis Annual Report 2025)"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "LIVE",
+     "operator": "Sigfox Netherlands (VolkerWessels)",
+     "evidence": [
+      {
+       "claim": "A Dutch timeline records that Aerea rolled out Sigfox in the Netherlands in 2016 and transferred the network to VolkerWessels (Sigfox Netherlands) in 2019.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://id.nl/huis-en-entertainment/computer-en-gaming/netwerk/wat-is-sigfox-alles-over-het-iot-protocol",
+       "sourceTitle": "Wat is Sigfox? Alles over het IoT-protocol (ID.nl)"
+      },
+      {
+       "claim": "Aerea claimed nationwide Sigfox coverage in the Netherlands.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.telecompaper.com/news/aerea-claimt-landelijke-dekking-sigfox--1142666",
+       "sourceTitle": "Aerea claimt landelijke dekking Sigfox (Telecompaper)"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "LIVE",
+     "band": "EU868",
+     "evidence": [
+      {
+       "claim": "KPN states that its LoRa network has nationwide coverage in the Netherlands. It was launched nationally in 2016 on about 1,000 mobile sites.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.kpn.com/zakelijk/internet-of-things/lora-netwerk",
+       "sourceTitle": "LoRa-netwerk (KPN)"
+      },
+      {
+       "claim": "KPN reached national LoRa coverage and is densifying the network.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.telecompaper.com/nieuws/kpn-bereikt-landelijke-dekking-met-lora-verdicht-netwerk--1150976",
+       "sourceTitle": "KPN bereikt landelijke dekking met LoRa (Telecompaper)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "countryCode": "NZ",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 2.5,
+     "reasoning": "New Zealand's cable theft is rising but small in absolute terms: KiwiRail's Wellington cable theft costs were about NZ$150,000 in 2025 and NZ$187,000 in 2026 so far (with six Hutt Valley line closures in one month), 750 m of copper was stolen from a Hawke's Bay rail bridge, and Waipā Networks reports increasing copper wire theft from poles. Slightly above the NZ anchor (~2) to reflect the 2025-26 rise, still far below the UK (~6).",
+     "evidence": [
+      {
+       "claim": "Stolen copper has cost taxpayers about NZ$330,000 as thieves hit Wellington rail cables (KiwiRail costs of $150,000 in 2025 and $187,000 in 2026 to date).",
+       "value": 330000,
+       "unit": "NZD",
+       "sourceUrl": "https://www.1news.co.nz/2026/11/11/stolen-copper-costs-taxpayers-330k-as-thieves-hit-wellington-rail-cables/",
+       "sourceTitle": "1News: Stolen copper costs taxpayers $330k as thieves hit Wellington rail cables"
+      },
+      {
+       "claim": "Thieves shut the Wellington (Hutt Valley) rail line six times in one month, delaying more than 50 services.",
+       "value": 6,
+       "unit": "closures/month",
+       "sourceUrl": "https://www.1news.co.nz/2026/06/23/thieves-shut-wellington-rail-line-six-times-in-one-month/",
+       "sourceTitle": "1News: Thieves shut Wellington rail line six times in one month"
+      },
+      {
+       "claim": "Waipā Networks is concerned about an increasing number of copper wire thefts from its power poles.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.nzherald.co.nz/the-country/news/waipa-networks-concerned-about-increasing-number-of-copper-wire-thefts/JLGTBOVS65AFRP3EU7RPSD2BAQ/",
+       "sourceTitle": "NZ Herald: Waipā Networks concerned about increasing copper wire thefts"
+      },
+      {
+       "claim": "A large copper theft (over 750 m of cable) from a Hawke's Bay railway bridge posed a major safety risk.",
+       "value": 750,
+       "unit": "m",
+       "sourceUrl": "https://www.nzherald.co.nz/hawkes-bay-today/news/large-copper-theft-from-hawkes-bay-railway-poses-major-safety-risk-police-ask-public-for-help/OFA3U7U5DNCZFC3UBWLA23ROOY/",
+       "sourceTitle": "Hawke's Bay Today: Large copper theft from Hawke's Bay railway"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 8.0,
+     "reasoning": "English-speaking, no exchange controls, low tariffs and a capable integrator base. LoRaWAN/Sigfox devices operate under the Short Range Devices General User Radio Licence with no individual licence, requiring R-NZ/RCM labelling and a Supplier Declaration of Conformity. Comparable to the UK (~8); the small market size does not affect ease.",
+     "evidence": [
+      {
+       "claim": "Short range devices operate under a General User Radio Licence, so no individual licence or fees are needed, but equipment must meet radio standards and carry an RCM or R-NZ label.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.rsm.govt.nz/licensing/frequencies-for-anyone/short-range-devices-gurl",
+       "sourceTitle": "RSM: Short range devices GURL"
+      },
+      {
+       "claim": "RSM guidance: LoRaWAN equipment must bear the R-NZ label and have a completed Supplier Declaration of Conformity before supply, and comply with SRD GURL conditions in 915-928 MHz.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.rsm.govt.nz/about/news-and-updates/lorawan-and-compliance-with-general-user-radio-licence-gurl-conditions",
+       "sourceTitle": "RSM: LoRaWAN and compliance with GURL conditions"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 3.0,
+     "reasoning": "Matches the NZ anchor (~3). The 29 distribution businesses operate about 160,000 km of network, of which roughly 50,000 km appears to be underground cable, plus a modest rail network (electrified mainly in Auckland and Wellington) and a Chorus copper network being retired in favour of fibre.",
+     "evidence": [
+      {
+       "claim": "Commerce Commission summary for the year to 31 March 2025: 159,950 km of distribution network across EDBs (line-length categories of 98,101 km, 49,862 km and 11,959 km, the second likely underground cable).",
+       "value": 159950,
+       "unit": "km network",
+       "sourceUrl": "https://www.comcom.govt.nz/assets/pdf_file/0034/367198/Total-electricity-distribution-Year-to-31-March-2025.pdf",
+       "sourceTitle": "Commerce Commission: Total electricity distribution, year to 31 March 2025"
+      },
+      {
+       "claim": "Commerce Commission notes network type (overhead lines and poles vs underground cables) is a key difference between distributors.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.comcom.govt.nz/assets/pdf_file/0023/320468/Explanatory-notes-for-electricity-distributors-performance-summaries-26-January-2026.pdf",
+       "sourceTitle": "Commerce Commission: Explanatory notes for electricity distributors performance summaries"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 8.0,
+     "reasoning": "NZ distributors are well-regulated and funded (total EDB capex NZ$952.9m in the year to March 2025, with the Commission allowing increased investment under DPP4), and KiwiRail and Chorus are financially sound, though the market is small. Slightly below US/UK (~9).",
+     "evidence": [
+      {
+       "claim": "Total electricity distribution capex was NZ$952.9 million in the year to 31 March 2025, up 4.4%.",
+       "value": 952900000,
+       "unit": "NZD",
+       "sourceUrl": "https://www.comcom.govt.nz/assets/pdf_file/0034/367198/Total-electricity-distribution-Year-to-31-March-2025.pdf",
+       "sourceTitle": "Commerce Commission: Total electricity distribution, year to 31 March 2025"
+      },
+      {
+       "claim": "Commerce Commission allowed increased investment in electricity networks under the DPP4 decision.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.comcom.govt.nz/news-and-media/news-and-events/2024/consumer-benefit-key-as-comcom-allows-increased-investment-in-electricity-network/",
+       "sourceTitle": "Commerce Commission: Consumer benefit key as ComCom allows increased investment in electricity network"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "LIVE",
+     "operator": "Thinxtra (0G network operated with UnaBiz)",
+     "evidence": [
+      {
+       "claim": "Thinxtra said its New Zealand Sigfox IoT network is complete.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.computerworld.com/article/1657471/thinxtra-says-nz-sigfox-iot-network-now-complete.html",
+       "sourceTitle": "Computerworld: Thinxtra says NZ Sigfox IoT network now complete"
+      },
+      {
+       "claim": "Thinxtra is listed as the Sigfox 0G network operator in Australia, New Zealand, Hong Kong and Macau.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://partners.sigfox.com/companies/thinxtra-solutions",
+       "sourceTitle": "Sigfox partners: Thinxtra Solutions"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "LIVE",
+     "band": "AU915",
+     "evidence": [
+      {
+       "claim": "Spark switched on a national LoRa IoT network (built by Kordia) in 2018, covering 60% of where New Zealanders live and work at launch.",
+       "value": 60,
+       "unit": "% coverage at launch",
+       "sourceUrl": "https://www.criticalcomms.com.au/content/radio-systems/article/spark-s-iot-network-covers-60-of-nz-596910885",
+       "sourceTitle": "Critical Comms: Spark's IoT network covers 60% of NZ"
+      },
+      {
+       "claim": "Spark's LoRa IoT network went live across New Zealand.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.thefastmode.com/services-and-innovations/12346-sparks-lora-iot-network-goes-live-across-new-zealand",
+       "sourceTitle": "The Fast Mode: Spark's LoRa IoT network goes live across New Zealand"
+      }
+     ]
+    }
+   }
+  },
+  {
    "countryCode": "PE",
    "factors": [
     {
@@ -3033,6 +4200,144 @@
        "unit": null,
        "sourceUrl": "https://www.thethingsnetwork.org/wiki/LoRaWAN/Frequencies/By-Country",
        "sourceTitle": "TTN wiki: Frequencies by country"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "countryCode": "PH",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 6.5,
+     "reasoning": "Cable theft is a well-documented national problem in the Philippines: PLDT-Smart logged nearly 1,000 theft incidents in 2024 (copper was 91% of material losses) and reports over 2,400 arrests in three years, consumer groups cite about 1,800 telco cable theft incidents affecting 100,000 customers a year, and Meralco reports hundreds of cable theft incidents with outages and deaths (one 2026 Quezon City theft cut power to 6,000 and killed one). Above the UK (~6), below Nigeria (~8).",
+     "evidence": [
+      {
+       "claim": "PLDT outlined its crackdown on cable thieves with more than 2,400 arrests in three years.",
+       "value": 2400,
+       "unit": "arrests/3 yr",
+       "sourceUrl": "https://datacenterdynamics.com/en/news/pldt-outlines-cable-thieves-crackdown-progress-more-than-2400-arrests-in-three-years",
+       "sourceTitle": "DCD: PLDT outlines cable thieves crackdown progress"
+      },
+      {
+       "claim": "PLDT-Smart logged nearly 1,000 theft-related incidents in 2024, mostly copper cable, which made up 91% of the cost of material losses; incidents fell in 2025.",
+       "value": 1000,
+       "unit": "incidents (2024)",
+       "sourceUrl": "https://www.developingtelecoms.com/telecom-business/operator-news/19523-pldt-reports-sharp-drop-in-cable-theft-across-philippines.html.md",
+       "sourceTitle": "Developing Telecoms: PLDT reports sharp drop in cable theft across Philippines"
+      },
+      {
+       "claim": "Meralco warned after a Quezon City cable theft killed one person and cut power to 6,000 customers (April 2026).",
+       "value": 6000,
+       "unit": "customers affected",
+       "sourceUrl": "https://mb.com.ph/2026/04/25/meralco-warns-after-qc-cable-theft-kills-one-cuts-power-to-6000",
+       "sourceTitle": "Manila Bulletin: Meralco warns after QC cable theft kills one, cuts power to 6,000"
+      },
+      {
+       "claim": "Consumer group sought stiffer penalties citing about 1,800 cable theft incidents nationwide affecting roughly 100,000 telecom customers in a year.",
+       "value": 1800,
+       "unit": "incidents/yr",
+       "sourceUrl": "https://mb.com.ph/2024/10/9/stiffer-penalties-for-cable-theft",
+       "sourceTitle": "Manila Bulletin: Consumer advocacy group seeks stricter penalties for cable theft"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 6.0,
+     "reasoning": "English is the business language, the peso is freely convertible for trade payments, and integrators exist (e.g. Packetworx ecosystem). NTC requires type approval/acceptance per model and an import permit via the National Single Window, which is mostly documentary. Scored below US (~7) given NTC paperwork and slower customs.",
+     "evidence": [
+      {
+       "claim": "NTC is the sole body for radio equipment import permits under RA 3846; denials are generally only for documentary gaps, with applications filed online through the National Single Window with a Type Approved Certificate.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://importlicensing.wto.org/content/radio-communications-equipment",
+       "sourceTitle": "WTO Import Licensing: Philippines radio communications equipment"
+      },
+      {
+       "claim": "TÜV Rheinland describes the NTC Radiocom (RCE) type acceptance and CPE telecom approval required for the Philippine market.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://tuv.com/ae-ar/market-access-services/market-access-knowledge/philippines-ntc-radiocom-rce-telecom-approval-cpe-6005",
+       "sourceTitle": "TÜV Rheinland: Philippines NTC Radiocom & Telecom Approval"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 5.0,
+     "reasoning": "PLDT operates a large legacy copper network that is the main theft target, but power distribution is overwhelmingly overhead (Meralco has only about 115 km of underground lines, though it targets 1,500 circuit-km by 2030) and rail signalling networks are small. Mid-scale, between NZ (~3) and Germany (~8).",
+     "evidence": [
+      {
+       "claim": "Meralco targets 1,500 circuit-km of underground lines under its capex plan through 2030; its existing underground network is about 115 km in key business districts.",
+       "value": 115,
+       "unit": "km existing UG lines",
+       "sourceUrl": "https://www.bworldonline.com/corporate/2025/10/20/706537/meralco-targets-1500-km-underground-lines-under-capex-plan",
+       "sourceTitle": "BusinessWorld: Meralco targets 1,500-km underground lines under capex plan"
+      },
+      {
+       "claim": "PLDT cut infrastructure losses by half between 2022 and 2024 from theft of its copper and other network assets.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.magzter.com/ar/stories/newspaper/The-Philippine-Star/PLDT-CUTS-INFRA-LOSSES-BY-HALF",
+       "sourceTitle": "Philippine Star: PLDT cuts infra losses by half"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 6.0,
+     "reasoning": "Meralco and PLDT are large, profitable private companies with meaningful capex (Meralco about P25-28.5 billion distribution capex in 2025 and over P200 billion proposed for 2025-2029), and PLDT has an active anti-theft programme. Above South Africa (~5) but below UAE (~8).",
+     "evidence": [
+      {
+       "claim": "Meralco set P25 billion for its distribution network in 2025, up from P22 billion; actual 2025 distribution spend was reported near P28.5 billion.",
+       "value": 25000000000,
+       "unit": "PHP",
+       "sourceUrl": "https://tribune.net.ph/2024/11/21/meralco-sets-p25bfor-more-resilient-distribution-network-in-2025",
+       "sourceTitle": "Daily Tribune: Meralco sets P25B for more resilient distribution network in 2025"
+      },
+      {
+       "claim": "Meralco is set to boost capex as infrastructure spending ramps up.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://mb.com.ph/2025/11/24/meralco-set-to-boost-capex-as-infra-spending-ramps-up",
+       "sourceTitle": "Manila Bulletin: Meralco set to boost capex"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "UNKNOWN",
+     "operator": null,
+     "evidence": [
+      {
+       "claim": "Only a Sigfox partner-directory profile (RSPOT Solutions) references Sigfox in the Philippines; no national operator was confirmed.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://partners.sigfox.com/companies/rspot-solutions-inc",
+       "sourceTitle": "Sigfox partners: RSPOT Solutions Inc"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "LIVE",
+     "band": "AS923",
+     "evidence": [
+      {
+       "claim": "Packetworx announced a nationwide LoRaWAN network deployment with Actility, planning over 6,000 base stations.",
+       "value": 6000,
+       "unit": "base stations",
+       "sourceUrl": "https://www.actility.com/packetworx-pr/",
+       "sourceTitle": "Actility: Packetworx unveils nationwide LoRaWAN network"
+      },
+      {
+       "claim": "Packetworx and The Things Network expanded LoRaWAN deployment with over 2,500 gateways across the Philippines.",
+       "value": 2500,
+       "unit": "gateways",
+       "sourceUrl": "https://www.telecomtv.com/content/iot/packetworx-and-the-things-network-expand-lorawantm-deployment-with-over-2500-gateways-across-philippines-31783/amp/",
+       "sourceTitle": "TelecomTV: Packetworx and TTN expand LoRaWAN deployment"
       }
      ]
     }
@@ -3178,6 +4483,296 @@
        "unit": null,
        "sourceUrl": "https://propakistani.pk/2025/10/22/jazz-and-dynasys-kickstart-smart-city-revolution-with-pakistans-first-city-wide-lorawan-network/",
        "sourceTitle": "ProPakistani: Jazz and DynaSys city-wide LoRaWAN network"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "countryCode": "PL",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 4.0,
+     "reasoning": "Cable theft is a long-running nuisance in Poland. Orange Polska recorded 861 copper cable thefts in 2021 and has said thefts cost it tens of millions of zloty a year, and telecom infrastructure theft has left as many as 156,000 subscribers without service. Rail thefts (PKP PLK traction and construction sites) are reported but without national totals. Somewhat below the Germany anchor (~4.5).",
+     "evidence": [
+      {
+       "claim": "Orange Polska recorded 861 copper cable thefts in 2021, and theft numbers have been rising again since 2018.",
+       "value": 861,
+       "unit": "thefts (2021)",
+       "sourceUrl": "https://www.telepolis.pl/wiadomosci/orange-awaria-internetu-zlodzieje-miedzi-wiecej-kradziezy-2022",
+       "sourceTitle": "Orange Polska skarzy sie na kradzieze (Telepolis)"
+      },
+      {
+       "claim": "TELKO.in reported 156,000 subscribers left without services because of telecom infrastructure theft.",
+       "value": 156000,
+       "unit": "subscribers affected",
+       "sourceUrl": "https://www.telepolis.pl/wiadomosci/telko-in-156-tys-abonentow-bez-uslug-z-powodu-kradziezy-infrastruktury",
+       "sourceTitle": "TELKO.in: 156 tys. abonentow bez uslug z powodu kradziezy infrastruktury (Telepolis)"
+      },
+      {
+       "claim": "Poland's Supreme Audit Office (NIK) found 31 thefts of railway infrastructure worth about PLN12.5m on PKP PLK investment sites because construction sites were poorly secured.",
+       "value": 12500000,
+       "unit": "PLN",
+       "sourceUrl": "https://www.nik.gov.pl/kontrole/wyniki-kontroli-nik/pobierz,kin~p_23_017_202408221404231724328263~id1~01,typ,kj.pdf",
+       "sourceTitle": "NIK audit results (P/23/017)"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 6.5,
+     "reasoning": "The zloty is fully convertible with no foreign exchange controls on trade in goods. EU CE/RED rules cover an EU868 device, and EU-SADC EPA preferences apply to South African goods. IoT integrators and operators exist (Netemera, Emitel, Sigfox Poland). Polish-language procurement and state-dominated utilities (PGE, Tauron, Energa, Enea) using formal tenders keep it below the UK (~8).",
+     "evidence": [
+      {
+       "claim": "The US Commercial Service says the Polish zloty is fully convertible and there are no foreign exchange controls affecting trade in goods.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.trade.gov/country-commercial-guides/poland-trade-financing",
+       "sourceTitle": "Poland Country Commercial Guide: Trade Financing (trade.gov)"
+      },
+      {
+       "claim": "The EU has fully or partially removed duties on 97.8% of South African imports under the EU-SADC EPA.",
+       "value": 97.8,
+       "unit": "% of SA imports",
+       "sourceUrl": "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/south-africa_en",
+       "sourceTitle": "EU trade relations with South Africa (European Commission)"
+      },
+      {
+       "claim": "Emitel, Poland's broadcast infrastructure operator, is building a national IoT/smart-city network based partly on LoRaWAN.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://emitel.pl/?p=4485",
+       "sourceTitle": "Emitel IoT network"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 7.0,
+     "reasoning": "Poland's power line network exceeds 1 million km including service connections (about 880,000 km of lines in 2022). The national MV cable share is about 28% and rising fast, with a record 4,000 km of new MV cable laid in 2024. Add a large PKP PLK rail estate and Orange copper. Smaller and more overhead than Germany (~8).",
+     "evidence": [
+      {
+       "claim": "PTPiREE reported that the total length of power lines in Poland, including connections, exceeded 1 million km, and a record 4,000 km of new MV cable lines were built in 2024.",
+       "value": 4000,
+       "unit": "km new MV cable (2024)",
+       "sourceUrl": "https://www.parkiet.com/energetyka/art45111341-dystrybutorzy-wydali-rekordowe-kwoty-na-sieci-postuluja-zmiany",
+       "sourceTitle": "Dystrybutorzy wydali rekordowe kwoty na sieci (Parkiet)"
+      },
+      {
+       "claim": "PGE Dystrybucja reports a 22% cable share in its MV lines against a national average of 28%, and targets at least 30% by 2030 by building over 11,000 km of MV cable.",
+       "value": 28,
+       "unit": "% MV cable share (national)",
+       "sourceUrl": "https://raportzintegrowany2023.gkpge.pl/en/sustainable-investments/electricity-distribution",
+       "sourceTitle": "Electricity distribution (PGE Integrated Report 2023)"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 6.5,
+     "reasoning": "Distribution investment is at record levels: the five largest DSOs spent about PLN14.7bn (about EUR3.4bn) in 2025, and nearly PLN14bn of EU recovery (KPO) funds is going to grid modernisation. That is well above South Africa (~5) but below Western Europe, given lower tariffs and state-owner constraints.",
+     "evidence": [
+      {
+       "claim": "The five largest Polish DSOs spent a record PLN14.7bn on networks in 2025, PLN2.2bn more than the year before (PGE Dystrybucja about PLN4.1bn, Tauron PLN3.85bn).",
+       "value": 14700000000,
+       "unit": "PLN (2025)",
+       "sourceUrl": "https://www.parkiet.com/energetyka/art45111341-dystrybutorzy-wydali-rekordowe-kwoty-na-sieci-postuluja-zmiany",
+       "sourceTitle": "Dystrybutorzy wydali rekordowe kwoty na sieci (Parkiet)"
+      },
+      {
+       "claim": "Nearly PLN14bn from the National Recovery Plan (KPO) is allocated to modernising the electricity distribution network.",
+       "value": 14000000000,
+       "unit": "PLN",
+       "sourceUrl": "https://www.gov.pl/web/climate/nearly-pln-14-billion-for-the-modernisation-of-the-electricity-distribution-network",
+       "sourceTitle": "Nearly PLN 14 billion for the modernisation of the electricity distribution network (gov.pl)"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "LIVE",
+     "operator": "Sigfox Poland",
+     "evidence": [
+      {
+       "claim": "Sigfox's partner directory lists Sigfox Poland as the Sigfox operator in Poland, supporting logistics, asset tracking, utilities and smart-city projects. Current coverage extent was not confirmed.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://partners.sigfox.com/companies/sigfox-poland",
+       "sourceTitle": "Sigfox Poland (Sigfox Partner Network)"
+      },
+      {
+       "claim": "Sigfox's 0G coverage page lists Poland: Sigfox Poland among its operator markets.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.sigfox.com/en/coverage",
+       "sourceTitle": "0G Network Coverage (Sigfox)"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "PARTIAL",
+     "band": "EU868",
+     "evidence": [
+      {
+       "claim": "Netemera operates Poland's first public LoRaWAN IoT network, offering connectivity in the 17 biggest cities.",
+       "value": 17,
+       "unit": "cities",
+       "sourceUrl": "https://www.rfidjournal.com/?p=70024",
+       "sourceTitle": "Netemera launches nationwide IoT LoRaWAN network in Poland (RFID Journal)"
+      },
+      {
+       "claim": "Poland's National Institute of Telecommunications notes operators have deployed LoRaWAN gateways in selected Polish cities.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.gov.pl/web/national-institute-of-telecommunications/lora-under-the-microscope",
+       "sourceTitle": "LoRa under the microscope (National Institute of Telecommunications)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "countryCode": "RO",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 5.0,
+     "reasoning": "Theft from Romania's railway is frequent: CFR has reported thefts about 13 times a day, losses from scrap-metal thieves of EUR4.3m, and repeated thefts of signalling cables and relays that delay dozens of trains, for example on Bucharest-Constanta. Utility and telecom theft is less documented. Above the Germany anchor (~4.5) but well below the UK (~6).",
+     "evidence": [
+      {
+       "claim": "CFR reports being robbed by thieves about 13 times a day.",
+       "value": 13,
+       "unit": "thefts/day",
+       "sourceUrl": "https://evz.ro/936468.html",
+       "sourceTitle": "CFR, pradat de hoti. Se intampla de 13 ori pe zi (EVZ)"
+      },
+      {
+       "claim": "Scrap-metal thieves caused losses of EUR4.3m to CFR.",
+       "value": 4300000,
+       "unit": "EUR",
+       "sourceUrl": "https://evz.ro/hotii-de-fier-vechi-au-pagubit-cfr-ul-cu-43-milioane-de-euro-926381.html",
+       "sourceTitle": "Hotii de fier vechi au pagubit CFR-ul cu 4,3 milioane de euro (EVZ)"
+      },
+      {
+       "claim": "Thieves steal signalling relays, cables and even barriers from the railway, delaying 44 trains on Bucharest-Constanta in one incident and endangering safety.",
+       "value": 44,
+       "unit": "trains delayed",
+       "sourceUrl": "https://www.digi24.ro/stiri/jaf-pe-calea-ferata-hotii-fura-relee-de-semnalizare-cabluri-sau-chiar-barierele-si-pun-in-pericol-siguranta-feroviara-3396913",
+       "sourceTitle": "Jaf pe calea ferata (Digi24)"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 6.0,
+     "reasoning": "Romania has no foreign exchange restrictions, applies EU CE/RED rules for EU868 devices, and gives EU-SADC EPA preferences to South African goods. English is widely spoken in IT and business. Smaller integrator depth, Romanian-language public tenders and slower procurement put it below Western Europe, around Italy.",
+     "evidence": [
+      {
+       "claim": "The US Commercial Service says Romania has no foreign exchange restrictions.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.trade.gov/country-commercial-guides/romania-trade-financing",
+       "sourceTitle": "Romania Country Commercial Guide: Trade Financing (trade.gov)"
+      },
+      {
+       "claim": "The National Bank of Romania's foreign exchange regulation ensures convertibility of current and capital transactions for residents and non-residents.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://bnr.ro/apage.aspx?pid=2744",
+       "sourceTitle": "Regulation on Foreign Exchange Regime (BNR)"
+      },
+      {
+       "claim": "The EU has fully or partially removed duties on 97.8% of South African imports under the EU-SADC EPA.",
+       "value": 97.8,
+       "unit": "% of SA imports",
+       "sourceUrl": "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/south-africa_en",
+       "sourceTitle": "EU trade relations with South Africa (European Commission)"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 4.5,
+     "reasoning": "Romania's distribution grid is largely overhead outside cities. Operators are actively undergrounding (for example, Retele Electrice replacing 20 kV overhead lines with about 50 km of underground cable in Ilfov, and upgrading underground MV/LV in Bucharest), and CFR has a large signalling estate. No national underground km figure was found. Mid-scale, between Botswana (~2) and the larger Western European networks.",
+     "evidence": [
+      {
+       "claim": "Retele Electrice (PPC) replaced a 20 kV overhead line with 49.69 km of underground MV cable in Ilfov (Dascalu and Petrachioaia) and extended the LV network by 16.77 km.",
+       "value": 49.69,
+       "unit": "km underground MV cable",
+       "sourceUrl": "https://www.reteleelectrice.ro/wp-content/uploads/rer-power-grid-investements-dascalu-petrachioaia.pdf",
+       "sourceTitle": "RER power grid investments Dascalu-Petrachioaia (Retele Electrice)"
+      },
+      {
+       "claim": "Retele Electrice's 2025 programme built 303 km of new and modernised 453 km of MV lines.",
+       "value": 303,
+       "unit": "km new MV lines (2025)",
+       "sourceUrl": "https://www.reteleelectrice.ro/wp-content/uploads/2025-investments-rer.pdf",
+       "sourceTitle": "2025 investments (Retele Electrice Romania)"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 4.5,
+     "reasoning": "Budgets are modest. Retele Electrice, one of three main distributors, invested about RON1.4bn (about EUR280m) in 2025, and Electrica relies partly on EIB financing. CFR Infrastructura is chronically underfunded. Close to the South Africa anchor (~5), slightly lower given the weak rail finances.",
+     "evidence": [
+      {
+       "claim": "Retele Electrice Romania invested about RON1.4bn in 2025, with about RON1.2bn of projects put into operation and 2 million smart meters installed.",
+       "value": 1400000000,
+       "unit": "RON (2025)",
+       "sourceUrl": "https://www.reteleelectrice.ro/wp-content/uploads/2025-investments-rer.pdf",
+       "sourceTitle": "2025 investments (Retele Electrice Romania)"
+      },
+      {
+       "claim": "The EIB is financing a 2024-2026 modernisation and expansion programme promoted by Distributie Energie Electrica Romania (Electrica Group).",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.eib.org/en/projects/all/20200391",
+       "sourceTitle": "EIB project summary sheet"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "PARTIAL",
+     "operator": "Simple IoT",
+     "evidence": [
+      {
+       "claim": "Simple IoT launched the Sigfox network in Romania covering major cities (Bucharest, Ploiesti, Constanta, Brasov, Sibiu, Cluj-Napoca, Timisoara, Arad and others), targeting over 50% population coverage. Current status was not confirmed.",
+       "value": 50,
+       "unit": "% population target",
+       "sourceUrl": "https://www.thediplomat.ro/?p=1301",
+       "sourceTitle": "Sigfox IoT network launches in Romania via Simple IoT operator (The Diplomat Bucharest)"
+      },
+      {
+       "claim": "Sigfox's partner directory lists Simple IoT as the Sigfox operator for Romania.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://partners.sigfox.com/companies/simple-iot",
+       "sourceTitle": "Simple IoT (Sigfox Partner Network)"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "PARTIAL",
+     "band": "EU868",
+     "evidence": [
+      {
+       "claim": "Orange Romania announced full LoRaWAN coverage in Bucharest and Iasi for smart-city applications.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.mobilissimo.ro/stiri-diverse/orange-romania-ofera-acum-acoperire-completa-lorawan-in-iasi-si-bucuresti",
+       "sourceTitle": "Orange Romania ofera acum acoperire completa LoRaWAN in Iasi si Bucuresti (Mobilissimo)"
+      },
+      {
+       "claim": "The Things Network has community LoRaWAN groups in Bucharest, Timisoara and Magurele.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.thethingsnetwork.org/community/bucharest/",
+       "sourceTitle": "The Things Network Bucharest"
       }
      ]
     }
@@ -3330,6 +4925,158 @@
        "unit": null,
        "sourceUrl": "https://www.cst.gov.sa/en/media-center/news/N2026031101",
        "sourceTitle": "CST Releases the IoT Landscape Map for IoT Service Providers in Saudi Arabia"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "countryCode": "TH",
+   "factors": [
+    {
+     "factor": "SEVERITY",
+     "suggestedScore": 5.5,
+     "reasoning": "Copper cable theft is frequent in Thailand across rail (SRT trackside cables, Red Line signalling cables), telecoms (NT/TOT cable theft with one Nakhon Sawan gang causing over 20 million baht damage by tunnelling into underground conduits) and power/streetlighting (motorway blackouts, a copper busbar theft halting a 100-million-baht PEA project), and Bangkok has launched a dedicated 'Shock the Thieves' operation. Serious but below the UK (~6) in documented aggregate impact.",
+     "evidence": [
+      {
+       "claim": "SRT pursued civil and criminal cases over theft of Dark Red Line cables, which disrupted signal transmission for the rail system.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.nationthailand.com/in-focus/40006659",
+       "sourceTitle": "The Nation: SRT to pursue civil, criminal cases over theft of Dark Red Line cables"
+      },
+      {
+       "claim": "A copper busbar theft halted a 100-million-baht PEA power project in Khlong Sam (February 2026).",
+       "value": 100000000,
+       "unit": "THB project",
+       "sourceUrl": "https://www.khaosodenglish.com/news/2026/02/15/copper-busbar-theft-halts-100-million-baht-khlong-sam-power-project/amp/",
+       "sourceTitle": "Khaosod English: Copper busbar theft halts 100-million-baht Khlong Sam power project"
+      },
+      {
+       "claim": "Bangkok Governor Chadchart launched a 'Shock the Thieves' operation to combat cable theft.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.nationthailand.com/thailand/bangkok/40051160",
+       "sourceTitle": "The Nation: Chadchart launches Shock the Thieves operation"
+      },
+      {
+       "claim": "A repeat railway thief in Chachoengsao caused millions of baht in cable damage.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://thethaiger.com/hot-news/crime/chachoengsao-railway-thief-causes-millions-in-cable-damage",
+       "sourceTitle": "The Thaiger: Chachoengsao railway thief causes millions in cable damage"
+      }
+     ]
+    },
+    {
+     "factor": "EASE_OF_ENTRY",
+     "suggestedScore": 5.5,
+     "reasoning": "NBTC approval is mandatory for telecom equipment, but LPWAN devices can often go via Class B (accredited lab reports) or SDoC routes, and importers/distributors can apply. Paying foreign suppliers in USD for imports is routine. However business is conducted largely in Thai, and the Foreign Business Act limits foreign-owned distribution, so reliance on Thai resellers is high. Between Nigeria (~4) and US (~7).",
+     "evidence": [
+      {
+       "claim": "NBTC approval is mandatory for any telecommunication product imported, sold or used in Thailand.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.nemko.com/blog/changes-in-thailands-approval-requirements-for-telecom-equipment?hs_amp=true",
+       "sourceTitle": "Nemko: Changes in Thailand's approval requirements for telecom equipment"
+      },
+      {
+       "claim": "Thailand classifies equipment into three types: Class A needs NBTC testing and certification, Class B can use accredited lab reports, and SDoC items need only a declaration of conformity.",
+       "value": 3,
+       "unit": "equipment classes",
+       "sourceUrl": "https://www.tuvsud.com/en/services/product-certification/global-market-access/thailand",
+       "sourceTitle": "TÜV SÜD: Global Market Access Thailand"
+      },
+      {
+       "claim": "NBTC public guide on submission of Supplier's Declaration of Conformity for telecom equipment.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.nbtc.go.th/getattachment//Services/คู่มือประชาชน/37466/29-Submission-of-Supplier’s-Declaration-of-Conformity-Form.pdf?lang=en-US",
+       "sourceTitle": "NBTC: Submission of Supplier's Declaration of Conformity Form"
+      }
+     ]
+    },
+    {
+     "factor": "NETWORK",
+     "suggestedScore": 5.5,
+     "reasoning": "Thailand has an extensive national rail network with copper signalling (plus new Red Line and double-track projects), a large legacy NT/TOT copper network in underground conduits, and MEA is undergrounding Bangkok's power distribution (tens of km done, 236 km more planned). Most PEA provincial distribution is overhead. Mid-range between NZ (~3) and Germany (~8).",
+     "evidence": [
+      {
+       "claim": "MEA plans to expand Bangkok's underground power cable project by another 236.1 km by 2027; nearly 50 km had been buried with 187.5 km to go in an earlier phase.",
+       "value": 236.1,
+       "unit": "km planned UG",
+       "sourceUrl": "https://www.nationthailand.com/in-focus/40003835",
+       "sourceTitle": "The Nation: Almost 50km of Bangkok's overhead cables buried, another 187.5km to go"
+      },
+      {
+       "claim": "In Krabi, a TOT technician said telecom cables in six districts had been stolen, valued at around Bt1 million, reflecting an extensive legacy copper network.",
+       "value": 1000000,
+       "unit": "THB",
+       "sourceUrl": "https://www.nationthailand.com/news/30348955",
+       "sourceTitle": "The Nation: Four arrested for cable theft in Krabi"
+      }
+     ]
+    },
+    {
+     "factor": "ABILITY_TO_PAY",
+     "suggestedScore": 6.0,
+     "reasoning": "State utilities MEA, PEA and EGAT and the SRT are reasonably well funded upper-middle-income state enterprises; the cabinet approved billions of baht for undergrounding and MEA's citywide plan is reported up to 140 billion baht. NT is financially weaker. Above South Africa (~5), below UAE (~8).",
+     "evidence": [
+      {
+       "claim": "Cabinet approved a 3.6 billion baht spend to speed up putting Bangkok's electrical cabling underground.",
+       "value": 3600000000,
+       "unit": "THB",
+       "sourceUrl": "https://thethaiger.com/news/bangkok/cabinet-go-ahead-for-3-6-billion-baht-spend-to-put-electrical-cabling-underground",
+       "sourceTitle": "The Thaiger: Cabinet go-ahead for 3.6 billion baht underground cabling spend"
+      },
+      {
+       "claim": "MEA moved cables underground on Ratchadaphisek-Asok with a budget of 2,360 million baht.",
+       "value": 2360000000,
+       "unit": "THB",
+       "sourceUrl": "https://www.bangkokpost.com/thailand/pr/1776189/mea-moves-cables-underground-ratchadaphisek-asok",
+       "sourceTitle": "Bangkok Post: MEA moves cables underground Ratchadaphisek-Asok"
+      }
+     ]
+    }
+   ],
+   "coverage": {
+    "sigfox": {
+     "status": "UNKNOWN",
+     "operator": "Things On Net",
+     "evidence": [
+      {
+       "claim": "Things On Net Co., Ltd. launched the Sigfox 0G network in Thailand as the exclusive operator, initially covering Bangkok and major cities with plans for 85% population coverage; current status unconfirmed.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://sigfox.com/?p=1580",
+       "sourceTitle": "Sigfox: Things On Net launched Sigfox 0G network dedicated to IoT"
+      },
+      {
+       "claim": "Sigfox's coverage page lists Things On Net as the Thai 0G operator.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://sigfox.com/en/coverage",
+       "sourceTitle": "Sigfox 0G Network Coverage"
+      }
+     ]
+    },
+    "lorawan": {
+     "status": "PARTIAL",
+     "band": "AS923",
+     "evidence": [
+      {
+       "claim": "CAT Telecom (now NT) selected Actility ThingPark to power the rollout of a Thai national LoRaWAN IoT network (2018); completion not confirmed.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.actility.com/cat-telecom-selects-actility-to-power-rollout-of-thai-national-iot-communication-network/",
+       "sourceTitle": "Actility: CAT Telecom selects Actility for Thai national IoT network"
+      },
+      {
+       "claim": "The Things Network has a Bangkok community building open LoRaWAN coverage.",
+       "value": null,
+       "unit": null,
+       "sourceUrl": "https://www.thethingsnetwork.org/community/bangkok/",
+       "sourceTitle": "The Things Network Bangkok"
       }
      ]
     }
