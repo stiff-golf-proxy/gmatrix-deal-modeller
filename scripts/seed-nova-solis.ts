@@ -4,7 +4,7 @@
  *   A  Service (lease), 36 months, R 133 per unit per month
  *   B  Service (lease), 60 months, R 99 per unit per month
  *   C  Outright sale at R 3 110 per unit, plus a R 40 monthly service fee (5 years)
- * Create-only: skipped when a Nova Solis deal already exists.
+ * Create-only: skipped once this BTT2 deal exists. An existing Nova Solis customer is reused.
  *
  *   npx tsx scripts/seed-nova-solis.ts
  */
@@ -47,8 +47,8 @@ function costs(classification: 'HARDWARE' | 'ANNUITY', termMonths: number, withC
 async function main() {
   const prisma = new PrismaClient();
   try {
-    if (await prisma.deal.findFirst({ where: { customer: { companyName: { startsWith: 'Nova Solis' } } }, select: { id: true } })) {
-      console.info('[nova-solis] already in the portfolio (left alone)');
+    if (await prisma.deal.findFirst({ where: { title: TITLE }, select: { id: true } })) {
+      console.info('[nova-solis] BTT2 deal already in the portfolio (left alone)');
       return;
     }
     const owner = await prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' }, select: { id: true } });
@@ -77,7 +77,8 @@ async function main() {
     ].map((d, i) => ({ ...d, autoName: false, name: ['A · Service 36 months', 'B · Service 60 months', 'C · Outright sale + service'][i]! }));
 
     const deal = await prisma.$transaction(async (tx) => {
-      const customer = await tx.customer.create({ data: { companyName: 'Nova Solis (Pty) Ltd' } });
+      // Nova Solis may already be a customer (earlier deals): add this deal to the same record.
+      const customer = (await tx.customer.findFirst({ where: { companyName: { startsWith: 'Nova Solis', mode: 'insensitive' } }, orderBy: { createdAt: 'asc' } })) ?? (await tx.customer.create({ data: { companyName: 'Nova Solis (Pty) Ltd' } }));
       const reference = await nextReference(tx);
       const d = await tx.deal.create({
         data: {
