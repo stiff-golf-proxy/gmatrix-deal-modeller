@@ -337,6 +337,9 @@ model Deal {
   // Options model (lib/deals/options): service / sale / combined options on one set of costs, with
   // revenue and gross profit split into hardware and service. Null when the deal doesn't use it.
   optionsModel      Json?
+  // Strategy allocation (lib/strategy/segments): REGIONAL across the pillars and their sub-sets, or
+  // INTERNATIONAL across countries, as percentages that add to 100. Null = not allocated yet.
+  allocation        Json?
   exclusivities     Exclusivity[]
   notes             String?
   createdAt         DateTime      @default(now())
@@ -926,4 +929,22 @@ model ResearchRun {
 
   @@index([countryId, startedAt])
   @@index([status])
+}
+
+// Regional strategy (lib/strategy/segments): the pillars the local business is run on (Infrastructure
+// Security — Government, Telcos, Tracking…) and their sub-sets (parentId set). Deals allocate to them.
+// Archived rather than deleted, so allocations that name a segment keep reading.
+model StrategySegment {
+  id          String            @id @default(cuid())
+  name        String
+  description String?
+  parentId    String?
+  parent      StrategySegment?  @relation("SegmentTree", fields: [parentId], references: [id])
+  children    StrategySegment[] @relation("SegmentTree")
+  sortOrder   Int               @default(0)
+  archived    Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([parentId])
 }

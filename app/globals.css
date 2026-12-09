@@ -42,6 +42,11 @@
   --series-3: #00a383;
   --series-4: #6a4ce2;
   --series-5: #d6467f;
+  /* Two more for seven-part views (pipeline by pillar). Order validated with the palette checker in
+     both modes: blue, orange, aqua, violet, yellow, magenta, green. Yellow is below 3:1 on white, so
+     these views always label values beside the colour. */
+  --series-yellow: #f2a600;
+  --series-green: #008a17;
   --series-other: #8e8e93;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.04);
@@ -75,6 +80,8 @@
     --series-3: #00a888;
     --series-4: #9887ef;
     --series-5: #e24d8b;
+    --series-yellow: #d28e05;
+    --series-green: #0aac23;
     --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06);
     --shadow-sheet: 0 10px 40px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.08);
   }
@@ -106,6 +113,8 @@
   --series-3: #00a888;
   --series-4: #9887ef;
   --series-5: #e24d8b;
+  --series-yellow: #d28e05;
+  --series-green: #0aac23;
   --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06);
   --shadow-sheet: 0 10px 40px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.08);
 }

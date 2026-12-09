@@ -37,6 +37,8 @@ import type { OptionsModel } from "@/lib/deals/options";
 import { OptionsModelView } from "./options/OptionsModelView";
 import { StartOptions } from "./options/StartOptions";
 import { DetailedModel } from "./options/DetailedModel";
+import { AllocationCard } from "./AllocationCard";
+import type { Allocation, Pillar } from "@/lib/strategy/segments";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -84,6 +86,7 @@ export function DealWorkspace({
   advice = [],
   programme = null,
   optionsModel = null,
+  strategy = null,
 }: {
   deal: DealMeta;
   scenarios: ScenarioDraft[];
@@ -104,6 +107,12 @@ export function DealWorkspace({
   programme?: ProgrammeBrief | null;
   /** The deal's three options (lib/deals/options), if it has them. */
   optionsModel?: OptionsModel | null;
+  /** Where the deal sits in the strategy (Regional pillars or International countries). */
+  strategy?: {
+    allocation: Allocation | null;
+    pillars: Pillar[];
+    countries: { code: string; name: string; market: boolean }[];
+  } | null;
 }) {
   const [save, setSave] = useState<{ state: SaveState; message?: string }>({
     state: "idle",
@@ -324,6 +333,16 @@ export function DealWorkspace({
             </span>
             <ArrowRight className="size-4 shrink-0 text-label-2" aria-hidden />
           </Link>
+        ) : null}
+        {strategy && deal.isCurrent ? (
+          <AllocationCard
+            dealId={deal.id}
+            initial={strategy.allocation}
+            pillars={strategy.pillars}
+            countries={strategy.countries}
+            editable={deal.pipelineEditable}
+            onSaveStateChange={onSave}
+          />
         ) : null}
         {optionsModel ? (
           <>
