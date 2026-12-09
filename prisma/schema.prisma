@@ -334,6 +334,9 @@ model Deal {
   // Programme model (lib/programme): the opportunity as revenue streams on a shared rollout, with
   // cases and an assumption register. Null on deals modelled only as Sale / Rental scenarios.
   programme         Json?
+  // Options model (lib/deals/options): service / sale / combined options on one set of costs, with
+  // revenue and gross profit split into hardware and service. Null when the deal doesn't use it.
+  optionsModel      Json?
   exclusivities     Exclusivity[]
   notes             String?
   createdAt         DateTime      @default(now())
