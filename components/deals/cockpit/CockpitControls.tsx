@@ -140,8 +140,6 @@ function SharedControls({ d, both, other, hl, update, disabled }: { d: ScenarioD
         {termMismatch ? <p className="text-caption text-caution">The {other!.type === 'SALE' ? 'sale' : 'rental'} is on {other!.termMonths} months. Pick a term to put both on the same one.</p> : null}
       </div>
 
-      {/* G Matrix doesn't charge installation (Dec 2026). Shown only to clear an old non-zero fee. */}
-      {d.installationFee > 0 ? <NumberField label="Old once-off fee — set to 0" prefix="R" value={d.installationFee} onChange={(installationFee) => update({ installationFee })} disabled={disabled} hint="We don’t charge installation. Clear this to remove it from the deal." /> : null}
 
       <Slider
         label="Escalation a year"

@@ -116,7 +116,7 @@ export const AMADLOZI: ProgrammeDraft = {
       costStatus: 'ASSUMED',
       startMonth: 5,
       months: 74,
-      note: 'From pilot installation. Cost assumed at 55% GP — confirm the dedicated server and support time.',
+      note: 'From the pilot. Cost assumed at 55% GP — confirm the dedicated server and support time.',
     },
     {
       key: 'exclusivity',
