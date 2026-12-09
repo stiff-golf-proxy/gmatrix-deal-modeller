@@ -11,7 +11,6 @@ export const scenarioPatchSchema = z.object({
   name: z.string().trim().min(1).max(60).optional().describe('Rename the scenario.'),
   type: z.enum(['SALE', 'RENTAL', 'CUSTOM']).optional(),
   termMonths: z.number().int().min(1).max(120).optional(),
-  installationFee: money.optional(),
   escalationPct: z.number().min(0).max(50).optional(),
   platformFeeAnnual: money.optional().describe('Sale only: platform fee per unit per year.'),
   discountRatePct: z.number().min(0).max(100).optional(),
@@ -111,7 +110,6 @@ export function applyScenarioPatch(d: ScenarioDraft, patch: ScenarioPatch, catal
     next = { ...next, type: patch.type, escalationPct: patch.type === 'SALE' ? 0 : next.escalationPct, lines: fillMissingPrices(next.lines, patch.type, catalogue) };
   }
   set('termMonths', patch.termMonths, 'Term', (x) => `${x} months`);
-  set('installationFee', patch.installationFee, 'Installation fee', (x) => fmt(x as number));
   set('escalationPct', patch.escalationPct, 'Escalation', (x) => `${x}%`);
   set('platformFeeAnnual', patch.platformFeeAnnual, 'Platform fee per unit / year', (x) => fmt(x as number));
   set('discountRatePct', patch.discountRatePct, 'Discount rate', (x) => `${x}%`);
@@ -239,7 +237,7 @@ export function changedAreas(patch: ScenarioPatch): string[] {
   const a = new Set<string>();
   if (patch.type) a.add('type');
   if (patch.lines) a.add('lines');
-  if (patch.termMonths !== undefined || patch.installationFee !== undefined || patch.platformFeeAnnual !== undefined) a.add('deal');
+  if (patch.termMonths !== undefined || patch.platformFeeAnnual !== undefined) a.add('deal');
   if (patch.escalationPct !== undefined || patch.discountRatePct !== undefined || patch.billingTiming !== undefined || patch.salePaymentMonth !== undefined) a.add('more');
   if (patch.funding) a.add('funding');
   if (patch.custom) a.add('custom');

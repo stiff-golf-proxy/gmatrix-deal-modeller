@@ -109,7 +109,7 @@ export const NETSTREAM: ProgrammeDraft = {
     { label: 'Exchange rate', value: 'R18.00 (spot ~R17.42)', status: 'ASSUMED', impact: 'HIGH', note: '3.3% cushion. Movement beyond ±3% passes through at cost — protects rand GP, not GM %.' },
     { label: 'Supply terms gap', value: '100% with order vs 50/50 + 30 days quoted', status: 'CONFIRMED', impact: 'HIGH', note: 'The gap is ours to fund; the wave structure keeps it manageable.' },
     { label: 'Own-tag development', value: 'Tooling, firmware, ICASA, BT SIG, testing', status: 'TBC', impact: 'HIGH', note: 'Excluded from the client price and from this model. Quote each line before the Phase 0 gate.' },
-    { label: 'Gateway installation', value: 'Quoted on survey', status: 'TBC', impact: 'MEDIUM', note: '300 sites. Get a per-site rate before Phase 0 closes.' },
+    { label: 'Gateway fitting', value: 'By the client', status: 'CONFIRMED', impact: 'LOW', note: 'G Matrix does not do installations. The client or its contractor fits the 300 gateways.' },
     { label: 'Hazardous-area classification', value: 'Unanswered', status: 'TBC', impact: 'MEDIUM', note: 'An intrinsic-safety route changes certification and unit cost.' },
     { label: 'Pilot go / no-go', value: '70% chance of Go', status: 'ASSUMED', impact: 'HIGH', note: 'Our estimate for the risk-weighted view; the client can stop at the pilot gate.' },
     { label: 'Deployment pace', value: '50% live by month 12, 100% by month 18', status: 'ASSUMED', impact: 'MEDIUM', note: 'Tags fitted as cylinders pass through the plants.' },

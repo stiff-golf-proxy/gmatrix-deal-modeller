@@ -48,7 +48,7 @@ export const ALL_PROGRAMMES: Record<string, OpportunityRecord> = {
       reference: 'GMS-2026-NIS-003 Rev 1.0',
       stageChangedAt: '2026-12-04',
       expectedCloseDate: '2027-01-03',
-      nextAction: 'Client to choose capital or subscription; quote own-tag development and installation before Phase 0; confirm hazardous areas.',
+      nextAction: 'Client to choose capital or subscription; quote own-tag development before Phase 0; confirm hazardous areas.',
       notes: 'Bluetooth basis; replaces the ultrasonic LPG work. Valid 30 days from 4 Dec 2026.',
     },
     programme: NETSTREAM,

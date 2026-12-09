@@ -172,7 +172,6 @@ export const TOOLS: AdvisorTool[] = [
               type: draft.type,
               termMonths: draft.termMonths,
               lines: draft.lines.map((l) => ({ product: l.description, productId: l.productId, quantity: l.quantity, unitSalePrice: l.unitSalePrice, monthlyFee: l.monthlyFee, rolloutTiming: draft.rollout.enabled ? l.timing : undefined, ...(ctx.customerMode ? {} : { unitCost: l.unitCost }) })),
-              installationFee: draft.installationFee,
               escalationPct: draft.escalationPct,
               platformFeeAnnual: draft.platformFeeAnnual,
               resellerServiceFeesOnSale: draft.saleServiceFees || undefined,

@@ -108,7 +108,7 @@ export const PECANWOOD: ProgrammeDraft = {
     { label: 'Renewal rate', value: '85% a year', status: 'ASSUMED', impact: 'HIGH', note: 'Renewals carry the long-term value; nothing commits residents beyond 12 months unless the 3-year option is taken.' },
     { label: 'Plan mix', value: 'All on 15 messages', status: 'ASSUMED', impact: 'LOW', note: 'Bidvest Protea Coin to confirm the expected mix.' },
     { label: 'Activation pace', value: 'Months 4–9', status: 'ASSUMED', impact: 'LOW', note: 'Subscriptions start on activation; unactivated buttons start at 12 months after delivery.' },
-    { label: 'Indoor beacons, installation, integration', value: 'Excluded', status: 'TBC', impact: 'LOW', note: 'RAMAC DOT beacons quoted after a site visit.' },
+    { label: 'Indoor beacons and integration', value: 'Excluded', status: 'TBC', impact: 'LOW', note: 'RAMAC DOT beacons quoted after a site visit.' },
   ],
   cases: [
     {

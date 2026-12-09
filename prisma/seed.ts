@@ -131,7 +131,7 @@ async function main() {
     type: 'SALE',
     termMonths: 36,
     lines: [{ description: pro.name, quantity: 80, unitCost: 1850, unitSalePrice: 3200 }],
-    installationFee: 18000,
+    installationFee: 0,
     escalationPct: 0,
     platformFeeAnnual: 300,
     additionalCosts: [{ label: 'Installation labour', amount: 150, frequency: 'ONCE_OFF', basis: 'PER_UNIT', classification: 'HARDWARE' }, { label: 'SIM & data', amount: 18, frequency: 'MONTHLY', basis: 'PER_UNIT', classification: 'ANNUITY' }],
@@ -142,7 +142,7 @@ async function main() {
     type: 'RENTAL',
     termMonths: 36,
     lines: [{ description: pro.name, quantity: 120, unitCost: 1850, monthlyFee: 189 }, { description: lite.name, quantity: 40, unitCost: 1100, monthlyFee: 129 }],
-    installationFee: 25000,
+    installationFee: 0,
     escalationPct: 6,
     platformFeeAnnual: 0,
     additionalCosts: [
