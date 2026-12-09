@@ -8,20 +8,28 @@ const start = () => {
 };
 
 describe('ownership', () => {
-  it('looks through G-Matrix into the JV', () => {
-    const { entities, holdings } = start();
-    const u = ultimateOwners('fidelity-jv', entities, holdings);
-    expect(u.find((s) => s.ownerId === 'fidelity')?.pct).toBe(50);
-    expect(u.find((s) => s.ownerId === 'ggg')?.pct).toBe(25);
-    // V-Matrix is the top of its chain (its owners aren't in the SHA), so it shows at 25%.
-    expect(u.find((s) => s.ownerId === 'vmatrix')?.pct).toBe(25);
-    expect(u.find((s) => s.ownerId === 'ggg')?.paths).toEqual([['Gerber Goldschmidt Group (SA)', 'G Matrix Systems']]);
+  it('looks through a holding company to its owners', () => {
+    const entities: Entity[] = ['top', 'mid', 'jv', 'partner'].map((id) => ({ id, name: id, kind: 'COMPANY', jurisdiction: 'ZA', status: 'EXISTING', role: null, notes: null }));
+    const holdings: Holding[] = [
+      { holderId: 'top', heldId: 'mid', pct: 50, status: 'EXISTING' },
+      { holderId: 'mid', heldId: 'jv', pct: 50, status: 'EXISTING' },
+      { holderId: 'partner', heldId: 'jv', pct: 50, status: 'EXISTING' },
+    ];
+    const u = ultimateOwners('jv', entities, holdings);
+    expect(u.find((s) => s.ownerId === 'partner')?.pct).toBe(50);
+    expect(u.find((s) => s.ownerId === 'top')?.pct).toBe(25);
+    expect(u.find((s) => s.ownerId === 'top')?.paths).toEqual([['top', 'mid']]);
     expect(u.reduce((s, x) => s + x.pct, 0)).toBeCloseTo(100);
+  });
+
+  it('starts without the Fidelity and Harambe JVs', () => {
+    const { entities } = start();
+    expect(entities.some((e) => /fidelity|harambe/i.test(e.name))).toBe(false);
   });
 
   it('can leave proposed links out', () => {
     const { entities, holdings } = start();
-    const u = ultimateOwners('fidelity-jv', entities, holdings, { includeProposed: false });
+    const u = ultimateOwners('mauritius', entities, holdings, { includeProposed: false });
     expect(u).toEqual([{ ownerId: UNALLOCATED, pct: 100, proposed: false, paths: [] }]);
   });
 
@@ -34,11 +42,11 @@ describe('ownership', () => {
     expect([trust.jurisdiction, trust.status]).toEqual(['MU', 'PROPOSED']);
   });
 
-  it('flags GGG across G-Matrix, crAIg and the JVs', () => {
+  it('flags GGG across G-Matrix and crAIg', () => {
     const { entities, holdings } = start();
     const groups = relatedParties(entities, holdings);
     const ggg = groups.find((g) => g.ownerId === 'ggg')!;
-    expect(ggg.stakes.map((s) => s.id).sort()).toEqual(['craig', 'fidelity-jv', 'gmatrix', 'harambe-jv']);
+    expect(ggg.stakes.map((s) => s.id).sort()).toEqual(['craig', 'gmatrix']);
   });
 
   it('reports over-allocation and cycles', () => {
@@ -52,7 +60,7 @@ describe('ownership', () => {
     const rows = layers(entities, holdings);
     const row = (id: string) => rows.findIndex((r) => r.includes(id));
     expect(row('ggg')).toBeLessThan(row('gmatrix'));
-    expect(row('gmatrix')).toBeLessThan(row('fidelity-jv'));
+    expect(row('gasson-trust')).toBeLessThan(row('mauritius'));
     expect(rows.flat()).toHaveLength(entities.length);
   });
 });
