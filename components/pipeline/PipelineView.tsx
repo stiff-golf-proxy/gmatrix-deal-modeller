@@ -1,5 +1,7 @@
 'use client';
 
+import { ContributionCard } from '@/components/insights/ContributionCard';
+import type { ContributionData } from '@/lib/insights/contributionsData';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, CalendarClock, Clock, FileUp, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -34,7 +36,7 @@ const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateStri
 const dateLabel = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }) : '—');
 const selCls = 'min-h-11 rounded-[var(--radius-control)] bg-surface-2 px-3 text-subhead text-label';
 
-export function PipelineView({ data, customers, resellers }: { data: PipelineData; customers: { id: string; name: string }[]; resellers: { id: string; name: string }[] }) {
+export function PipelineView({ data, contributions, customers, resellers }: { data: PipelineData; contributions?: ContributionData; customers: { id: string; name: string }[]; resellers: { id: string; name: string }[] }) {
   const [view, setView] = useState<'board' | 'list' | 'forecast'>('board');
   const [rows, setRows] = useState(data.rows);
   const [notice, setNotice] = useState<string | null>(null);
@@ -69,6 +71,7 @@ export function PipelineView({ data, customers, resellers }: { data: PipelineDat
   return (
     <div className="space-y-6">
       <Headline data={data} />
+      {contributions ? <ContributionCard data={contributions} /> : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl

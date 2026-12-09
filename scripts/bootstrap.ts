@@ -55,6 +55,8 @@ async function main() {
     execFileSync('npx', ['tsx', 'scripts/seed-strategy.ts'], { stdio: 'inherit' });
     // Starting resellers for the network map (George Spencer, Florida). Create-only.
     execFileSync('npx', ['tsx', 'scripts/seed-network.ts'], { stdio: 'inherit' });
+    // Regional pillars (Infrastructure Security, Telcos, Tracking…). Create-only.
+    execFileSync('npx', ['tsx', 'scripts/seed-segments.ts'], { stdio: 'inherit' });
     // Candidate countries for Markets, unscored. Create-only.
     execFileSync('npx', ['tsx', 'scripts/seed-markets.ts'], { stdio: 'inherit' });
     // Desk research for those countries: suggested scores and coverage, as research runs. Once per country.

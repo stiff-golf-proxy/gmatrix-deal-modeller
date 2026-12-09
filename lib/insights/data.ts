@@ -31,7 +31,8 @@ export interface DealInsight {
   modelled: boolean;
   structure: 'SALE' | 'RENTAL' | 'CUSTOM' | null;
   /** Set when the figures come from the deal's opportunity model (no quote scenario to run). */
-  programme: { revenue: number; horizonMonths: number; costConfirmed: number } | null;
+  /** Revenue streams are named products (tags, repeaters, subscriptions); used to split by product. */
+  programme: { revenue: number; horizonMonths: number; costConfirmed: number; streams: { label: string; revenue: number }[] } | null;
   probability: number; // 0–1
   channelKey: string; // 'direct' or reseller id
   channelLabel: string;
@@ -58,7 +59,7 @@ export async function loadInsights(where: Prisma.DealWhereInput): Promise<DealIn
       try {
         const r = runProgramme(parseProgramme(deal.programme));
         const confirmed = r.metrics.confidence.cost;
-        programme = { revenue: r.totals.revenue, horizonMonths: r.horizon, costConfirmed: confirmed.CONFIRMED ?? 0 };
+        programme = { revenue: r.totals.revenue, horizonMonths: r.horizon, costConfirmed: confirmed.CONFIRMED ?? 0, streams: r.streams.filter((s) => s.enabled && s.revenue > 0).map((s) => ({ label: s.label, revenue: s.revenue })) };
         programmeGp = r.totals.gp;
       } catch {
         programme = null;

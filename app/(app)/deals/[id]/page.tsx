@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { DealWorkspace } from "@/components/deals/DealWorkspace";
 import { parseOptionsModel } from "@/lib/deals/options";
+import { COUNTRY_OPTIONS } from "@/lib/geo/countries";
+import { loadSegments } from "@/lib/strategy/loadSegments";
+import { parseAllocation, segmentTree } from "@/lib/strategy/segments";
 import {
   canEditDeal,
   canViewDeal,
@@ -65,6 +68,8 @@ export default async function DealPage({
     latestApproval,
     assumptions,
     advice,
+    segments,
+    marketCodes,
   ] = await Promise.all([
     getSetting("approvalRules"),
     listVersions(currentId),
@@ -91,7 +96,15 @@ export default async function DealPage({
       take: 5,
       select: { id: true, title: true, updatedAt: true },
     }),
+    loadSegments(),
+    prisma.marketCountry.findMany({ select: { countryCode: true } }),
   ]);
+  const markets = new Set(marketCodes.map((m) => m.countryCode));
+  const strategy = {
+    allocation: parseAllocation(deal.allocation),
+    pillars: segmentTree(segments),
+    countries: COUNTRY_OPTIONS.map((c) => ({ ...c, market: markets.has(c.code) })),
+  };
   const requester = latestApproval
     ? await prisma.user.findUnique({
         where: { id: latestApproval.requestedBy },
@@ -252,6 +265,7 @@ export default async function DealPage({
       lockedReason={lockedReason}
       programme={programme}
       optionsModel={optionsModel}
+      strategy={strategy}
     />
   );
 }
