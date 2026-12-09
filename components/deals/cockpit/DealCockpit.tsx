@@ -205,7 +205,7 @@ export function DealCockpit({
   );
   /** One scenario; in Both, its partner follows any shared input it touched. */
   const updateOne = (id: string, patch: Patch) => enqueue(id, patch, partnerOf(id));
-  /** Every scenario on screen gets the same change (quantity, term, installation, escalation). */
+  /** Every scenario on screen gets the same change (quantity, term, escalation). */
   const updateShown = (patch: Patch) => shown.forEach((d) => enqueue(d.id, patch, null));
 
   // ── Structure: create the missing sale or rental from the one we have. ──
@@ -375,7 +375,7 @@ export function DealCockpit({
                       ]}
                       className="w-full"
                     />
-                    <p className="px-1 text-caption text-label-2">Hardware lines, quantities, costs, installation and sizing apply to both.</p>
+                    <p className="px-1 text-caption text-label-2">Hardware lines, quantities, costs and sizing apply to both.</p>
                   </div>
                 ) : null}
 

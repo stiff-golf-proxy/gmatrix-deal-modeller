@@ -165,7 +165,7 @@ function OptionCard({ o }: { o: ProposalOption }) {
         <Text style={s.unit}>{head[1]}</Text>
       </Text>
       {o.monthly ? <Row label={`Monthly, ${o.units} units`} value={`${formatRand(o.monthly.excl)}\n${formatRand(o.monthly.incl)} incl. VAT`} /> : null}
-      {o.upfront.excl > 0 ? <Row label={o.monthly ? 'Installation' : 'Price'} value={`${formatRand(o.upfront.excl)}\n${formatRand(o.upfront.incl)} incl. VAT`} /> : null}
+      {o.upfront.excl > 0 ? <Row label={o.monthly ? 'Once-off, on delivery' : 'Price'} value={`${formatRand(o.upfront.excl)}\n${formatRand(o.upfront.incl)} incl. VAT`} /> : null}
       {o.platformFeeAnnualPerUnit ? <Row label="Platform access" value={`${formatRand(o.platformFeeAnnualPerUnit)} / unit / yr`} /> : null}
       {o.escalationPct ? <Row label="Annual increase" value={`${o.escalationPct}%`} /> : null}
       {o.schedule ? <Text style={[s.rowLabel, { marginTop: 4 }]}>{o.schedule}</Text> : null}

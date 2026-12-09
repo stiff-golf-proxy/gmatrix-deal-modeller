@@ -142,7 +142,7 @@ export function OptionsPdf(p: OptionsPdfProps) {
               <Cost value={formatRand(m.costs.hardwareUnit * m.units + m.costs.developmentTotal)} label="Hardware outlay, whole deal" />
             </View>
             <Text style={s.note}>
-              {m.costNote ? `${m.costNote} ` : ''}Hardware and service are priced separately, each with its own margin. No installation; escalation not modelled; cost of capital on the average funded hardware balance.
+              {m.costNote ? `${m.costNote} ` : ''}Hardware and service are priced separately, each with its own margin. Escalation not modelled; cost of capital on the average funded hardware balance.
             </Text>
           </View>
         ) : (

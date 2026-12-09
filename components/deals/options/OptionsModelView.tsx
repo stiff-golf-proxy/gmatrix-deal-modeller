@@ -352,7 +352,7 @@ function CostsPanel({ m, editable, setCost }: { m: OptionsModel; editable: boole
         <NumberField label="Cost to serve a month" prefix="R" value={m.costs.serveMonthly} onChange={(n) => setCost('serveMonthly', n)} disabled={!editable} hint="SIM, data, network, cloud, support" />
         <NumberField label="Cost of capital" suffix="% a year" value={m.costs.capitalPct} max={50} onChange={(n) => setCost('capitalPct', n)} disabled={!editable} hint="On hardware we fund (lease)" />
       </div>
-      <p className="mt-3 text-caption text-label-2">Changing a cost keeps the prices and moves the margins. No installation. Annual escalation is not modelled.</p>
+      <p className="mt-3 text-caption text-label-2">Changing a cost keeps the prices and moves the margins. Annual escalation is not modelled.</p>
     </div>
   );
 }

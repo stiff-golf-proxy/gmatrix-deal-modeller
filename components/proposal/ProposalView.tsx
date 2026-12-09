@@ -116,7 +116,7 @@ function OptionCard({ o, big }: { o: ProposalOption; big: boolean }) {
       </div>
       <dl className="space-y-1 text-footnote">
         {o.monthly ? <Line label={`Monthly, ${o.units} units`} value={`${formatRand(o.monthly.excl)} · ${formatRand(o.monthly.incl)} incl. VAT`} /> : null}
-        {o.upfront.excl > 0 ? <Line label={o.monthly ? 'Once-off installation' : 'Price'} value={`${formatRand(o.upfront.excl)} · ${formatRand(o.upfront.incl)} incl. VAT`} /> : null}
+        {o.upfront.excl > 0 ? <Line label={o.monthly ? 'Once-off, on delivery' : 'Price'} value={`${formatRand(o.upfront.excl)} · ${formatRand(o.upfront.incl)} incl. VAT`} /> : null}
         {o.platformFeeAnnualPerUnit ? <Line label="Platform access" value={`${formatRand(o.platformFeeAnnualPerUnit)} / unit / year`} /> : null}
         {o.escalationPct ? <Line label="Annual increase" value={`${o.escalationPct}%`} /> : null}
         {o.schedule ? <p className="text-label-2">{o.schedule}</p> : null}
