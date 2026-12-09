@@ -45,6 +45,9 @@ async function main() {
   // Nova Solis BTT2 deal with options A, B and C (create-only). It writes through lib/deals/repo,
   // which is server-only, hence the react-server condition.
   if (importMode === 'true' || importMode === 'new') execFileSync('npx', ['tsx', '--conditions=react-server', 'scripts/seed-nova-solis.ts'], { stdio: 'inherit' });
+  // G Matrix does not do installations (owner, 9 Dec 2026): clear any installation fee on open deals
+  // and the wording in the opportunity models. Issued versions keep their record. Idempotent.
+  execFileSync('npx', ['tsx', '--conditions=react-server', 'scripts/remove-installation.ts'], { stdio: 'inherit' });
   // Add the price list's products to the catalogue. Create-only, so safe to leave on.
   if (process.env.LOAD_PRICE_LIST === 'true') execFileSync('npx', ['tsx', 'scripts/load-price-list.ts'], { stdio: 'inherit' });
   // Structure from the signed SHA (replaces the earlier draft once) and the starting exclusivities. Safe to leave on.
