@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { DealWorkspace } from "@/components/deals/DealWorkspace";
+import { optionsModelSchema } from "@/lib/deals/options";
 import {
   canEditDeal,
   canViewDeal,
@@ -147,6 +148,9 @@ export default async function DealPage({
         : "View only — owned by " + deal.owner.name
     : undefined;
 
+  const parsedOptions = deal.optionsModel ? optionsModelSchema.safeParse(deal.optionsModel) : null;
+  const optionsModel = parsedOptions?.success ? parsedOptions.data : null;
+
   return (
     <DealWorkspace
       versions={versions}
@@ -248,6 +252,7 @@ export default async function DealPage({
       }))}
       lockedReason={lockedReason}
       programme={programme}
+      optionsModel={optionsModel}
     />
   );
 }

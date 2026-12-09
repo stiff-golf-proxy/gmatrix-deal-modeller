@@ -33,6 +33,10 @@ import {
   type ProgrammeBrief,
 } from "@/components/programme/ProgrammeCard";
 import { formatRand } from "@/lib/format";
+import type { OptionsModel } from "@/lib/deals/options";
+import { OptionsModelView } from "./options/OptionsModelView";
+import { StartOptions } from "./options/StartOptions";
+import { DetailedModel } from "./options/DetailedModel";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -79,6 +83,7 @@ export function DealWorkspace({
   approval,
   advice = [],
   programme = null,
+  optionsModel = null,
 }: {
   deal: DealMeta;
   scenarios: ScenarioDraft[];
@@ -97,6 +102,8 @@ export function DealWorkspace({
   advice?: { id: string; title: string; updatedAt: string }[];
   /** Headline figures from the deal's opportunity model, if it has one. */
   programme?: ProgrammeBrief | null;
+  /** The deal's three options (lib/deals/options), if it has them. */
+  optionsModel?: OptionsModel | null;
 }) {
   const [save, setSave] = useState<{ state: SaveState; message?: string }>({
     state: "idle",
@@ -119,6 +126,19 @@ export function DealWorkspace({
     setLockedAt(null);
     setStartedVersion(v);
   }, []);
+  const cockpit = (
+    <DealCockpit
+      dealId={deal.id}
+      initial={scenarios}
+      initialSelectedId={selectedId}
+      catalogue={catalogue}
+      rules={rules}
+      editable={editable}
+      onSaveStateChange={onSave}
+      onVersioned={onVersioned}
+      hasProgramme={Boolean(programme)}
+    />
+  );
   return (
     <>
       <PageHeader
@@ -305,17 +325,24 @@ export function DealWorkspace({
             <ArrowRight className="size-4 shrink-0 text-label-2" aria-hidden />
           </Link>
         ) : null}
-        <DealCockpit
-          dealId={deal.id}
-          initial={scenarios}
-          initialSelectedId={selectedId}
-          catalogue={catalogue}
-          rules={rules}
-          editable={editable}
-          onSaveStateChange={onSave}
-          onVersioned={onVersioned}
-          hasProgramme={Boolean(programme)}
-        />
+        {optionsModel ? (
+          <>
+            <OptionsModelView
+              dealId={deal.id}
+              initial={optionsModel}
+              editable={editable}
+              onSaveStateChange={onSave}
+            />
+            <DetailedModel>{cockpit}</DetailedModel>
+          </>
+        ) : (
+          <>
+            {editable && deal.isCurrent ? (
+              <StartOptions dealId={deal.id} />
+            ) : null}
+            {cockpit}
+          </>
+        )}
         <div className="pb-24 lg:pb-0">
           <DealConversations items={advice} />
         </div>

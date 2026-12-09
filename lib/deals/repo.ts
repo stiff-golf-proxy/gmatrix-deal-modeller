@@ -190,6 +190,7 @@ export async function ensureDraftVersion(dealId: string, tx: Prisma.TransactionC
       notes: deal.notes,
       proposal: deal.proposal ?? undefined,
       programme: deal.programme ?? undefined,
+      optionsModel: deal.optionsModel ?? undefined,
       createdAt: deal.updatedAt, // the moment this version was last changed
       scenarios: {
         create: deal.scenarios.map((s) => ({

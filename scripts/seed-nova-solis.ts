@@ -5,6 +5,9 @@
  *   B  Service (lease), 60 months, R 99 per unit per month
  *   C  Outright sale at R 3 110 per unit, plus a R 40 monthly service fee (5 years)
  * Create-only: skipped once this BTT2 deal exists. An existing Nova Solis customer is reused.
+ * The deal's three-option model (lib/deals/options) is added once, whenever the deal has none:
+ *   A  Combined, hardware at cost + 10% and a higher monthly fee, 60 months (put forward)
+ *   B  Lease, 60 months, R 99      C  Sale at R 3 110 plus R 40 a month, 60 months
  *
  *   npx tsx scripts/seed-nova-solis.ts
  */
@@ -12,6 +15,7 @@
 import { PrismaClient } from '@prisma/client';
 import { nextReference, writeScenario } from '../lib/deals/repo';
 import { newScenarioDraft, type AdditionalCostDraft, type ScenarioDraft } from '../lib/deals/scenario';
+import { newOptionsModel, type OptionsModel } from '../lib/deals/options';
 
 const UNITS = 10_000;
 /** Internal cost model (RAMAC_BTT2_Cost_Model_10000_INTERNAL), at R 17.00 to the US dollar. */
@@ -44,11 +48,28 @@ function costs(classification: 'HARDWARE' | 'ANNUITY', termMonths: number, withC
   return list;
 }
 
+/** Combined first; lease and sale at the quoted prices. */
+function optionsModel(): OptionsModel {
+  const m = newOptionsModel({
+    units: UNITS,
+    hardwareUnit: COST.hardware,
+    developmentTotal: COST.developmentTotal,
+    serveMonthly: COST.serveMonthly,
+    capitalPct: COST.capitalRate * 100,
+    costNote: 'From the internal BTT2 cost model at R17.00/USD. Carrier, Sigfox, enclosure, PCBA and battery prices are budget figures, not quotes. Cost to serve: SIM R10, data R3.50, Sigfox R1.50, cloud and hosting R1.50, support R3.50, warranty reserve R3.94.',
+  });
+  return { ...m, options: m.options.map((o) => (o.id === 'b' ? { ...o, monthlyFee: 99 } : o.id === 'c' ? { ...o, salePrice: 3110 } : o)) };
+}
+
 async function main() {
   const prisma = new PrismaClient();
   try {
-    if (await prisma.deal.findFirst({ where: { title: TITLE }, select: { id: true } })) {
-      console.info('[nova-solis] BTT2 deal already in the portfolio (left alone)');
+    const existing = await prisma.deal.findFirst({ where: { title: TITLE, isCurrentVersion: true }, select: { id: true, reference: true, optionsModel: true } });
+    if (existing) {
+      if (existing.optionsModel === null) {
+        await prisma.deal.update({ where: { id: existing.id }, data: { optionsModel: optionsModel() as object } });
+        console.info(`[nova-solis] Added the three-option model to ${existing.reference}`);
+      } else console.info('[nova-solis] BTT2 deal already in the portfolio (left alone)');
       return;
     }
     const owner = await prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' }, select: { id: true } });
@@ -87,6 +108,7 @@ async function main() {
           customerId: customer.id,
           ownerId: owner.id,
           stage: 'PROPOSED',
+          optionsModel: optionsModel() as object,
           stageHistory: { create: { toStage: 'PROPOSED', changedBy: owner.id } },
           notes:
             'Proposal GMS-BTT2-10K-001 REV1 (8 Dec 2026), valid 30 days. 10,000 committed units. Costs from the internal BTT2 cost model at R17.00/USD; carrier, Sigfox, enclosure, PCBA and battery pack prices are budget figures, not quotes. Fees escalate at CPI on each anniversary (not modelled). Mobilisation payment on signature. First production units about nine months from design freeze.',
