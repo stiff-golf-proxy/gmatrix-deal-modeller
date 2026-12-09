@@ -194,7 +194,7 @@ export function buildProposal(input: {
     `All prices are in rand and exclude VAT unless stated. VAT is charged at ${vatRatePct}%.`,
     ...programmeTerms,
     ...(escalations.length ? [`Monthly fees increase by ${escalations.join('% or ')}% on each anniversary of the start date.`] : []),
-    ...(anyRental ? ['Devices supplied under a monthly service remain the property of G Matrix.', 'The minimum term is the term of the option chosen, from the installation date.'] : []),
+    ...(anyRental ? ['Devices supplied under a monthly service remain the property of G Matrix.', 'The minimum term is the term of the option chosen, from the delivery date.'] : []),
     `This proposal is valid until ${fmtDate(validUntil)}.`,
     'Subject to G Matrix’s standard terms and a signed agreement.',
   ];

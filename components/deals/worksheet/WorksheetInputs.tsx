@@ -162,7 +162,7 @@ export function ServicesSection({ d, update, flash }: { d: ScenarioDraft; update
       title="Services"
       footer={rental ? 'On a rental the services are included in the monthly fee: their costs count, their prices are not billed.' : 'Once-off services bill with the hardware. Recurring services bill yearly in advance or monthly, and escalate with the annual increase.'}
     >
-      {d.services.length === 0 ? <p className="px-4 py-3.5 text-subhead text-label-2">Commissioning, installation, platform licences, connectivity — anything with its own cost and price. Quantities can follow the hardware (one per device) or a sizing count.</p> : null}
+      {d.services.length === 0 ? <p className="px-4 py-3.5 text-subhead text-label-2">Commissioning, platform licences, connectivity — anything with its own cost and price. Quantities can follow the hardware (one per device) or a sizing count.</p> : null}
       {d.services.map((s, i) => {
         const per = s.kind === 'RECURRING' ? (s.period === 'YEAR' ? ' / yr' : ' / mo') : '';
         return (

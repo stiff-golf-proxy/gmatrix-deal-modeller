@@ -460,14 +460,14 @@ export const TOOLS: AdvisorTool[] = [
   tool({
     name: 'update_scenario',
     kind: 'change',
-    description: 'Change a scenario’s inputs: structure, term, product quantities and prices, installation fee, escalation, platform fee, custom schedule, funding, costs. Saved like a manual edit (new version if the deal was already issued); the user can Undo.',
+    description: 'Change a scenario’s inputs: structure, term, product quantities and prices, escalation, platform fee, custom schedule, funding, costs. Saved like a manual edit (new version if the deal was already issued); the user can Undo.',
     schema: dealRef.extend({ patch: scenarioPatchSchema }),
     run: async ({ dealId, scenarioId, patch }, ctx) => patchScenario(ctx, 'update_scenario', { dealId, scenarioId }, patch),
   }),
   tool({
     name: 'add_additional_cost',
     kind: 'change',
-    description: 'Add a direct cost to a scenario, e.g. a monthly SIM cost of R35 per unit (classification ANNUITY) or installation labour (HARDWARE).',
+    description: 'Add a direct cost to a scenario, e.g. a monthly SIM cost of R35 per unit (classification ANNUITY) or a once-off hardware cost (HARDWARE).',
     schema: dealRef.extend({ label: z.string().min(1).max(120), amount: z.number().min(0), frequency: z.enum(['ONCE_OFF', 'MONTHLY', 'ANNUAL']), basis: z.enum(['PER_UNIT', 'PER_DEAL']), classification: z.enum(['HARDWARE', 'ANNUITY']) }),
     run: async ({ dealId, scenarioId, ...c }, ctx) => patchScenario(ctx, 'add_additional_cost', { dealId, scenarioId }, { addCosts: [c] }),
   }),

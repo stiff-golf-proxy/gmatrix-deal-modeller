@@ -5,8 +5,8 @@
  *   hardware  SERVICE (lease): a monthly rental; G Matrix funds the units (cost of capital applies)
  *             SALE / COMBINED: a price per unit, paid on delivery
  *   service   a monthly service fee per unit
- * COMBINED is a sale with the hardware near cost and a higher service fee. No installation, funder,
- * escalation or platform fee — those stay in the detailed cockpit. Pure functions only.
+ * COMBINED is a sale with the hardware near cost and a higher service fee. No funder, escalation or
+ * platform fee — those stay in the detailed cockpit. Pure functions only.
  */
 import { z } from 'zod';
 
