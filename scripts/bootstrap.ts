@@ -53,6 +53,8 @@ async function main() {
   // Structure from the signed SHA (replaces the earlier draft once) and the starting exclusivities. Safe to leave on.
   if (process.env.SEED_STRATEGY === 'true') {
     execFileSync('npx', ['tsx', 'scripts/seed-strategy.ts'], { stdio: 'inherit' });
+    // Fidelity and Harambe JVs dropped from the structure (owner, 9 Dec 2026). Idempotent.
+    execFileSync('npx', ['tsx', 'scripts/remove-jv-entities.ts'], { stdio: 'inherit' });
     // Starting resellers for the network map (George Spencer, Florida). Create-only.
     execFileSync('npx', ['tsx', 'scripts/seed-network.ts'], { stdio: 'inherit' });
     // Regional pillars (Infrastructure Security, Telcos, Tracking…). Create-only.

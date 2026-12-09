@@ -46,7 +46,7 @@ export function StructureView({ entities, holdings, editable }: { entities: Enti
         <EmptyState
           icon={Network}
           title="No group structure yet"
-          message="Record the companies, JVs, trusts and partners, and who owns what. Start from the signed shareholders agreement (G Matrix Systems: V-Matrix 50%, GGG 50%) plus crAIg, the Fidelity and Harambe JVs and the new Mauritius company, and edit from there."
+          message="Record the companies, JVs, trusts and partners, and who owns what. Start from the signed shareholders agreement (G Matrix Systems: V-Matrix 50%, GGG 50%) plus crAIg and the new Mauritius company, and edit from there."
           action={
             editable ? (
               <div className="flex flex-wrap justify-center gap-2">
