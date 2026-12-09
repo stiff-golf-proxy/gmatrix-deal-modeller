@@ -2,7 +2,7 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import { NextResponse } from 'next/server';
 import { OptionsPdf } from '@/components/deals/options/OptionsPdf';
 import { audit } from '@/lib/audit';
-import { optionsModelSchema } from '@/lib/deals/options';
+import { parseOptionsModel } from '@/lib/deals/options';
 import { canViewDeal, loadDeal } from '@/lib/deals/repo';
 import { apiUser } from '@/lib/session';
 import { getSetting } from '@/lib/settings';
@@ -19,8 +19,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   const deal = await loadDeal(id);
   if (!deal || !canViewDeal(user, deal)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  const parsed = optionsModelSchema.safeParse(deal.optionsModel);
-  if (!parsed.success) return NextResponse.json({ error: 'This deal has no options yet.' }, { status: 404 });
+  const model = parseOptionsModel(deal.optionsModel);
+  if (!model) return NextResponse.json({ error: 'This deal has no options yet.' }, { status: 404 });
   const audience = new URL(req.url).searchParams.get('audience') === 'customer' ? 'customer' : 'internal';
 
   const [assumptions, branding] = await Promise.all([getSetting('assumptions'), getSetting('branding')]);
@@ -29,7 +29,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const pdf = await renderToBuffer(
     <OptionsPdf
       audience={audience}
-      model={parsed.data}
+      model={model}
       companyName={branding.companyName}
       reference={deal.reference}
       version={deal.version}

@@ -28,7 +28,7 @@ export async function saveOptionsModel(dealId: string, model: OptionsModel): Pro
     const parsed = optionsModelSchema.safeParse(model);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Some inputs are invalid.' };
     await prisma.deal.update({ where: { id: dealId }, data: { optionsModel: parsed.data as unknown as Prisma.InputJsonValue } });
-    const after = { units: parsed.data.units, targetGpPct: parsed.data.targetGpPct, starredId: parsed.data.starredId, options: parsed.data.options.map((o) => ({ id: o.id, monthlyFee: o.monthlyFee, salePrice: o.salePrice, markupPct: o.markupPct, termMonths: o.termMonths })) };
+    const after = { units: parsed.data.units, starredId: parsed.data.starredId, options: parsed.data.options.map((o) => ({ id: o.id, kind: o.kind, termMonths: o.termMonths, hardwarePrice: o.hardwarePrice, serviceFee: o.serviceFee })) };
     const recent = await prisma.auditLog.findFirst({ where: { action: 'deal.options_updated', entityId: dealId, actorId: user.id, at: { gt: new Date(Date.now() - 10 * 60_000) } }, orderBy: { at: 'desc' } });
     if (recent) await prisma.auditLog.update({ where: { id: recent.id }, data: { after, at: new Date() } });
     else await audit({ actorId: user.id, actorLabel: user.email, action: 'deal.options_updated', entityType: 'Deal', entityId: dealId, summary: `Edited the options model on ${deal.reference}`, after });

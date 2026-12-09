@@ -6,8 +6,9 @@
  *   C  Outright sale at R 3 110 per unit, plus a R 40 monthly service fee (5 years)
  * Create-only: skipped once this BTT2 deal exists. An existing Nova Solis customer is reused.
  * The deal's three-option model (lib/deals/options) is added once, whenever the deal has none:
- *   A  Combined, hardware at cost + 10% and a higher monthly fee, 60 months (put forward)
- *   B  Lease, 60 months, R 99      C  Sale at R 3 110 plus R 40 a month, 60 months
+ *   A  Combined: hardware at cost + 10% (R 2 050), service R 58 a month, 60 months (put forward)
+ *   B  Lease: R 59 rental + R 40 service a month, 60 months
+ *   C  Sale at R 3 110, then R 40 service a month, 60 months
  *
  *   npx tsx scripts/seed-nova-solis.ts
  */
@@ -58,7 +59,8 @@ function optionsModel(): OptionsModel {
     capitalPct: COST.capitalRate * 100,
     costNote: 'From the internal BTT2 cost model at R17.00/USD. Carrier, Sigfox, enclosure, PCBA and battery prices are budget figures, not quotes. Cost to serve: SIM R10, data R3.50, Sigfox R1.50, cloud and hosting R1.50, support R3.50, warranty reserve R3.94.',
   });
-  return { ...m, options: m.options.map((o) => (o.id === 'b' ? { ...o, monthlyFee: 99 } : o.id === 'c' ? { ...o, salePrice: 3110 } : o)) };
+  // At the default 40% margins the lease is R59 + R40 = R99 and the sale R3 110 + R40, as quoted.
+  return m;
 }
 
 async function main() {
