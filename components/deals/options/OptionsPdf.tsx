@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { Document, Font, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import { customerPrice, KIND_DESCRIPTION, KIND_LABEL, runOption, unitCost, type DealOption, type OptionKind, type OptionResult, type OptionsModel } from '@/lib/deals/options';
+import { KIND_LABEL, runOption, unitCost, type DealOption, type OptionKind, type OptionResult, type OptionsModel } from '@/lib/deals/options';
 import { formatNumber, formatPercent, formatRand } from '@/lib/format';
 
 /**
@@ -54,6 +54,7 @@ const s = StyleSheet.create({
   price: { fontSize: 14, fontWeight: 600, letterSpacing: -0.3, marginTop: 4, lineHeight: 1.2 },
   priceUnit: { fontSize: 7.5, fontWeight: 400, color: C.label2 },
   small: { fontSize: 7.5, color: C.label2 },
+  part: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 1.5 },
   gpRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 0.75, borderTopColor: C.sep, marginTop: 8, paddingTop: 5 },
   section: { marginTop: 12 },
   sectionTitle: { fontSize: 7, fontWeight: 600, color: C.label2, letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 4 },
@@ -123,7 +124,7 @@ export function OptionsPdf(p: OptionsPdfProps) {
 
         <View style={s.cards}>
           {rows.map(({ o, r }) => (
-            <Card key={o.id} m={m} o={o} r={r} internal={internal} starred={m.starredId === o.id} best={o.id === bestId} />
+            <Card key={o.id} o={o} r={r} internal={internal} starred={m.starredId === o.id} best={o.id === bestId} />
           ))}
         </View>
 
@@ -138,10 +139,10 @@ export function OptionsPdf(p: OptionsPdfProps) {
               <Cost value={formatRand(unitCost(m), 2)} label="Cost a unit, all-in" />
               <Cost value={formatRand(m.costs.serveMonthly, 2)} label="Cost to serve a month" />
               <Cost value={`${formatNumber(m.costs.capitalPct, 1)}%`} label="Cost of capital a year" />
-              <Cost value={formatRand(m.serviceFee)} label="Service fee a month" />
+              <Cost value={formatRand(m.costs.hardwareUnit * m.units + m.costs.developmentTotal)} label="Hardware outlay, whole deal" />
             </View>
             <Text style={s.note}>
-              {m.costNote ? `${m.costNote} ` : ''}Target gross profit {m.targetGpPct}%. No installation; escalation not modelled; cost of capital on the average funded hardware balance.
+              {m.costNote ? `${m.costNote} ` : ''}Hardware and service are priced separately, each with its own margin. No installation; escalation not modelled; cost of capital on the average funded hardware balance.
             </Text>
           </View>
         ) : (
@@ -164,9 +165,9 @@ export function OptionsPdf(p: OptionsPdfProps) {
   );
 }
 
-function Card({ m, o, r, internal, starred, best }: { m: OptionsModel; o: DealOption; r: OptionResult; internal: boolean; starred: boolean; best: boolean }) {
+function Card({ o, r, internal, starred, best }: { o: DealOption; r: OptionResult; internal: boolean; starred: boolean; best: boolean }) {
   const combined = o.kind === 'COMBINED';
-  const price = customerPrice(m, o);
+  const price = { upfront: r.upfront, monthly: r.monthly };
   const letter = o.label.replace(/^Option\s+/i, '').slice(0, 2);
   return (
     <View style={starred ? [s.card, s.cardStar] : s.card} wrap={false}>
@@ -181,13 +182,25 @@ function Card({ m, o, r, internal, starred, best }: { m: OptionsModel; o: DealOp
       </View>
       <View style={s.cardBody}>
         {starred ? <Text style={s.star}>{internal ? 'PUT FORWARD' : 'RECOMMENDED'}</Text> : null}
-        <Text style={s.desc}>{internal ? KIND_DESCRIPTION[o.kind] : CUSTOMER_DESCRIPTION[o.kind]}</Text>
+        {internal ? null : <Text style={s.desc}>{CUSTOMER_DESCRIPTION[o.kind]}</Text>}
         <Text style={s.price}>
           {price.upfront ? `${formatRand(price.upfront)} + ` : ''}
           {formatRand(price.monthly)}
           <Text style={s.priceUnit}> a month</Text>
         </Text>
         {internal ? null : <Text style={s.small}>{price.upfront ? 'per unit: on delivery, then monthly' : 'per unit, nothing upfront'}</Text>}
+        {internal ? (
+          <View style={{ marginTop: 5 }}>
+            <View style={s.part}>
+              <Text style={s.small}>{o.kind === 'SERVICE' ? `Hardware rental ${formatRand(o.hardwarePrice)}/month` : `Hardware ${formatRand(o.hardwarePrice)}`}</Text>
+              <Text style={s.small}>{pct(r.margin.hardware)}</Text>
+            </View>
+            <View style={s.part}>
+              <Text style={s.small}>Service {formatRand(o.serviceFee)}/month</Text>
+              <Text style={s.small}>{pct(r.margin.service)}</Text>
+            </View>
+          </View>
+        ) : null}
         {internal ? (
           <View style={s.gpRow}>
             <Text style={s.small}>Gross profit</Text>
@@ -285,25 +298,22 @@ function InternalTable({ m, rows, bestId }: { m: OptionsModel; rows: Row[]; best
 }
 
 function CustomerTable({ m, rows, vatRatePct }: { m: OptionsModel; rows: Row[]; vatRatePct: number }) {
-  const total = (o: DealOption) => {
-    const p = customerPrice(m, o);
-    return p.upfront + p.monthly * o.termMonths;
-  };
+  const total = ({ o, r }: Row) => r.upfront + r.monthly * o.termMonths;
   const vat = 1 + vatRatePct / 100;
   return (
     <View style={s.section}>
       <Text style={s.sectionTitle}>The three side by side</Text>
       <TableHead rows={rows} />
       <Group title="Per unit" />
-      <TRow label="On delivery" rows={rows} get={({ o }) => (customerPrice(m, o).upfront ? formatRand(customerPrice(m, o).upfront) : 'Nothing')} />
-      <TRow label="Monthly" rows={rows} get={({ o }) => formatRand(customerPrice(m, o).monthly)} />
+      <TRow label="On delivery" rows={rows} get={({ r }) => (r.upfront ? formatRand(r.upfront) : 'Nothing')} />
+      <TRow label="Monthly" rows={rows} get={({ r }) => formatRand(r.monthly)} />
       <TRow label="Term" rows={rows} get={({ o }) => `${o.termMonths} months`} />
-      <TRow label="Total over the term" rows={rows} get={({ o }) => formatRand(total(o))} strong />
+      <TRow label="Total over the term" rows={rows} get={(x) => formatRand(total(x))} strong />
       <Group title={`For ${formatNumber(m.units)} units`} />
-      <TRow label="On delivery" rows={rows} get={({ o }) => (customerPrice(m, o).upfront ? formatRand(customerPrice(m, o).upfront * m.units) : 'Nothing')} />
-      <TRow label="Monthly" rows={rows} get={({ o }) => formatRand(customerPrice(m, o).monthly * m.units)} />
-      <TRow label="Total over the term" rows={rows} get={({ o }) => formatRand(total(o) * m.units)} strong />
-      <TRow label="Including VAT" rows={rows} get={({ o }) => formatRand(total(o) * m.units * vat)} />
+      <TRow label="On delivery" rows={rows} get={({ r }) => (r.upfront ? formatRand(r.upfront * m.units) : 'Nothing')} />
+      <TRow label="Monthly" rows={rows} get={({ r }) => formatRand(r.monthly * m.units)} />
+      <TRow label="Total over the term" rows={rows} get={(x) => formatRand(total(x) * m.units)} strong />
+      <TRow label="Including VAT" rows={rows} get={(x) => formatRand(total(x) * m.units * vat)} />
     </View>
   );
 }
