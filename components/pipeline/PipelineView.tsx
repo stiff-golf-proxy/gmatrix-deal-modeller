@@ -100,7 +100,7 @@ export function PipelineView({ data, contributions, customers, resellers }: { da
       ) : null}
 
       {view === 'board' ? <Board rows={rows} onMove={move} /> : null}
-      {view === 'list' ? <List rows={rows} showOwner={data.viewAll} /> : null}
+      {view === 'list' ? <List rows={rows} showOwner={data.viewAll} contributions={contributions} /> : null}
       {view === 'forecast' ? <Forecast data={data} /> : null}
 
       <LostSheet
@@ -280,8 +280,40 @@ function Board({ rows, onMove }: { rows: PipelineRow[]; onMove: (r: PipelineRow,
 
 type SortKey = 'close' | 'value' | 'mrr' | 'customer' | 'stage';
 
-function List({ rows, showOwner }: { rows: PipelineRow[]; showOwner: boolean }) {
+/** Pillar filter value for each deal: the pillars and sub-sets it is allocated to, or International / not allocated. */
+function pillarIndex(contributions?: ContributionData) {
+  const byDeal = new Map<string, Set<string>>();
+  if (!contributions) return { byDeal, options: [] as { value: string; label: string }[] };
+  const parentOf = new Map(contributions.pillars.flatMap((p) => p.subsets.map((s) => [s.id, p.id] as const)));
+  const used = new Set<string>();
+  for (const d of contributions.deals) {
+    const keys = new Set<string>();
+    const a = d.allocation;
+    if (!a || !a.lines.length) keys.add('none');
+    else if (a.scope === 'INTERNATIONAL') keys.add('intl');
+    else
+      for (const l of a.lines) {
+        const parent = parentOf.get(l.key);
+        keys.add(`p:${parent ?? l.key}`);
+        if (parent) keys.add(`s:${l.key}`);
+      }
+    keys.forEach((k) => used.add(k));
+    byDeal.set(d.id, keys);
+  }
+  const options: { value: string; label: string }[] = [];
+  for (const p of contributions.pillars) {
+    if (p.archived && !used.has(`p:${p.id}`)) continue;
+    options.push({ value: `p:${p.id}`, label: p.archived ? `${p.name} (archived)` : p.name });
+    for (const s of p.subsets) if (!s.archived || used.has(`s:${s.id}`)) options.push({ value: `s:${s.id}`, label: `\u2003${s.name}${s.archived ? ' (archived)' : ''}` });
+  }
+  options.push({ value: 'intl', label: 'International' }, { value: 'none', label: 'Not allocated' });
+  return { byDeal, options };
+}
+
+function List({ rows, showOwner, contributions }: { rows: PipelineRow[]; showOwner: boolean; contributions?: ContributionData }) {
   const [q, setQ] = useState('');
+  const [pillar, setPillar] = useState('all');
+  const pillars = useMemo(() => pillarIndex(contributions), [contributions]);
   const [stage, setStage] = useState('all');
   const [owner, setOwner] = useState('all');
   const [channel, setChannel] = useState('all');
@@ -293,10 +325,10 @@ function List({ rows, showOwner }: { rows: PipelineRow[]; showOwner: boolean }) 
   const months = [...new Set(rows.map((r) => r.closeMonth).filter((m): m is string => !!m))].sort();
   const visible = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const rs = rows.filter((r) => (stage === 'all' || r.stage === stage) && (owner === 'all' || r.ownerId === owner) && (channel === 'all' || r.channel === channel) && (structure === 'all' || (structure === 'ESTIMATE' ? !r.structure : r.structure === structure)) && (month === 'all' || r.closeMonth === month) && (!t || [r.customer, r.reference, r.title].some((s) => s.toLowerCase().includes(t))));
+    const rs = rows.filter((r) => (stage === 'all' || r.stage === stage) && (owner === 'all' || r.ownerId === owner) && (channel === 'all' || r.channel === channel) && (structure === 'all' || (structure === 'ESTIMATE' ? !r.structure : r.structure === structure)) && (month === 'all' || r.closeMonth === month) && (pillar === 'all' || (pillars.byDeal.get(r.id)?.has(pillar) ?? pillar === 'none')) && (!t || [r.customer, r.reference, r.title].some((s) => s.toLowerCase().includes(t))));
     const order = BOARD_STAGES as readonly string[];
     return [...rs].sort((a, b) => (sort === 'value' ? b.tcv - a.tcv : sort === 'mrr' ? b.mrr - a.mrr : sort === 'customer' ? a.customer.localeCompare(b.customer) : sort === 'stage' ? order.indexOf(a.stage) - order.indexOf(b.stage) : (a.closeDate ?? '9999').localeCompare(b.closeDate ?? '9999')));
-  }, [rows, q, stage, owner, channel, structure, month, sort]);
+  }, [rows, q, stage, owner, channel, structure, month, pillar, pillars, sort]);
   const th = (key: SortKey, label: string, right = false) => (
     <th scope="col" aria-sort={sort === key ? (key === 'customer' || key === 'close' || key === 'stage' ? 'ascending' : 'descending') : 'none'} className={cn('px-3 py-2.5 font-medium', right ? 'text-right' : 'text-left')}>
       <button type="button" onClick={() => setSort(key)} className={cn('min-h-8', sort === key && 'text-label')}>
@@ -307,7 +339,9 @@ function List({ rows, showOwner }: { rows: PipelineRow[]; showOwner: boolean }) 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchField value={q} onChange={setQ} placeholder="Search customer or reference" label="Search pipeline" />
+        <div className="flex min-w-64 flex-1">
+          <SearchField value={q} onChange={setQ} placeholder="Search customer or reference" label="Search pipeline" />
+        </div>
         <select aria-label="Stage" className={selCls} value={stage} onChange={(e) => setStage(e.target.value)}>
           <option value="all">All stages</option>
           {BOARD_STAGES.map((s) => (
@@ -334,6 +368,16 @@ function List({ rows, showOwner }: { rows: PipelineRow[]; showOwner: boolean }) 
             </option>
           ))}
         </select>
+        {pillars.options.length ? (
+          <select aria-label="Pillar" className={cn(selCls, 'max-w-60')} value={pillar} onChange={(e) => setPillar(e.target.value)}>
+            <option value="all">All pillars</option>
+            {pillars.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        ) : null}
         <select aria-label="Structure" className={selCls} value={structure} onChange={(e) => setStructure(e.target.value)}>
           <option value="all">Any structure</option>
           <option value="SALE">Sale</option>
