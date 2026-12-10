@@ -195,9 +195,6 @@ export function matrix(list: Exclusivity[], territory: string | null) {
   return { products, sectors, cell, shown };
 }
 
-/** Fidelity's year-1 minimum is its stated intent, not an agreed figure. */
-export const FIDELITY_NOTE = 'Year 1 minimum is Fidelity ADT’s stated 5,000 buttons a month (60,000 from month 7, when monthly supply starts). Not agreed yet: scope, term and later years still to settle.';
-
 /**
  * Starting exclusivities, from the proposals and the strategy discussion. Units only where a document
  * gives them; thresholds that aren't agreed are left blank rather than guessed.
@@ -222,38 +219,5 @@ export const STARTING_EXCLUSIVITIES: (Omit<Exclusivity, 'id' | 'entityId' | 'dea
     triggers: [],
     carveOuts: null,
     notes: 'Exclusive reseller in South Africa for 36 months from pilot acceptance, with a R10,000 monthly exclusivity fee. Lapses if a yearly minimum is missed (year 1 includes the pilot). Proposal GMS-AMAD-2026-01 Rev 2.0.',
-  },
-  {
-    holder: 'Fidelity JV IP Co',
-    entityName: 'Fidelity JV IP Co',
-    dealKey: 'gmx-fidelity-p1u-enclosure',
-    product: 'RAMAC P1 Ultra (Fidelity ADT enclosure)',
-    sector: 'Security and armed response',
-    territory: 'ZA',
-    status: 'PROPOSED',
-    startDate: null,
-    termMonths: null,
-    fromMonth: 7,
-    unitLabel: 'buttons',
-    minimums: [{ year: 1, units: 60_000 }],
-    triggers: [],
-    carveOuts: 'Bidvest Protea Coin (Pecanwood Estate) is buying the standard P1 Ultra for estate security. Check the scope doesn’t cut across it.',
-    notes: FIDELITY_NOTE,
-  },
-  {
-    holder: 'Harambe JV IP Co',
-    entityName: 'Harambe JV IP Co',
-    product: 'Underground sensor (new JV PCB)',
-    sector: 'Municipal',
-    territory: 'ZA',
-    status: 'PROPOSED',
-    startDate: null,
-    termMonths: null,
-    fromMonth: null,
-    unitLabel: 'sensors',
-    minimums: [],
-    triggers: [],
-    carveOuts: null,
-    notes: 'G-Matrix develops a new PCB, owned by the JV IP Co, once Harambe reaches the volume threshold; municipal-sector exclusivity on that product. Threshold and the municipal-sector definition still to agree. Separate from Prodigy Digital.',
   },
 ];
