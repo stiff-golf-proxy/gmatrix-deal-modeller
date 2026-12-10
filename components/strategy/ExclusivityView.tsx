@@ -49,7 +49,7 @@ export function ExclusivityView({ exclusivities, deals, entities, editable }: { 
         <EmptyState
           icon={MapIcon}
           title="No exclusivities yet"
-          message="Record every exclusive right G-Matrix has granted or offered: product, sector, territory, term and the minimums that keep it alive. Start from the three on the table (aMadlozi tipping control, the Fidelity JV, the Harambe JV) and edit from there."
+          message="Record every exclusive right G-Matrix has granted or offered: product, sector, territory, term and the minimums that keep it alive. Start from aMadlozi tipping control and edit from there."
           action={
             editable ? (
               <div className="flex flex-wrap justify-center gap-2">
@@ -375,7 +375,7 @@ function ExclusivityForm({ value, deals, entities, all, onDone }: { value: Exclu
 
   return (
     <div className="space-y-5">
-      <TextField label="Holder" value={holder} onChange={(ev) => setHolder(ev.target.value)} placeholder="e.g. Harambe JV IP Co" autoComplete="off" />
+      <TextField label="Holder" value={holder} onChange={(ev) => setHolder(ev.target.value)} placeholder="e.g. aMadlozi (Alpha Group)" autoComplete="off" />
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="ex-entity" className={labelCls}>
